@@ -17,7 +17,7 @@ intercept a swipe that starts there, and should not try. so:
 
 | simulated gesture | what really owns it | what we do |
 |---|---|---|
-| swipe up from the bottom (home, switcher) | OS home gesture, browser toolbar | the simulated home indicator sits *inside* the viewport, in a strip the shell owns (`touch-action: none`). a touch that starts in the strip is ours; one from the physical edge stays the OS's. apps pad with `--ios-safe-bottom`, as real apps respect the safe area |
+| swipe up from the bottom (home, switcher) | OS home gesture, browser toolbar | the simulated screen is inset from the real one with a deep chin, so the simulated home indicator sits well clear of the physical edge, in a strip the shell owns (`touch-action: none`). a touch that starts in the strip is ours; one from the physical edge stays the OS's. apps pad with `--ios-safe-bottom`, as real apps respect the safe area |
 | edge swipe back | Safari / Android back | **align, don't block.** every app open and in-app push writes a history entry (`pushUrl` in `lib/set-url.ts`), so the visitor's real back swipe *is* the simulated back. a transition caused by `popstate` is instant, because the browser already animated it; a tap on the back chevron animates |
 | pull down from the top (Notification Center, Control Center) | pull-to-refresh, the real status bar | the start zone is our simulated status bar, inside the viewport. the body never scrolls (`h-dvh`, `overscroll-behavior: none`) |
 | pull down on Home (Spotlight) | pull-to-refresh | as above, plus the Search pill above the dock as a tap target |
@@ -64,6 +64,17 @@ the table is confirmed.
 
 ### findings so far
 
+- **iPad Safari (2026-11-29): a bar on the physical bottom edge loses to the
+  OS.** iPad Safari has no bottom toolbar, so the simulated home indicator sat
+  directly over the real one. every swipe from it ended in `pointercancel` and
+  backgrounded Safari. pull-downs, list scrolling and real back all worked.
+  **decision: the fallback is now the design.** the simulated screen is inset
+  as a device within the device, with a chin deep enough that its home
+  indicator is clear of the system gesture zone. on a tablet that is a
+  phone-sized frame, centred. the chin depth (56px in the spike) is hand-seeded
+  and still to be confirmed on device. the same exposure applies wherever the
+  page reaches the bottom of the glass: Android gesture navigation, and any
+  browser in standalone mode.
 - **Android Chrome, three-button navigation (2026-11-29): the model holds.**
   flick, pause, both over the framed site, list scrolling beside the strip,
   both pull-downs and real back all resolved correctly, with no `pointercancel`,
@@ -73,8 +84,11 @@ the table is confirmed.
 - **`touch-action: manipulation` does not stop pinch-zoom.** that run zoomed
   the page to 5×. the shell root uses `pan-x pan-y` instead. whether that
   reaches into the Safari app's iframe is what the spike's last step checks.
-- **one flick in three read as a switcher.** the 0.5px/ms flick threshold may be
-  a little high for a real thumb; revisit with more runs before tuning.
+- **a late lift read a flick as a pause.** over the framed site, the finger's
+  lift can be reported well after its last move. measuring speed up to the lift
+  read zero and opened the switcher; one real flick and every emulated one over
+  the iframe did this. `releaseVelocityY` now measures up to the last movement,
+  and only a gap of `pauseMs` or more counts as a pause.
 - **the switcher is a pause, not a distance.** the first real run sent a slow
   drag Home because it travelled far. `resolveHomeGesture` now decides on
   release speed alone, and `isHomeGesturePaused` lets the shell show the card

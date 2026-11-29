@@ -74,6 +74,13 @@ test("jitter within the slop does not reset a pause", () => {
   assert.equal(isHomeGesturePaused(jitter, end.t + 200), true);
 });
 
+test("a lift reported late does not turn a flick into a pause", () => {
+  const flick = drag(790, 630, 90);
+  const end = flick[flick.length - 1];
+  assert.equal(resolveHomeGesture([...flick, { ...end, t: end.t + 80 }]), "home");
+  assert.equal(resolveHomeGesture([...flick, { ...end, t: end.t + 200 }]), "switcher");
+});
+
 test("a drag too short to mean anything snaps back", () => {
   assert.equal(resolveHomeGesture(thenHold(drag(790, 775, 400), 200)), "cancel");
 });

@@ -343,7 +343,8 @@ export function GestureSpike() {
 
   const endTop = (event: React.PointerEvent) => {
     track(event);
-    const target = topEdgeTarget(samples.current[0].x, window.innerWidth);
+    const bar = event.currentTarget.getBoundingClientRect();
+    const target = topEdgeTarget(samples.current[0].x - bar.left, bar.width);
     const result = resolvePullDown(samples.current, window.innerHeight);
     samples.current = [];
     const wanted = step.id === "pull-left" ? "notification-center" : step.id === "pull-right" ? "control-center" : null;
@@ -518,13 +519,18 @@ export function GestureSpike() {
   const scale = view === "switcher" ? 0.72 : 1 - progress * 0.5;
 
   return (
+    // The simulated screen is inset from the real one, with a deep chin, so the
+    // home indicator never sits on the physical bottom edge. On an iPad, where
+    // Safari has no bottom toolbar, a bar on that edge handed every swipe to the
+    // real home gesture. The chin is dead space: touches there are the OS's.
     <div
       data-shell="ios"
-      className="fixed inset-0 flex select-none flex-col overflow-hidden bg-muted text-foreground"
+      className="fixed inset-0 select-none bg-border px-2 pb-14 pt-2"
       // pan-x pan-y, not manipulation: manipulation still allows pinch-zoom,
       // which the first real run zoomed to 5×.
       style={{ touchAction: "pan-x pan-y", WebkitTouchCallout: "none" }}
     >
+    <div className="mx-auto flex h-full max-w-[430px] flex-col overflow-hidden rounded-3xl bg-muted text-foreground">
       {/* Simulated status bar: the start zone for both pull-down panels. */}
       <div
         className="flex h-11 shrink-0 items-center justify-between border-b border-border bg-background px-4 text-xs"
@@ -671,6 +677,7 @@ export function GestureSpike() {
       >
         <div className="h-1.5 w-32 rounded-full bg-foreground" />
       </div>
+    </div>
     </div>
   );
 }

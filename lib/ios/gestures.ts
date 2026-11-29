@@ -40,12 +40,28 @@ export const GESTURE_TUNING = {
   controlCenterFraction: 1 / 3,
 } as const;
 
-/** px/ms along y over the last `velocityWindowMs`; positive is downward. */
+/**
+ * px/ms along y at release, over the last `velocityWindowMs` of movement;
+ * positive is downward.
+ *
+ * Measured up to when the finger last moved, not to when the lift was
+ * reported: on a busy page the lift can arrive tens of milliseconds after the
+ * final move, and measuring to it would read a flick as a standstill. A gap of
+ * `pauseMs` or more is a real pause, and reads as zero.
+ */
 export function releaseVelocityY(samples: readonly GestureSample[]): number {
   if (samples.length < 2) return 0;
-  const last = samples[samples.length - 1];
+  const final = samples[samples.length - 1];
+
+  // The first sample already at the final position: where movement ended.
+  let end = samples.length - 1;
+  while (end > 0 && samples[end - 1].x === final.x && samples[end - 1].y === final.y) end--;
+  if (end === 0) return 0;
+  const last = samples[end];
+  if (final.t - last.t >= GESTURE_TUNING.pauseMs) return 0;
+
   let first = last;
-  for (let i = samples.length - 2; i >= 0; i--) {
+  for (let i = end - 1; i >= 0; i--) {
     if (last.t - samples[i].t > GESTURE_TUNING.velocityWindowMs) break;
     first = samples[i];
   }
