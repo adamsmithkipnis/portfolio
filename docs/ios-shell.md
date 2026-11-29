@@ -21,7 +21,7 @@ intercept a swipe that starts there, and should not try. so:
 | edge swipe back | Safari / Android back | **align, don't block.** every app open and in-app push writes a history entry (`pushUrl` in `lib/set-url.ts`), so the visitor's real back swipe *is* the simulated back. a transition caused by `popstate` is instant, because the browser already animated it; a tap on the back chevron animates |
 | pull down from the top (Notification Center, Control Center) | pull-to-refresh, the real status bar | the start zone is our simulated status bar, inside the viewport. the body never scrolls (`h-dvh`, `overscroll-behavior: none`) |
 | pull down on Home (Spotlight) | pull-to-refresh | as above, plus the Search pill above the dock as a tap target |
-| pinch, double-tap, long-press | page zoom, the text callout | `touch-action: manipulation` on the shell root; `-webkit-touch-callout: none` and `select-none` on chrome |
+| pinch, double-tap, long-press | page zoom, the text callout | `touch-action: pan-x pan-y` on the shell root (not `manipulation`, which still allows pinch-zoom); `-webkit-touch-callout: none` and `select-none` on chrome |
 | any gesture over Safari's iframe | the iframe swallows touches | gesture strips are shell-owned and sit outside the iframe |
 
 rules that follow from it:
@@ -64,6 +64,17 @@ the table is confirmed.
 
 ### findings so far
 
+- **Android Chrome, three-button navigation (2026-11-29): the model holds.**
+  flick, pause, both over the framed site, list scrolling beside the strip,
+  both pull-downs and real back all resolved correctly, with no `pointercancel`,
+  no viewport resize and no reload. three-button navigation has no bottom-edge
+  OS gesture, so this run does not test the main risk; the gesture-navigation
+  run does.
+- **`touch-action: manipulation` does not stop pinch-zoom.** that run zoomed
+  the page to 5×. the shell root uses `pan-x pan-y` instead. whether that
+  reaches into the Safari app's iframe is what the spike's last step checks.
+- **one flick in three read as a switcher.** the 0.5px/ms flick threshold may be
+  a little high for a real thumb; revisit with more runs before tuning.
 - **the switcher is a pause, not a distance.** the first real run sent a slow
   drag Home because it travelled far. `resolveHomeGesture` now decides on
   release speed alone, and `isHomeGesturePaused` lets the shell show the card

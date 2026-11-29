@@ -100,6 +100,12 @@ const STEPS: readonly StepDef[] = [
     content: "text",
     kind: "confirm",
   },
+  {
+    id: "frame-zoom",
+    instruction: "The website is showing again. Double-tap it, then try to pinch it larger. Then tap Done.",
+    content: "iframe",
+    kind: "confirm",
+  },
 ];
 
 interface StepRecord {
@@ -216,7 +222,8 @@ export function GestureSpike() {
     try {
       const raw = window.sessionStorage.getItem(STORAGE_KEY);
       const saved = raw ? JSON.parse(raw) : null;
-      if (saved && typeof saved.code === "string" && Array.isArray(saved.records)) {
+      const isCurrent = Array.isArray(saved?.records) && saved.records.length === STEPS.length;
+      if (saved && typeof saved.code === "string" && isCurrent) {
         restored = true;
         setCode(saved.code);
         setSetup(saved.setup ?? {});
@@ -345,6 +352,7 @@ export function GestureSpike() {
   };
 
   const next = () => {
+    maxScale.current = window.visualViewport?.scale ?? 1;
     setView("app");
     setPanel(null);
     if (stepIndex + 1 >= STEPS.length) {
@@ -439,7 +447,7 @@ export function GestureSpike() {
       <div className="fixed inset-0 flex flex-col gap-6 overflow-y-auto bg-background p-6 text-foreground">
         <h1 className="text-lg font-semibold">Gesture test</h1>
         <p className="text-sm text-muted-foreground">
-          Ten short steps, about two minutes. Hold the device upright. The page records what happens; you only follow
+          Eleven short steps, about two minutes. Hold the device upright. The page records what happens; you only follow
           the instruction at the top of each step.
         </p>
         <div className="flex flex-col gap-2">
@@ -513,7 +521,9 @@ export function GestureSpike() {
     <div
       data-shell="ios"
       className="fixed inset-0 flex select-none flex-col overflow-hidden bg-muted text-foreground"
-      style={{ touchAction: "manipulation", WebkitTouchCallout: "none" }}
+      // pan-x pan-y, not manipulation: manipulation still allows pinch-zoom,
+      // which the first real run zoomed to 5×.
+      style={{ touchAction: "pan-x pan-y", WebkitTouchCallout: "none" }}
     >
       {/* Simulated status bar: the start zone for both pull-down panels. */}
       <div
