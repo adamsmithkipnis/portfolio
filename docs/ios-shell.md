@@ -18,7 +18,7 @@ intercept a swipe that starts there, and should not try. so:
 | simulated gesture | what really owns it | what we do |
 |---|---|---|
 | swipe up from the bottom (home, switcher) | OS home gesture, browser toolbar | the simulated screen is inset from the real one with a deep chin, so the simulated home indicator sits well clear of the physical edge, in a strip the shell owns (`touch-action: none`). a touch that starts in the strip is ours; one from the physical edge stays the OS's. apps pad with `--ios-safe-bottom`, as real apps respect the safe area |
-| edge swipe back | Safari / Android back | **align, don't block.** every app open and in-app push writes a history entry (`pushUrl` in `lib/set-url.ts`), so the visitor's real back swipe *is* the simulated back. a transition caused by `popstate` is instant, because the browser already animated it; a tap on the back chevron animates |
+| edge swipe back | Safari / Android back | **align, don't block.** every app open and in-app push writes a history entry (`pushUrl` in `lib/set-url.ts`), inside the tap that causes it, so the visitor's real back swipe *is* the simulated back. a transition caused by `popstate` is instant, because the browser already animated it; a tap on the back chevron animates |
 | pull down from the top (Notification Center, Control Center) | pull-to-refresh, the real status bar | the start zone is our simulated status bar, inside the viewport. the body never scrolls (`h-dvh`, `overscroll-behavior: none`) |
 | pull down on Home (Spotlight) | pull-to-refresh | as above, plus the Search pill above the dock as a tap target |
 | pinch, double-tap, long-press | page zoom, the text callout | `touch-action: pan-x pan-y` on the shell root (not `manipulation`, which still allows pinch-zoom); `-webkit-touch-callout: none` and `select-none` on chrome |
@@ -64,6 +64,27 @@ the table is confirmed.
 
 ### findings so far
 
+- **the chin is confirmed (2026-11-29).** on the inset build, at 56px, every
+  home-indicator step passed with no `pointercancel` on iPad mini Safari and on
+  Android Chrome with gesture navigation, the two cases where the page reaches
+  the bottom of the glass. iPhone Safari is still untested.
+- **push a history entry only inside the tap that causes it.** the spike used
+  to create its two entries from an effect. on the iPad, Safari's back arrow
+  stepped past both and left the page: Safari skips entries a page makes
+  without a user gesture, and not consistently, since an earlier run passed.
+  the rule for the shell: one entry per interaction, pushed in the handler,
+  never from an effect or a timer. the reworked step is not yet re-run on
+  device.
+- **`touch-action` stops at an iframe on WebKit.** pinch held at 1× on our own
+  content and zoomed the framed site to 2.45× on the iPad (Android Chrome held
+  both). the Safari app's `BrowserFrame` must set `touch-action: pan-x pan-y`
+  on the framed document's root and cancel WebKit's `gesturestart` /
+  `gesturechange` there. not yet re-run on device.
+- **tablets get their own back swipe.** in a centred phone-sized frame the real
+  edge swipe is nowhere near the simulated edge, so where the frame has more
+  than 40px beside it, a strip on its left edge goes back
+  (`resolveEdgeBack`). phones do not get one: the frame is at the glass, the
+  real back swipe fires there, and answering it twice would go back twice.
 - **iPad Safari (2026-11-29): a bar on the physical bottom edge loses to the
   OS.** iPad Safari has no bottom toolbar, so the simulated home indicator sat
   directly over the real one. every swipe from it ended in `pointercancel` and

@@ -21,6 +21,7 @@ export interface GestureSample {
 export type HomeGestureResult = "home" | "switcher" | "tap" | "cancel";
 export type PullDownResult = "open" | "tap" | "cancel";
 export type TopEdgeTarget = "notification-center" | "control-center";
+export type EdgeBackResult = "back" | "cancel";
 
 export const GESTURE_TUNING = {
   /** Movement under this is a tap, not a drag. */
@@ -38,6 +39,8 @@ export const GESTURE_TUNING = {
   pullOpenFraction: 0.18,
   /** The Control Center corner, as a fraction of the status bar's width. */
   controlCenterFraction: 1 / 3,
+  /** A slow drag in from the left edge goes back past this distance. */
+  edgeBackTravelPx: 64,
 } as const;
 
 /**
@@ -49,7 +52,7 @@ export const GESTURE_TUNING = {
  * final move, and measuring to it would read a flick as a standstill. A gap of
  * `pauseMs` or more is a real pause, and reads as zero.
  */
-export function releaseVelocityY(samples: readonly GestureSample[]): number {
+function releaseVelocity(samples: readonly GestureSample[], axis: "x" | "y"): number {
   if (samples.length < 2) return 0;
   const final = samples[samples.length - 1];
 
@@ -66,7 +69,16 @@ export function releaseVelocityY(samples: readonly GestureSample[]): number {
     first = samples[i];
   }
   const dt = last.t - first.t;
-  return dt > 0 ? (last.y - first.y) / dt : 0;
+  return dt > 0 ? (last[axis] - first[axis]) / dt : 0;
+}
+
+export function releaseVelocityY(samples: readonly GestureSample[]): number {
+  return releaseVelocity(samples, "y");
+}
+
+/** As `releaseVelocityY`, along x; positive is rightward. */
+export function releaseVelocityX(samples: readonly GestureSample[]): number {
+  return releaseVelocity(samples, "x");
 }
 
 function isTap(samples: readonly GestureSample[]): boolean {
@@ -151,4 +163,24 @@ export function resolvePullDown(
   if (travelDown < GESTURE_TUNING.minTravelPx) return "cancel";
   if (velocityDown >= GESTURE_TUNING.flickVelocityPxPerMs) return "open";
   return travelDown >= viewportHeight * GESTURE_TUNING.pullOpenFraction ? "open" : "cancel";
+}
+
+/**
+ * What a drag in from the simulated screen's left edge means once the finger
+ * lifts. Only used where that edge is well clear of the real screen's edge (a
+ * phone-sized frame on a tablet); on a phone the visitor's own back swipe does
+ * this job, and answering it twice would go back twice.
+ */
+export function resolveEdgeBack(samples: readonly GestureSample[]): EdgeBackResult {
+  if (samples.length < 2) return "cancel";
+  const first = samples[0];
+  const last = samples[samples.length - 1];
+  const travelRight = last.x - first.x;
+  const drift = Math.abs(last.y - first.y);
+  const velocityRight = releaseVelocityX(samples);
+
+  if (travelRight < GESTURE_TUNING.minTravelPx || drift > travelRight) return "cancel";
+  if (velocityRight <= -GESTURE_TUNING.flickVelocityPxPerMs) return "cancel";
+  if (velocityRight >= GESTURE_TUNING.flickVelocityPxPerMs) return "back";
+  return travelRight >= GESTURE_TUNING.edgeBackTravelPx ? "back" : "cancel";
 }

@@ -6,6 +6,7 @@ import {
   homeGestureProgress,
   isHomeGesturePaused,
   releaseVelocityY,
+  resolveEdgeBack,
   resolveHomeGesture,
   resolvePullDown,
   topEdgeTarget,
@@ -114,4 +115,29 @@ test("a pull-down opens past its threshold or on a flick, and cancels otherwise"
   assert.equal(resolvePullDown(drag(10, 90, 100), VIEWPORT), "open");
   assert.equal(resolvePullDown(thenHold(drag(10, 80, 500), 200), VIEWPORT), "cancel");
   assert.equal(resolvePullDown(drag(200, 100, 100), VIEWPORT), "cancel");
+});
+
+/** A straight horizontal drag from `fromX` to `toX` over `ms`, drifting `dy` vertically. */
+function swipe(fromX: number, toX: number, ms: number, dy = 0): GestureSample[] {
+  const steps = Math.max(1, Math.round(ms / 10));
+  return Array.from({ length: steps + 1 }, (_, i) => ({
+    x: fromX + ((toX - fromX) * i) / steps,
+    y: 400 + (dy * i) / steps,
+    t: (ms * i) / steps,
+  }));
+}
+
+test("an edge swipe goes back on a quick flick or a long enough drag", () => {
+  assert.equal(resolveEdgeBack(swipe(5, 60, 60)), "back");
+  assert.equal(resolveEdgeBack(thenHold(swipe(5, 120, 600), 200)), "back");
+});
+
+test("an edge swipe that is short, vertical, or reversed does nothing", () => {
+  assert.equal(resolveEdgeBack(thenHold(swipe(5, 45, 500), 200)), "cancel");
+  assert.equal(resolveEdgeBack(swipe(5, 15, 30)), "cancel");
+  assert.equal(resolveEdgeBack(swipe(5, 80, 300, 200)), "cancel");
+  const out = swipe(5, 150, 300);
+  const backIn = swipe(150, 60, 100).map((s) => ({ ...s, t: s.t + 300 }));
+  assert.equal(resolveEdgeBack([...out, ...backIn.slice(1)]), "cancel");
+  assert.equal(resolveEdgeBack([{ x: 5, y: 400, t: 0 }]), "cancel");
 });

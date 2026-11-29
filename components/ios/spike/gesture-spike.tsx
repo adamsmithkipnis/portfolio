@@ -20,6 +20,7 @@ import {
   type GestureSample,
   homeGestureProgress,
   isHomeGesturePaused,
+  resolveEdgeBack,
   resolveHomeGesture,
   resolvePullDown,
   topEdgeTarget,
@@ -28,7 +29,7 @@ import { pushUrl } from "@/lib/set-url";
 
 type Content = "card" | "iframe" | "scroll" | "text";
 type StepKind = "auto" | "question" | "confirm";
-type Status = "pending" | "pass" | "fail";
+type Status = "pending" | "pass" | "fail" | "skipped";
 
 interface StepDef {
   id: string;
@@ -90,7 +91,16 @@ const STEPS: readonly StepDef[] = [
   },
   {
     id: "back",
-    instruction: "Go back once, the way you normally do on this device: its back swipe or its back button.",
+    instruction:
+      "Tap “Open a page” twice. Then go back once, the way you normally do: your browser’s back arrow, or your device’s back swipe or back button.",
+    content: "card",
+    kind: "auto",
+  },
+  {
+    // Only where the panel sits well inside the real screen (a tablet).
+    id: "edge-back",
+    instruction:
+      "Tap “Open a page” once. Then swipe right, starting on the left edge of the rounded panel (not the edge of the glass).",
     content: "card",
     kind: "auto",
   },
@@ -121,6 +131,8 @@ interface StepRecord {
   resizes: number;
   /** The page reloaded during the step (pull-to-refresh). */
   reloaded: boolean;
+  /** Times the browser navigated away from the page (back went too far). */
+  left: number;
   detail?: string;
 }
 
@@ -134,6 +146,20 @@ type View = "app" | "home" | "switcher";
 type SendState = "idle" | "sending" | "sent" | "failed";
 
 const STORAGE_KEY = "ios-spike-run";
+/** The panel needs this much room beside it before it gets its own back swipe. */
+const EDGE_BACK_MIN_GUTTER = 40;
+const FRAME_MAX_WIDTH = 430;
+
+/** Stop WebKit's pinch gesture, which `touch-action` alone does not reach inside an iframe. */
+function blockPinch(target: Document) {
+  const prevent = (event: Event) => event.preventDefault();
+  target.addEventListener("gesturestart", prevent, { passive: false });
+  target.addEventListener("gesturechange", prevent, { passive: false });
+  return () => {
+    target.removeEventListener("gesturestart", prevent);
+    target.removeEventListener("gesturechange", prevent);
+  };
+}
 const ATTEMPT_LIMIT = 12;
 
 function freshRecords(): StepRecord[] {
@@ -145,6 +171,7 @@ function freshRecords(): StepRecord[] {
     hidden: 0,
     resizes: 0,
     reloaded: false,
+    left: 0,
   }));
 }
 
@@ -183,6 +210,10 @@ export function GestureSpike() {
   const samples = useRef<GestureSample[]>([]);
   const log = useRef<string[]>([]);
   const maxScale = useRef(1);
+  const edgeBackPending = useRef(false);
+  const [depth, setDepth] = useState(0);
+  // Whether the panel is far enough from the glass to own a back swipe.
+  const [hasEdgeBack, setHasEdgeBack] = useState(false);
   const active = useRef({ phase, stepIndex });
 
   useEffect(() => {
@@ -261,13 +292,28 @@ export function GestureSpike() {
       update((item) => ({ ...item, hidden: item.hidden + 1 }));
     };
     const onResize = () => {
+      setHasEdgeBack((window.innerWidth - FRAME_MAX_WIDTH) / 2 > EDGE_BACK_MIN_GUTTER);
       note(`resize ${window.innerWidth}×${window.innerHeight}`);
       update((item) => ({ ...item, resizes: item.resizes + 1 }));
     };
     const onPopState = () => {
-      const depth = readDepth();
-      const isBackStep = STEPS[active.current.stepIndex].id === "back";
-      attempt(`popstate depth ${depth}`, isBackStep && depth === 1);
+      const current = readDepth();
+      const stepId = STEPS[active.current.stepIndex].id;
+      const fromStrip = edgeBackPending.current;
+      edgeBackPending.current = false;
+      setDepth(current);
+      attempt(
+        `popstate depth ${current}${fromStrip ? " (panel swipe)" : ""}`,
+        stepId === "edge-back" ? fromStrip : stepId === "back" && current === 1 && !fromStrip
+      );
+    };
+    // Going back past our own history entries leaves the page altogether.
+    const onPageHide = () => {
+      note("page left");
+      update((item) => ({ ...item, left: item.left + 1 }));
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) note("page returned from history");
     };
     const viewport = window.visualViewport;
     const onViewport = () => {
@@ -277,21 +323,43 @@ export function GestureSpike() {
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("resize", onResize);
     window.addEventListener("popstate", onPopState);
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", onPageShow);
+    const unblockPinch = blockPinch(document);
+    setHasEdgeBack((window.innerWidth - FRAME_MAX_WIDTH) / 2 > EDGE_BACK_MIN_GUTTER);
+    setDepth(readDepth());
     viewport?.addEventListener("resize", onViewport);
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("popstate", onPopState);
+      window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("pageshow", onPageShow);
+      unblockPinch();
       viewport?.removeEventListener("resize", onViewport);
     };
   }, [attempt, note, update]);
 
-  // The back step needs history to go back through.
-  useEffect(() => {
-    if (!ready || phase !== "run" || step.id !== "back" || readDepth() !== 0) return;
-    pushUrl(`${window.location.pathname}#spike-1`);
-    pushUrl(`${window.location.pathname}#spike-2`);
-  }, [ready, phase, step.id]);
+  // One history entry per tap, pushed inside the tap. Safari steps past
+  // entries a page creates on its own, which is what the first version did.
+  const openPage = () => {
+    const nextDepth = readDepth() + 1;
+    pushUrl(`${window.location.pathname}#spike-${nextDepth}`);
+    setDepth(nextDepth);
+    note(`opened page ${nextDepth}`);
+  };
+
+  const endEdge = (event: React.PointerEvent) => {
+    track(event);
+    const result = resolveEdgeBack(samples.current);
+    samples.current = [];
+    if (result === "back" && readDepth() > 0) {
+      edgeBackPending.current = true;
+      window.history.back();
+    } else {
+      attempt(`panel edge ${result}${readDepth() === 0 ? " (nothing to go back to)" : ""}`, false);
+    }
+  };
 
   // A still finger sends no events, so a pause has to be polled for.
   useEffect(() => {
@@ -356,10 +424,20 @@ export function GestureSpike() {
     maxScale.current = window.visualViewport?.scale ?? 1;
     setView("app");
     setPanel(null);
-    if (stepIndex + 1 >= STEPS.length) {
+    let target = stepIndex + 1;
+    if (STEPS[target]?.id === "edge-back" && !hasEdgeBack) {
+      const skipped = target;
+      setRecords((all) =>
+        all.map((item, i) =>
+          i === skipped ? { ...item, status: "skipped", detail: "panel is at the edge of the screen" } : item
+        )
+      );
+      target += 1;
+    }
+    if (target >= STEPS.length) {
       setPhase("done");
     } else {
-      setStepIndex(stepIndex + 1);
+      setStepIndex(target);
     }
   };
 
@@ -448,7 +526,7 @@ export function GestureSpike() {
       <div className="fixed inset-0 flex flex-col gap-6 overflow-y-auto bg-background p-6 text-foreground">
         <h1 className="text-lg font-semibold">Gesture test</h1>
         <p className="text-sm text-muted-foreground">
-          Eleven short steps, about two minutes. Hold the device upright. The page records what happens; you only follow
+          A dozen short steps, about two minutes. Hold the device upright. The page records what happens; you only follow
           the instruction at the top of each step.
         </p>
         <div className="flex flex-col gap-2">
@@ -494,7 +572,7 @@ export function GestureSpike() {
         <ul className="text-sm">
           {records.map((item) => (
             <li key={item.id}>
-              {item.status === "pass" ? "✓" : "✗"} {item.id}
+              {item.status === "pass" ? "✓" : item.status === "skipped" ? "–" : "✗"} {item.id}
             </li>
           ))}
         </ul>
@@ -530,7 +608,19 @@ export function GestureSpike() {
       // which the first real run zoomed to 5×.
       style={{ touchAction: "pan-x pan-y", WebkitTouchCallout: "none" }}
     >
-    <div className="mx-auto flex h-full max-w-[430px] flex-col overflow-hidden rounded-3xl bg-muted text-foreground">
+    <div className="relative mx-auto flex h-full max-w-[430px] flex-col overflow-hidden rounded-3xl bg-muted text-foreground">
+      {hasEdgeBack ? (
+        <div
+          aria-hidden
+          data-testid="spike-edge-back"
+          className="absolute inset-y-0 left-0 z-10 w-5"
+          style={{ touchAction: "none" }}
+          onPointerDown={begin}
+          onPointerMove={(event) => event.buttons !== 0 && track(event)}
+          onPointerUp={endEdge}
+          onPointerCancel={() => cancelled("panel edge")}
+        />
+      ) : null}
       {/* Simulated status bar: the start zone for both pull-down panels. */}
       <div
         className="flex h-11 shrink-0 items-center justify-between border-b border-border bg-background px-4 text-xs"
@@ -594,9 +684,16 @@ export function GestureSpike() {
               Done
             </button>
           ) : (
-            <button className={buttonClass} onClick={giveUp}>
-              It isn’t working, skip
-            </button>
+            <>
+              {step.id === "back" || step.id === "edge-back" ? (
+                <button className={primaryButtonClass} onClick={openPage} data-testid="spike-open-page">
+                  Open a page ({depth} open)
+                </button>
+              ) : null}
+              <button className={buttonClass} onClick={giveUp}>
+                It isn’t working, skip
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -615,7 +712,23 @@ export function GestureSpike() {
             }}
           >
             {step.content === "iframe" ? (
-              <iframe title="Archived site" src="/website" className="min-h-0 w-full flex-1" />
+              <iframe
+                title="Archived site"
+                src="/website"
+                className="min-h-0 w-full flex-1"
+                // WebKit does not carry our touch-action into a framed page, so
+                // it is set on the framed document itself (same origin).
+                onLoad={(event) => {
+                  try {
+                    const framed = event.currentTarget.contentDocument;
+                    if (!framed) return;
+                    framed.documentElement.style.touchAction = "pan-x pan-y";
+                    blockPinch(framed);
+                  } catch {
+                    note("could not reach the framed document");
+                  }
+                }}
+              />
             ) : step.content === "scroll" ? (
               <div
                 className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
