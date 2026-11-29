@@ -6,11 +6,11 @@
 //  UIKit only exists on iOS, so this cannot run as a macOS script. Build it
 //  for the simulator and run it inside a booted one:
 //
-//    xcrun -sdk iphonesimulator swiftc -target arm64-apple-ios26.0-simulator \
+//    xcrun -sdk iphonesimulator swiftc -target arm64-apple-ios17.0-simulator \
 //      extract-tokens-ios.swift -o /tmp/extract-tokens-ios
 //    xcrun simctl spawn booted /tmp/extract-tokens-ios > tokens.ios.json
 //
-//  (Intel Macs: use x86_64-apple-ios26.0-simulator.)
+//  (Intel Macs: use x86_64-apple-ios17.0-simulator.)
 //
 //  Extracted from the running simulator, so values are exact for THAT iOS
 //  version. Re-run after an Xcode update to pick up changes.

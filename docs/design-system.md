@@ -554,6 +554,25 @@ Current exceptions:
 
 Everything else follows the shared tokens and the `#0A7CFF` accent below.
 
+## iOS Shell Primitives
+
+Phones get an iOS shell (`docs/ios-shell.md`). Chrome an app draws there comes
+from `system/ios/`, not from the window components above:
+
+| component | use |
+|---|---|
+| `Glass` | translucent bars, the dock, floating controls |
+| `ToolbarButton` | an icon button in a bar, at the 44pt minimum target; takes a `label` |
+| `NavigationBar` | standard-height bar: centred title, leading and trailing slots |
+| `Sheet` | a full-height sheet with a Done button; `topInset` for one presented over the whole screen |
+
+- these are on the site's existing theme colours until the UIKit tokens are
+  extracted (`design-tokens/README.md`); their blur and sizes are hand-seeded
+- pad for `--ios-safe-top` and `--ios-safe-bottom`, never `env(safe-area-inset-*)`
+- no window controls, and no control that does nothing
+- an app's iOS variant lives beside the app (`components/apps/safari/safari-ios.tsx`)
+  and reuses the app's content components and hooks
+
 ## Checklist for New Apps
 
 When creating a new app, ensure:

@@ -7,6 +7,18 @@ export interface AppMobilePolicy {
   showInFinderApplications?: boolean; // defaults to true
 }
 
+/**
+ * Where an app sits in the iOS shell (docs/ios-shell.md). Apps without a
+ * policy are hidden there.
+ */
+export interface AppIOSPolicy {
+  /** The app's name on iOS when it differs, as Finder is Files. */
+  name?: string;
+  placement: "dock" | "home" | "hidden";
+  /** Position within the dock or the Home Screen grid; lower comes first. */
+  order?: number;
+}
+
 export interface AppConfig {
   id: string;
   name: string;
@@ -32,6 +44,7 @@ export interface AppConfig {
   drawsOwnDockIcon?: boolean; // defaults to false
   showInFinderApplications?: boolean; // defaults to true if not specified
   mobile?: AppMobilePolicy;
+  ios?: AppIOSPolicy;
   fillDesktop?: boolean; // default window is sized relative to the viewport, centered
   multiWindow?: boolean; // defaults to false - allows multiple windows per app
   cascadeOffset?: number; // offset for cascading new windows (default 30)

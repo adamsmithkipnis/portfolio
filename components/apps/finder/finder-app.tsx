@@ -103,6 +103,8 @@ interface FinderAppProps {
   onOpenApp?: (appId: string, target?: string) => void;
   onOpenTextFile?: (filePath: string, content: string) => void;
   onOpenPreviewFile?: (filePath: string, fileUrl: string, fileType: PreviewFileType) => void;
+  /** Leave out the window controls a mobile shell cannot act on. */
+  hideWindowControls?: boolean;
   initialPath?: string;
   onPathChange?: (path: string) => void;
 }
@@ -249,6 +251,7 @@ export function FinderApp({
   onOpenApp,
   onOpenTextFile,
   onOpenPreviewFile,
+  hideWindowControls = false,
   initialPath,
   onPathChange,
 }: FinderAppProps) {
@@ -967,7 +970,7 @@ export function FinderApp({
   }, [historyIndex]);
 
   // Render mobile sidebar nav (traffic lights only, like Settings SidebarNav)
-  const renderMobileSidebarNav = () => <FinderSidebarMobileNav />;
+  const renderMobileSidebarNav = () => <FinderSidebarMobileNav showControls={!hideWindowControls} />;
 
   // Render mobile content nav (back button + title, like Settings Nav)
   const renderMobileContentNav = (title: string, backTitle: string) => (
@@ -1464,12 +1467,14 @@ export function FinderApp({
       <div className="rounded-xl bg-white dark:bg-zinc-800 overflow-hidden">
         {files.map((file, index) => {
           const isNavigable = file.type === "dir" || file.type === "app" || file.type === "webloc";
+          // A shell that can present documents opens files on a tap too.
+          const opensOnTap = isNavigable || Boolean(onOpenPreviewFile || onOpenTextFile);
           return (
             <button
               key={file.path}
               onClick={() => {
                 handleFileClick(file);
-                if (isNavigable) {
+                if (opensOnTap) {
                   handleFileDoubleClick(file);
                 }
               }}

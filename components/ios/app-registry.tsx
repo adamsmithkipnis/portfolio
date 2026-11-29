@@ -1,0 +1,73 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import type { ReactNode } from "react";
+import type { ArchivePageRequest } from "@/components/apps/safari/use-archive-history";
+import type { PreviewFileType } from "@/components/apps/preview/preview-window";
+import type { IOSAppNavigation } from "@/types/ios";
+
+const SafariIOS = dynamic(() => import("@/components/apps/safari/safari-ios").then((mod) => mod.SafariIOS), {
+  ssr: false,
+});
+const FinderApp = dynamic(() => import("@/components/apps/finder/finder-app").then((mod) => mod.FinderApp), {
+  ssr: false,
+});
+const ClaudeApp = dynamic(() => import("@/components/apps/claude/claude-app").then((mod) => mod.ClaudeApp), {
+  ssr: false,
+});
+const SettingsApp = dynamic(
+  () => import("@/components/apps/settings/settings-app").then((mod) => mod.SettingsApp),
+  { ssr: false }
+);
+const CalendarApp = dynamic(
+  () => import("@/components/apps/calendar/calendar-app").then((mod) => mod.CalendarApp),
+  { ssr: false }
+);
+const SpotifyApp = dynamic(() => import("@/components/apps/spotify/spotify-app").then((mod) => mod.SpotifyApp), {
+  ssr: false,
+});
+
+export interface IOSAppContext {
+  navigation: IOSAppNavigation;
+  /** A page Safari was asked to show by another app. */
+  safariPage?: ArchivePageRequest;
+  onOpenApp: (appId: string, target?: string) => void;
+  onOpenPreviewFile: (filePath: string, fileUrl: string, fileType: PreviewFileType) => void;
+  onOpenTextFile: (filePath: string, content: string) => void;
+}
+
+/**
+ * The component the iOS shell shows for each app. Which apps appear at all is
+ * the registry's decision (`ios` in lib/app-config.ts); an app listed there
+ * needs an entry here.
+ *
+ * Safari has an iOS variant. The rest still show their existing mobile layout
+ * and are converted one at a time (docs/ios-shell.md).
+ */
+export function renderIOSApp(appId: string, context: IOSAppContext): ReactNode {
+  switch (appId) {
+    case "safari":
+      return <SafariIOS page={context.safariPage} navigation={context.navigation} />;
+    case "finder":
+      return (
+        <FinderApp
+          isMobile
+          inShell={false}
+          hideWindowControls
+          onOpenApp={context.onOpenApp}
+          onOpenPreviewFile={context.onOpenPreviewFile}
+          onOpenTextFile={context.onOpenTextFile}
+        />
+      );
+    case "claude":
+      return <ClaudeApp isMobile inShell={false} onOpenApp={context.onOpenApp} />;
+    case "settings":
+      return <SettingsApp isMobile inShell={false} />;
+    case "calendar":
+      return <CalendarApp isMobile inShell={false} />;
+    case "spotify":
+      return <SpotifyApp isMobile />;
+    default:
+      return null;
+  }
+}

@@ -1,12 +1,28 @@
 "use client";
 
 import { useEffect, useRef, type WheelEvent } from "react";
+import { archivePathFor } from "@/lib/archive-site";
+import { lockFramedZoom } from "@/lib/ios/zoom-guard";
 
 interface BrowserFrameProps {
   /** Path to display. Changing it navigates the frame. */
   src: string;
   /** Called with the path the frame actually settled on, after each load. */
   onNavigate: (path: string) => void;
+  /**
+   * Keep the framed page at 1×. For the iOS shell, where a zoom would scale
+   * the whole simulated phone and not just the page.
+   */
+  lockZoom?: boolean;
+  /**
+   * Take over links between archived pages, so the frame never adds to the
+   * browser's history. Left alone, each page the frame loads is an entry of
+   * its own in the tab's history, in among whatever its owner pushed, and one
+   * Back can undo a page here and a screen there. With this set, a tap on such
+   * a link is reported (inside the tap) and not followed; the owner answers by
+   * changing `src`, which then replaces the page in place.
+   */
+  onLinkClick?: (path: string) => void;
 }
 
 /**
@@ -24,7 +40,7 @@ interface BrowserFrameProps {
  * for the YouTube embeds, which inherit these flags. Storage access on user
  * activation is granted for the same reason: the player asks for it on play.
  */
-export function BrowserFrame({ src, onNavigate }: BrowserFrameProps) {
+export function BrowserFrame({ src, onNavigate, lockZoom = false, onLinkClick }: BrowserFrameProps) {
   const ref = useRef<HTMLIFrameElement>(null);
   // The frame is uncontrolled after mount. Rendering src={src} made React
   // rewrite the attribute whenever history changed, and assigning an iframe
@@ -36,6 +52,7 @@ export function BrowserFrame({ src, onNavigate }: BrowserFrameProps) {
   // Where the frame actually is, per its own load event, which is the only
   // thing that can tell a page we asked for from a page a link went to.
   const loadedPath = useRef(src);
+  const ownsHistory = Boolean(onLinkClick);
 
   useEffect(() => {
     const frame = ref.current;
@@ -56,6 +73,34 @@ export function BrowserFrame({ src, onNavigate }: BrowserFrameProps) {
     return () => frame.removeEventListener("load", report);
   }, [onNavigate]);
 
+  // Each page the frame loads is a new document, so the lock is applied again
+  // on every load, and once now in case the first page is already there.
+  useEffect(() => {
+    const frame = ref.current;
+    if (!frame || !lockZoom) return;
+    let unlock: (() => void) | undefined;
+    const lock = () => {
+      unlock?.();
+      unlock = undefined;
+      try {
+        const framed = frame.contentDocument;
+        if (framed) unlock = lockFramedZoom(framed);
+      } catch {
+        // Cross-origin content would throw. Nothing here should be.
+      }
+    };
+    lock();
+    frame.addEventListener("load", lock);
+    return () => {
+      frame.removeEventListener("load", lock);
+      try {
+        unlock?.();
+      } catch {
+        // The document it was applied to is gone.
+      }
+    };
+  }, [lockZoom]);
+
   // Drive the frame only towards a page it is not already showing. A path that
   // matches came from the frame itself — the toolbar catching up with a link
   // click — and re-asserting it would just reload what is on screen.
@@ -63,8 +108,66 @@ export function BrowserFrame({ src, onNavigate }: BrowserFrameProps) {
     const frame = ref.current;
     if (!frame || src === loadedPath.current) return;
     loadedPath.current = src;
+    if (ownsHistory) {
+      try {
+        frame.contentWindow?.location.replace(src);
+        return;
+      } catch {
+        // Fall through to an ordinary navigation.
+      }
+    }
     frame.src = src;
-  }, [src]);
+  }, [src, ownsHistory]);
+
+  const linkClick = useRef(onLinkClick);
+  useEffect(() => {
+    linkClick.current = onLinkClick;
+  }, [onLinkClick]);
+
+  // Each loaded page is a new document, so the listener is attached per load.
+  useEffect(() => {
+    const frame = ref.current;
+    if (!frame || !ownsHistory) return;
+    let detach: (() => void) | undefined;
+    const attach = () => {
+      detach?.();
+      detach = undefined;
+      try {
+        const framed = frame.contentDocument;
+        const location = frame.contentWindow?.location;
+        if (!framed || !location) return;
+        const onClick = (event: MouseEvent) => {
+          if (event.defaultPrevented || event.button !== 0) return;
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          const anchor = (event.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+          if (!anchor || (anchor.target && anchor.target !== "_self") || anchor.hasAttribute("download")) return;
+          const url = new URL(anchor.href, location.href);
+          // Only another archived page. Off-site links and jumps within this
+          // page keep doing what they do.
+          if (url.origin !== location.origin || url.search) return;
+          if (url.pathname === location.pathname) return;
+          const path = archivePathFor(url.pathname);
+          if (!path) return;
+          event.preventDefault();
+          linkClick.current?.(path);
+        };
+        framed.addEventListener("click", onClick);
+        detach = () => framed.removeEventListener("click", onClick);
+      } catch {
+        // Cross-origin content would throw. Nothing here should be.
+      }
+    };
+    attach();
+    frame.addEventListener("load", attach);
+    return () => {
+      frame.removeEventListener("load", attach);
+      try {
+        detach?.();
+      } catch {
+        // The document it was attached to is gone.
+      }
+    };
+  }, [ownsHistory]);
 
   // After the window is resized by hand, the frame's size is rewritten
   // imperatively and then again by React, and the shell makes the frame inert

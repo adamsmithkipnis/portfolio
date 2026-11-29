@@ -3,6 +3,7 @@ import { AppConfig } from "@/types/apps";
 export const APPS: AppConfig[] = [
   {
     id: "finder",
+    ios: { name: "Files", placement: "dock", order: 2 },
     name: "Finder",
     icon: "/finder.png",
     description: "File browser",
@@ -18,6 +19,8 @@ export const APPS: AppConfig[] = [
   },
   {
     id: "notes",
+    // Hidden until its iOS conversion: it rewrites the page URL, which the iOS shell owns.
+    ios: { placement: "hidden" },
     name: "Notes",
     icon: "/notes.png",
     description: "Personal notes and thoughts",
@@ -30,6 +33,8 @@ export const APPS: AppConfig[] = [
   },
   {
     id: "messages",
+    // Hidden until its iOS conversion: it rewrites the page URL, which the iOS shell owns.
+    ios: { placement: "hidden" },
     name: "Messages",
     icon: "/messages.png",
     description: "Chat with AI personas",
@@ -42,6 +47,7 @@ export const APPS: AppConfig[] = [
   },
   {
     id: "claude",
+    ios: { placement: "dock", order: 3 },
     name: "Claude",
     icon: "/claude.png",
     description: "Ask Claude about Adam's work",
@@ -76,6 +82,7 @@ export const APPS: AppConfig[] = [
   },
   {
     id: "spotify",
+    ios: { placement: "home", order: 2 },
     name: "Spotify",
     icon: "/spotify.png",
     description: "Spotify playlists with real playback",
@@ -90,6 +97,7 @@ export const APPS: AppConfig[] = [
   },
   {
     id: "calendar",
+    ios: { placement: "home", order: 1 },
     name: "Calendar",
     icon: "/calendar.png",
     description: "Calendar and events",
@@ -140,6 +148,7 @@ export const APPS: AppConfig[] = [
   },
   {
     id: "safari",
+    ios: { placement: "dock", order: 1 },
     name: "Safari",
     icon: "/safari.png",
     description: "Web browser",
@@ -165,6 +174,7 @@ export const APPS: AppConfig[] = [
   },
   {
     id: "settings",
+    ios: { placement: "dock", order: 4 },
     name: "Settings",
     icon: "/settings.png",
     description: "System preferences",

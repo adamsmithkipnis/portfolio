@@ -1,0 +1,71 @@
+"use client";
+
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { blockPinchGesture } from "@/lib/ios/zoom-guard";
+
+/**
+ * Hand-seeded metrics for the simulated screen, in one place until the iOS
+ * tokens exist (design-tokens/README.md). None is a measured iOS value.
+ *
+ * The chin is the one that real devices have confirmed: at 56px the simulated
+ * home indicator stays clear of the system's own bottom-edge gesture on iPad
+ * Safari and on Android with gesture navigation (docs/ios-shell.md).
+ */
+export const IOS_FRAME = {
+  maxWidthPx: 430,
+  /** The frame needs this much room beside it before it gets its own back swipe. */
+  edgeBackMinGutterPx: 40,
+  safeTop: "44px",
+  safeBottom: "28px",
+} as const;
+
+interface DeviceFrameProps {
+  children: ReactNode;
+  /** Reports whether the frame sits far enough inside the glass to own a back swipe. */
+  onGutterChange: (hasGutter: boolean) => void;
+}
+
+/**
+ * The device within the device: the simulated screen, inset from the real one
+ * so that none of its edges is a physical edge. Touches in the bezel and chin
+ * belong to the visitor's own OS and browser.
+ */
+export function DeviceFrame({ children, onGutterChange }: DeviceFrameProps) {
+  const frame = useRef<HTMLDivElement>(null);
+
+  useEffect(() => blockPinchGesture(document), []);
+
+  useEffect(() => {
+    const measure = () => {
+      const left = frame.current?.getBoundingClientRect().left ?? 0;
+      onGutterChange(left > IOS_FRAME.edgeBackMinGutterPx);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [onGutterChange]);
+
+  return (
+    <div
+      data-shell="ios"
+      className="fixed inset-0 bg-black px-2 pb-14 pt-2"
+      // pan-x pan-y rather than manipulation, which still allows pinch-zoom.
+      style={{ touchAction: "pan-x pan-y", WebkitTouchCallout: "none" }}
+    >
+      <div
+        ref={frame}
+        role="main"
+        className="relative mx-auto h-full overflow-hidden rounded-[2.5rem] bg-background text-foreground"
+        style={
+          {
+            maxWidth: IOS_FRAME.maxWidthPx,
+            "--ios-safe-top": IOS_FRAME.safeTop,
+            "--ios-safe-bottom": IOS_FRAME.safeBottom,
+          } as CSSProperties
+        }
+      >
+        {children}
+      </div>
+    </div>
+  );
+}

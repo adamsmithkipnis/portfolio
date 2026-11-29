@@ -11,12 +11,13 @@ function dispatchUrlChangeEvent() {
   window.dispatchEvent(new Event(APP_SHELL_URL_CHANGE_EVENT));
 }
 
-export function setUrl(url: string) {
-  window.history.replaceState({ __NA: true }, "", url);
+/** `state` rides along with `__NA`, for callers that keep their own data on the entry. */
+export function setUrl(url: string, state?: Record<string, unknown>) {
+  window.history.replaceState({ ...state, __NA: true }, "", url);
   dispatchUrlChangeEvent();
 }
 
-export function pushUrl(url: string) {
-  window.history.pushState({ __NA: true }, "", url);
+export function pushUrl(url: string, state?: Record<string, unknown>) {
+  window.history.pushState({ ...state, __NA: true }, "", url);
   dispatchUrlChangeEvent();
 }

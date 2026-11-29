@@ -37,3 +37,32 @@ export function isAppVisibleInFinderApplications(app: AppConfig, context: Availa
 export function getFinderVisibleApps(context: AvailabilityContext): AppConfig[] {
   return APPS.filter((app) => isAppVisibleInFinderApplications(app, context));
 }
+
+function byIOSOrder(a: AppConfig, b: AppConfig): number {
+  return (a.ios?.order ?? Number.MAX_SAFE_INTEGER) - (b.ios?.order ?? Number.MAX_SAFE_INTEGER);
+}
+
+function getIOSApps(placement: "dock" | "home"): AppConfig[] {
+  return APPS.filter((app) => app.ios?.placement === placement && isAppSupportedOnMobile(app.id)).sort(
+    byIOSOrder
+  );
+}
+
+/** Apps in the iOS shell's dock, in order. */
+export function getIOSDockApps(): AppConfig[] {
+  return getIOSApps("dock");
+}
+
+/** Apps on the iOS shell's Home Screen, in order. */
+export function getIOSHomeApps(): AppConfig[] {
+  return getIOSApps("home");
+}
+
+/** Every app the iOS shell can open. */
+export function getIOSAppIds(): string[] {
+  return [...getIOSDockApps(), ...getIOSHomeApps()].map((app) => app.id);
+}
+
+export function getIOSAppName(app: AppConfig): string {
+  return app.ios?.name ?? app.name;
+}

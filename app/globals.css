@@ -519,3 +519,12 @@ html, body {
 
   color-scheme: dark;
 }
+
+/*
+ * Inside the iOS shell an app fills the simulated screen, not the real one.
+ * Apps not yet converted for iOS still size their mobile layout to the
+ * viewport; this holds them to their container until each is converted.
+ */
+[data-shell="ios"] .h-dvh {
+  height: 100%;
+}

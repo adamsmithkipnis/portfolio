@@ -20,7 +20,9 @@ this file captures the patterns and conventions that matter most when working in
 | `system/content/generated.ts` | **generated** content tree — run `npm run content` |
 | `lib/window-context.tsx` | window state machine (open/close/focus/minimize/drag/resize) |
 | `lib/sidebar-persistence.ts` | view state persistence + `clearAppState()` |
-| `lib/ios/` | iOS shell state and gesture recognition (pure, tested) — see `docs/ios-shell.md` |
+| `lib/ios/` | iOS shell state, history mirror and gesture recognition (pure, tested) — see `docs/ios-shell.md` |
+| `components/ios/` | iOS shell (device frame, Home Screen, dock, home indicator), at `/ios` while it is built |
+| `system/ios/` | iOS design primitives (glass, bars, sheet) |
 | `lib/desktop/z-index.ts` | z-index layers: windows 1-50, dock 60, menu bar 70, fullscreen 80, overlays 90-100 |
 | `components/desktop/` | desktop shell (dock, menu bar, window, notification center) |
 | `components/apps/` | all app implementations |
@@ -112,6 +114,11 @@ record. two rules from it apply everywhere:
   the viewport, and the real back swipe is made to do the simulated back through
   history entries
 - **every gesture has a tap equivalent**
+- **the shell owns browser history.** an app moves through `IOSAppNavigation`
+  (`types/ios.ts`) and never calls `history` itself; an entry is pushed only
+  inside the tap that causes it; a framed page must not add entries of its own
+- which apps the shell shows, and under what name, is `ios` in
+  `lib/app-config.ts`
 
 iOS tokens come from UIKit (`design-tokens/extract-tokens-ios.swift`) and are
 scoped to `[data-shell="ios"]`; the same never-hardcode and never-edit-generated

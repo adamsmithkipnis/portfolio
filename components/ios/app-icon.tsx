@@ -1,0 +1,89 @@
+"use client";
+
+import Image from "next/image";
+import { useRef } from "react";
+import { getIOSAppName } from "@/lib/app-availability";
+import type { AppConfig } from "@/types/apps";
+
+/** Hand-seeded until the iOS tokens exist; see `IOS_SEED` in build-tokens.mjs. */
+const ICON_SIZE_PX = 60;
+const ICON_RADIUS = "22.5%";
+/**
+ * The app images are macOS icons: the artwork fills about 82% of the canvas,
+ * with a margin and a baked shadow. Scaling by the inverse and clipping to the
+ * iOS shape leaves the artwork edge to edge.
+ */
+const MAC_ICON_SCALE = 1.22;
+const TAP_SLOP_PX = 10;
+
+export interface IconOrigin {
+  /** Centre of the icon, as a percentage of the simulated screen. */
+  x: number;
+  y: number;
+}
+
+interface AppIconProps {
+  app: AppConfig;
+  showLabel?: boolean;
+  onOpen: (appId: string, origin: IconOrigin) => void;
+}
+
+export function AppIcon({ app, showLabel = true, onOpen }: AppIconProps) {
+  const down = useRef<{ x: number; y: number } | null>(null);
+  const name = getIOSAppName(app);
+
+  const open = (element: HTMLElement) => {
+    const icon = element.getBoundingClientRect();
+    const screen = element.closest("[role='main']")?.getBoundingClientRect();
+    onOpen(app.id, {
+      x: screen ? ((icon.left + icon.width / 2 - screen.left) / screen.width) * 100 : 50,
+      y: screen ? ((icon.top + icon.height / 2 - screen.top) / screen.height) * 100 : 50,
+    });
+  };
+
+  return (
+    <button
+      type="button"
+      aria-label={`Open ${name}`}
+      data-testid={`ios-icon-${app.id}`}
+      className="flex select-none flex-col items-center gap-1.5 outline-none"
+      onPointerDown={(event) => {
+        down.current = { x: event.clientX, y: event.clientY };
+      }}
+      // pointerup, not click: a tap that lands just after a flick gets its
+      // pointer events but loses its click (docs/ios-shell.md).
+      onPointerUp={(event) => {
+        const start = down.current;
+        down.current = null;
+        if (!start) return;
+        if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > TAP_SLOP_PX) return;
+        open(event.currentTarget);
+      }}
+      onPointerCancel={() => {
+        down.current = null;
+      }}
+      // Keyboard and assistive activation arrive as a click with no pointer.
+      onClick={(event) => {
+        if (event.detail === 0) open(event.currentTarget);
+      }}
+    >
+      <span
+        className="block overflow-hidden transition-transform active:scale-90"
+        style={{ width: ICON_SIZE_PX, height: ICON_SIZE_PX, borderRadius: ICON_RADIUS }}
+      >
+        <Image
+          src={app.icon}
+          alt=""
+          width={ICON_SIZE_PX * 2}
+          height={ICON_SIZE_PX * 2}
+          draggable={false}
+          className="h-full w-full"
+          style={{ transform: `scale(${MAC_ICON_SCALE})` }}
+        />
+      </span>
+      {showLabel ? (
+        <span className="max-w-[4.5rem] truncate text-[11px] font-medium text-white drop-shadow">{name}</span>
+      ) : null}
+    </button>
+  );
+}

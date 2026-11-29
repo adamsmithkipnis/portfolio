@@ -4,8 +4,10 @@ phones get a simulated iOS, held to the HIG the way the desktop is held to
 Tahoe. this doc is the plan of record and the rules that keep the simulation
 from fighting the visitor's real phone.
 
-**status: phase 0.** nothing a visitor sees has changed. a phone on `/` still
-gets the archived site, and app routes still open `components/mobile/mobile-shell.tsx`.
+**status: phase 1.** the shell runs at `/ios`, unlinked and `noindex`. nothing a
+visitor sees has changed: a phone on `/` still gets the archived site, and app
+routes still open `components/mobile/mobile-shell.tsx`. it is unstyled, on the
+site's existing theme colours, until the UIKit tokens are extracted.
 
 ## the gesture model
 
@@ -127,44 +129,87 @@ a second shell beside `components/desktop/`. the layer rule holds: shell → app
 
 | path | purpose |
 |---|---|
-| `lib/ios/scene-state.ts` | scene state machine: mode (`locked`, `home`, `app`, `switcher`), the open-app stack, the pulled-down panel. the phone-side `lib/window-context.tsx` |
-| `lib/ios/gestures.ts` | pure gesture recognition |
-| `components/ios/` | the shell: home screen, dock, status bar, home indicator, app scene, switcher, lock screen, control center, notification center, spotlight, quick look *(not built yet)* |
-| `components/ios/ui/` | primitives apps reskin with: navigation bar, tab bar, grouped list, sheet, action sheet, segmented control, switch, search field. import nothing from apps or the shell *(not built yet)* |
+| `app/ios/page.tsx` | the route while the shell is being built |
+| `components/ios/ios-shell.tsx` | composes the shell; every history push starts in a tap handler here |
+| `components/ios/device-frame.tsx` | the inset screen, its chin, and `--ios-safe-top` / `--ios-safe-bottom` |
+| `components/ios/` | status bar, Home Screen, dock, app icon, home indicator, edge-back strip, Quick Look, scene provider |
+| `components/ios/app-registry.tsx` | the component shown for each app id |
+| `components/ios/use-ios-history.ts` | the browser side of the history contract |
+| `lib/ios/scene-state.ts` | scene state machine: mode, the open-app stack, the pulled-down panel |
+| `lib/ios/history.ts` | the shell's mirror of its own history entries (pure) |
+| `lib/ios/gestures.ts` | gesture recognition (pure) |
+| `lib/ios/zoom-guard.ts` | keeps the page, and a framed page, at 1× |
+| `system/ios/` | primitives apps build iOS chrome from: `Glass`, `ToolbarButton`, `NavigationBar`, `Sheet`. import nothing from apps or the shell |
+| `types/ios.ts` | `IOSAppNavigation`, what the shell hands an app |
 | `design-tokens/extract-tokens-ios.swift` | UIKit extraction, run in the simulator |
 
 - the shell sets `data-shell="ios"`. iOS tokens are scoped to it, and the
   `ios:` Tailwind variant keys on it, next to `desktop:`.
-- app placement on the Home Screen and dock will live in `lib/app-config.ts`
-  (`ios.*`), never in a hardcoded id list.
+- which apps appear, where, and under what name is `ios` in
+  `lib/app-config.ts` (`placement`, `order`, `name`), never an id list in a
+  component. an app placed there needs an entry in `app-registry.tsx`.
 - apps still never import each other. the shell answers `onOpenApp`,
-  `onOpenPreviewFile` and `onOpenTextFile`; on iOS the last two present a Quick
-  Look sheet.
+  `onOpenPreviewFile` and `onOpenTextFile`; the last two present a Quick Look
+  sheet, built on the frameless `PreviewApp` and `TextEditApp`.
 - apps read the shell's `--ios-safe-*` variables, not `env(safe-area-inset-*)`:
   the safe area that matters is the simulated one.
+- an app not yet converted still sizes its mobile layout with `h-dvh`. a rule
+  in `app/globals.css` holds that to the simulated screen inside the shell.
+
+### the history contract
+
+the visitor's real back is the simulated back, so the shell owns the tab's
+history and apps never touch it.
+
+- **the shell mirrors its own entries** (`lib/ios/history.ts`) and only ever
+  goes back within them. the browser cannot say what lies before the shell's
+  first entry, and one step too far leaves the site.
+- **an entry is pushed only inside the tap that causes it.** Safari steps past
+  entries a page makes on its own.
+- **every entry records how deep every app is**, not only the one in front.
+  moving between entries can change a background app too (see the framed-page
+  note below), so on `popstate` each app is popped, or sent forward, to the
+  depth the entry holds.
+- **an app takes part through `IOSAppNavigation`**: `push()` when it moves a
+  screen deeper (inside the tap), `back()` for its own back button, and
+  `onBack` / `onForward` handlers the shell calls. `back()` uses the browser's
+  back when the entry behind is exactly that screen's predecessor, and
+  otherwise pops the screen in place and corrects the current entry.
+- an entry the mirror does not recognise (left from before a reload) becomes
+  the new start.
+
+**a framed page must not add history of its own.** an iframe navigating is an
+entry in the tab's history, in among the shell's, so one Back could undo a page
+here and a screen there. `BrowserFrame` takes `onLinkClick` for this: links
+between archived pages are caught inside the tap and reported, and the frame is
+then moved with `location.replace`, which adds nothing. this is also what puts
+the push for a link inside the visitor's tap.
 
 ## apps
 
-| macOS | iOS | notes |
+| macOS | iOS | state |
 |---|---|---|
-| Safari | Safari | bottom address bar around `BrowserFrame`. first |
-| Finder | Files | files open in Quick Look, which also makes the resume reachable |
-| Notes, Claude, Messages, Settings, Calendar, Spotify | same | reskin each mobile branch with the primitives |
-| Weather | Weather | enable on mobile |
-| Terminal, TextEdit, Preview | none | hidden on iOS; Preview's renderer backs Quick Look |
+| Safari | Safari | converted: `components/apps/safari/safari-ios.tsx`, a bottom bar around `BrowserFrame` |
+| Finder | Files | existing mobile layout; files now open in Quick Look, which makes the resume reachable. folder navigation is not in browser history yet |
+| Claude, Settings, Calendar, Spotify | same | existing mobile layout, unconverted |
+| Notes, Messages | same | **hidden**: both rewrite the page URL on mobile, which the shell owns. they return when converted |
+| Weather | Weather | to enable on mobile |
+| Terminal, TextEdit, Preview | none | hidden on iOS; Preview and TextEdit back Quick Look |
 | Figma, Photos | deferred | hidden, as today |
 
 ## phases
 
-0. **spike + tokens** — the gesture spike on real devices; the UIKit extractor
-   and build pipeline; iOS icon artwork and wallpaper. *in progress*
-1. **shell core** — scene provider, Home Screen, dock, status bar, home
-   indicator, launch animation, primitives, Safari, Files, Quick Look. reachable
-   on app routes only
-2. **switcher + switch-over** — App Switcher, history alignment, the `/` rewrite
-   in `next.config.mjs` pointed at the shell, `MobileShell` removed
-3. **remaining apps**, one at a time
-4. **system layer** — Lock Screen, Control Center, Notification Center, Spotlight
+0. **spike + tokens** — done for Android and iPad; iPhone Safari untested. the
+   UIKit extraction has not been run
+1. **shell core** — *built, at `/ios`*: frame, status bar, Home Screen, dock,
+   home indicator, edge-back, history, Quick Look, Safari. launch and close use
+   CSS transforms; no motion library was needed yet
+2. **switcher + switch-over** — App Switcher (a pause on the home indicator goes
+   Home until then), landing in it, the `/` rewrite in `next.config.mjs`
+   pointed at the shell, `MobileShell` removed
+3. **remaining apps**, one at a time, each onto `IOSAppNavigation`
+4. **system layer** — Lock Screen, Control Center, Notification Center,
+   Spotlight. the status bar is decorative until then
 
 ## open
 
@@ -172,5 +217,11 @@ a second shell beside `components/desktop/`. the layer rule holds: shell → app
 - Android visitors get the same simulation, with Inter as the font fallback.
 - the app icons in `public/` have the macOS shape and shadow baked in. iOS needs
   full-bleed artwork, masked in CSS.
-- interruptible, finger-tracked springs (switcher cards, launch zoom) need a
-  motion library; the plan is `motion`, imported only under `components/ios/`.
+- interruptible, finger-tracked springs (switcher cards) will likely need a
+  motion library; the plan is `motion`, imported only under `components/ios/`
+  and `system/ios/`. phase 1 did without.
+- Quick Look shows the file name twice, once in the sheet and once in
+  `PreviewApp`'s own header.
+- whether Safari on a real iPhone or iPad honours a history entry pushed from a
+  link tap inside the framed page, and whether the double-tap guard holds
+  there, can only be seen on a device.

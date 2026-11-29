@@ -1,0 +1,112 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { SITE_PAGES } from "@/config/bookmarks";
+import { addressFor } from "@/lib/archive-site";
+import { Glass } from "@/system/ios/glass";
+import { Sheet } from "@/system/ios/sheet";
+import { ToolbarButton } from "@/system/ios/toolbar-button";
+import type { IOSAppNavigation } from "@/types/ios";
+import { BrowserFrame } from "./browser-frame";
+import { useArchiveHistory, type ArchivePageRequest } from "./use-archive-history";
+
+interface SafariIOSProps {
+  /** A page another app asked for, such as a case study opened from Files. */
+  page?: ArchivePageRequest;
+  navigation: IOSAppNavigation;
+}
+
+/**
+ * Safari as it is on iOS: the page, with the address and controls in a bar at
+ * the bottom. The same browser as the desktop app underneath (`BrowserFrame`,
+ * `useArchiveHistory`); only the chrome differs.
+ *
+ * Every page it moves to is reported to the shell, so the visitor's own back
+ * gesture walks the same history the back button does.
+ */
+export function SafariIOS({ page, navigation }: SafariIOSProps) {
+  const history = useArchiveHistory(page);
+  const [showFavorites, setShowFavorites] = useState(false);
+
+  const latest = useRef(history);
+  useEffect(() => {
+    latest.current = history;
+  }, [history]);
+
+  useEffect(() => {
+    const offBack = navigation.onBack(() => latest.current.back());
+    const offForward = navigation.onForward(() => latest.current.forward());
+    return () => {
+      offBack();
+      offForward();
+    };
+  }, [navigation]);
+
+  // Pages can also arrive unasked: when the visitor's browser moves between
+  // history entries it restores the page the frame showed at that entry. The
+  // shell's entries already account for those, so an arrival is only followed
+  // here, never recorded as a new screen.
+  const visited = useCallback((path: string) => latest.current.visited(path), []);
+
+  // Favourites and links inside the page both come through here, inside the
+  // tap, so the shell's history entry is made by the tap itself.
+  const go = useCallback(
+    (path: string) => {
+      setShowFavorites(false);
+      if (path === latest.current.current) return;
+      navigation.push();
+      latest.current.go(path);
+    },
+    [navigation]
+  );
+
+  return (
+    <div className="relative flex h-full w-full flex-col overflow-hidden bg-background">
+      <BrowserFrame src={history.current} onNavigate={visited} onLinkClick={go} lockZoom />
+      <Glass className="flex shrink-0 select-none items-center gap-1 border-x-0 border-b-0 px-2 py-1.5">
+        <ToolbarButton label="Back" disabled={!history.canGoBack} onClick={navigation.back}>
+          <ChevronLeft size={26} />
+        </ToolbarButton>
+        <ToolbarButton
+          label="Forward"
+          disabled={!history.canGoForward}
+          onClick={() => {
+            navigation.push();
+            history.forward();
+          }}
+        >
+          <ChevronRight size={26} />
+        </ToolbarButton>
+        <button
+          type="button"
+          aria-label="Favorites"
+          data-testid="safari-address"
+          className="h-11 min-w-0 flex-1 truncate rounded-full bg-muted px-4 text-center text-[15px]"
+          onClick={() => setShowFavorites(true)}
+        >
+          {addressFor(history.current)}
+        </button>
+      </Glass>
+
+      {showFavorites ? (
+        <Sheet title="Favorites" onDismiss={() => setShowFavorites(false)}>
+          <ul className="h-full overflow-y-auto p-4">
+            {SITE_PAGES.map((sitePage) => (
+              <li key={sitePage.path} className="border-b border-border last:border-b-0">
+                <button
+                  type="button"
+                  className="flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left text-base"
+                  onClick={() => go(sitePage.path)}
+                >
+                  <span>{sitePage.title}</span>
+                  <span className="truncate text-sm text-muted-foreground">{addressFor(sitePage.path)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Sheet>
+      ) : null}
+    </div>
+  );
+}
