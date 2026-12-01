@@ -88,6 +88,12 @@ installed; Apple's Command Line Tools alone have no simulator (`xcrun simctl`
 will say it cannot be found):
 
 ```bash
+bash design-tokens/extract-ios.sh    # from the repo root: does all of the below, then commits and pushes
+```
+
+By hand:
+
+```bash
 # 1. Extract from the simulator
 xcrun simctl boot "iPhone 17"        # any booted iPhone simulator will do
 xcrun -sdk iphonesimulator swiftc -target arm64-apple-ios17.0-simulator \
