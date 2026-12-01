@@ -11,7 +11,7 @@ import {
 import { cn } from "@/lib/utils";
 
 interface HomeIndicatorProps {
-  /** Whether there is an app in front to send home. */
+  /** Whether the indicator has anything to act on: an app in front, or apps to switch between. */
   active: boolean;
   overWallpaper: boolean;
   /** 0 at rest to 1 at the top of the screen, while a drag is in progress. */
@@ -53,12 +53,14 @@ export function HomeIndicator({ active, overWallpaper, onProgress, onResult }: H
     <div
       role="button"
       tabIndex={active ? 0 : -1}
-      aria-label="Go to Home Screen"
+      aria-label="Home indicator"
       data-testid="ios-home-indicator"
       className="absolute inset-x-0 bottom-0 z-40 flex select-none items-center justify-center outline-none"
       style={{ height: "var(--ios-safe-bottom)", touchAction: "none" }}
       onKeyDown={(event) => {
-        if (active && (event.key === "Enter" || event.key === " ")) onResult("home");
+        // Enter is the flick (Home); Space is the tap (App Switcher).
+        if (active && event.key === "Enter") onResult("home");
+        if (active && event.key === " ") onResult("tap");
       }}
       onPointerDown={(event) => {
         if (!active) return;

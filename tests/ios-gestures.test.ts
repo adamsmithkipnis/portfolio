@@ -6,6 +6,7 @@ import {
   homeGestureProgress,
   isHomeGesturePaused,
   releaseVelocityY,
+  resolveCardGesture,
   resolveEdgeBack,
   resolveHomeGesture,
   resolvePullDown,
@@ -140,4 +141,17 @@ test("an edge swipe that is short, vertical, or reversed does nothing", () => {
   const backIn = swipe(150, 60, 100).map((s) => ({ ...s, t: s.t + 300 }));
   assert.equal(resolveEdgeBack([...out, ...backIn.slice(1)]), "cancel");
   assert.equal(resolveEdgeBack([{ x: 5, y: 400, t: 0 }]), "cancel");
+});
+
+test("a switcher card opens on a tap and closes on a drag or flick upward", () => {
+  assert.equal(resolveCardGesture([{ x: 200, y: 400, t: 0 }, { x: 201, y: 399, t: 90 }]), "open");
+  assert.equal(resolveCardGesture(thenHold(drag(500, 380, 500), 200)), "close");
+  assert.equal(resolveCardGesture(drag(500, 440, 70)), "close");
+});
+
+test("a short or downward drag on a switcher card leaves it open", () => {
+  assert.equal(resolveCardGesture(thenHold(drag(500, 450, 400), 200)), "cancel");
+  assert.equal(resolveCardGesture(drag(400, 520, 100)), "cancel");
+  assert.equal(resolveCardGesture([{ x: 200, y: 400, t: 0 }, { x: 200, y: 400, t: 900 }]), "cancel");
+  assert.equal(resolveCardGesture([]), "cancel");
 });

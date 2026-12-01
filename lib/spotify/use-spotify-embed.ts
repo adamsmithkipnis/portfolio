@@ -63,6 +63,15 @@ interface UseSpotifyEmbedOptions {
   /** Loaded into the embed on mount so the bar is not blank before first play. */
   initialUri?: string;
   height?: number;
+  /**
+   * Load `initialUri` a second time once the embed is ready. The opening track
+   * is the only one the embed loads by itself, and on a phone its first pause
+   * took two taps of the embed's own button; a track loaded through `loadUri`
+   * did not. This puts the opening track on that path too. It is a workaround
+   * for behaviour inside the embed, tried in the iOS shell only, and not a
+   * confirmed fix.
+   */
+  reloadInitialTrack?: boolean;
 }
 
 export interface UseSpotifyEmbedResult {
@@ -85,6 +94,7 @@ export interface UseSpotifyEmbedResult {
 export function useSpotifyEmbed({
   initialUri,
   height = 80,
+  reloadInitialTrack = false,
 }: UseSpotifyEmbedOptions = {}): UseSpotifyEmbedResult {
   const hostRef = useRef<HTMLDivElement>(null);
   const controllerRef = useRef<SpotifyEmbedController | null>(null);
@@ -95,6 +105,7 @@ export function useSpotifyEmbed({
   const [requestedUri, setRequestedUri] = useState<string | null>(null);
   const [isReady, setIsReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const reloadedInitialRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -115,6 +126,14 @@ export function useSpotifyEmbed({
 
             controller.addListener("ready", () => {
               setIsReady(true);
+              // See `reloadInitialTrack`. Once only: loadUri fires `ready` again.
+              const reload =
+                reloadInitialTrack && initialUri && !reloadedInitialRef.current && !pendingPlayRef.current;
+              reloadedInitialRef.current = true;
+              if (reload) {
+                controller.loadUri(initialUri);
+                return;
+              }
               // loadUri() and an immediate play() can race; if the play did not
               // take, this is the reliable moment to retry it.
               if (pendingPlayRef.current) controller.play();

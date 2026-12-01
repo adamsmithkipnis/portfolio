@@ -22,6 +22,7 @@ export type HomeGestureResult = "home" | "switcher" | "tap" | "cancel";
 export type PullDownResult = "open" | "tap" | "cancel";
 export type TopEdgeTarget = "notification-center" | "control-center";
 export type EdgeBackResult = "back" | "cancel";
+export type CardGestureResult = "open" | "close" | "cancel";
 
 export const GESTURE_TUNING = {
   /** Movement under this is a tap, not a drag. */
@@ -41,6 +42,8 @@ export const GESTURE_TUNING = {
   controlCenterFraction: 1 / 3,
   /** A slow drag in from the left edge goes back past this distance. */
   edgeBackTravelPx: 64,
+  /** A slow drag up on a switcher card closes the app past this distance. */
+  cardCloseTravelPx: 90,
 } as const;
 
 /**
@@ -183,4 +186,22 @@ export function resolveEdgeBack(samples: readonly GestureSample[]): EdgeBackResu
   if (velocityRight <= -GESTURE_TUNING.flickVelocityPxPerMs) return "cancel";
   if (velocityRight >= GESTURE_TUNING.flickVelocityPxPerMs) return "back";
   return travelRight >= GESTURE_TUNING.edgeBackTravelPx ? "back" : "cancel";
+}
+
+/**
+ * What a touch on an App Switcher card means once the finger lifts: a tap
+ * opens the app, a drag or flick upward closes it. Sideways movement never
+ * gets here; the row of cards scrolls natively.
+ */
+export function resolveCardGesture(samples: readonly GestureSample[]): CardGestureResult {
+  if (samples.length === 0) return "cancel";
+  if (isTap(samples)) return "open";
+
+  const travelUp = samples[0].y - samples[samples.length - 1].y;
+  const velocityUp = -releaseVelocityY(samples);
+
+  if (velocityUp <= -GESTURE_TUNING.flickVelocityPxPerMs) return "cancel";
+  if (travelUp < GESTURE_TUNING.minTravelPx) return "cancel";
+  if (velocityUp >= GESTURE_TUNING.flickVelocityPxPerMs) return "close";
+  return travelUp >= GESTURE_TUNING.cardCloseTravelPx ? "close" : "cancel";
 }

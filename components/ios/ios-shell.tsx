@@ -4,7 +4,9 @@ import Image from "next/image";
 import { useCallback, useState } from "react";
 import type { ArchivePageRequest } from "@/components/apps/safari/use-archive-history";
 import type { HomeGestureResult } from "@/lib/ios/gestures";
+import { getAppConfigOrNull } from "@/lib/app-availability";
 import { getActiveAppId } from "@/lib/ios/scene-state";
+import { clearAppState } from "@/lib/sidebar-persistence";
 import { RecentsProvider } from "@/lib/recents-context";
 import { cn } from "@/lib/utils";
 import { type IconOrigin } from "./app-icon";
@@ -16,6 +18,7 @@ import { HomeScreen } from "./home-screen";
 import { QuickLookSheet, type QuickLookItem } from "./quick-look-sheet";
 import { IOSSceneProvider, useIOSScene } from "./scene-provider";
 import { StatusBar } from "./status-bar";
+import { SWITCHER_CARD_SCALE, SwitcherCardChrome, SwitcherCardPlaceholder } from "./switcher-card";
 import { useIOSHistory } from "./use-ios-history";
 
 const WALLPAPER = "/wallpapers/tahoe-day-web.jpg";
@@ -38,6 +41,8 @@ export function IOSShell() {
 function Shell() {
   const { state, dispatch } = useIOSScene();
   const activeAppId = getActiveAppId(state);
+  const inSwitcher = state.mode === "switcher";
+  const atHome = state.mode === "home";
 
   const [hasGutter, setHasGutter] = useState(false);
   const [quickLook, setQuickLook] = useState<QuickLookItem | null>(null);
@@ -50,14 +55,24 @@ function Shell() {
     animate: false,
   });
   const [dragProgress, setDragProgress] = useState(0);
+  const [cardDrag, setCardDrag] = useState<{ appId: string; offsetY: number } | null>(null);
+
+  // An app is mounted the first time it comes to the front, not before. One
+  // restored into the stack by a reload would otherwise mount hidden, where it
+  // cannot measure or scroll itself, and every restored app would load at once.
+  const [mounted, setMounted] = useState<string[]>([]);
+  if (activeAppId && !mounted.includes(activeAppId)) {
+    setMounted([...mounted, activeAppId]);
+  }
 
   const history = useIOSHistory({
     // Read once, on mount: the scene the tab was restored to.
     initialAppId: activeAppId,
     onScene: useCallback(
-      (appId: string | null) => {
+      (appId: string | null, switcher: boolean) => {
         setLaunch({ origin: SCREEN_CENTRE, animate: false });
-        dispatch(appId ? { type: "OPEN_APP", appId } : { type: "GO_HOME" });
+        if (switcher) dispatch({ type: "OPEN_SWITCHER" });
+        else dispatch(appId ? { type: "OPEN_APP", appId } : { type: "GO_HOME" });
       },
       [dispatch]
     ),
@@ -81,20 +96,55 @@ function Shell() {
     history.openApp(appId, { deeper: appId === "safari" && Boolean(target) && isRunning });
   };
 
+  const openFromCard = (appId: string) => {
+    setLaunch({ origin: SCREEN_CENTRE, animate: false });
+    dispatch({ type: "OPEN_APP", appId });
+    history.openApp(appId);
+  };
+
+  const closeFromCard = (appId: string) => {
+    const wasLast = state.stack.length === 1;
+    dispatch({ type: "CLOSE_APP", appId });
+    setMounted((current) => current.filter((id) => id !== appId));
+    setCardDrag(null);
+    clearAppState(appId);
+    history.forgetApp(appId);
+    // The reducer leaves an emptied switcher for Home; history follows.
+    if (wasLast) history.goHome();
+  };
+
+  const goHome = () => {
+    setQuickLook(null);
+    dispatch({ type: "GO_HOME" });
+    history.goHome();
+  };
+
+  const openSwitcher = () => {
+    if (state.stack.length === 0) return;
+    setQuickLook(null);
+    dispatch({ type: "OPEN_SWITCHER" });
+    history.openSwitcher();
+  };
+
   const presentQuickLook = (item: QuickLookItem) => {
     setQuickLook(item);
     history.openOverlay();
   };
 
   const onHomeGesture = (result: HomeGestureResult) => {
-    // The App Switcher is not built yet, so a pause goes Home as a flick does.
-    if (result !== "home" && result !== "switcher") return;
-    setQuickLook(null);
-    dispatch({ type: "GO_HOME" });
-    history.goHome();
+    if (result === "cancel") return;
+    if (state.mode === "app") {
+      // A flick goes Home; a pause, or a tap on the indicator, opens the switcher.
+      if (result === "home") goHome();
+      else openSwitcher();
+    } else if (inSwitcher) {
+      goHome();
+    } else if (result !== "home") {
+      openSwitcher();
+    }
   };
 
-  const atHome = state.mode !== "app";
+  const dragging = state.mode === "app" && dragProgress > 0;
 
   return (
     <DeviceFrame onGutterChange={setHasGutter}>
@@ -102,50 +152,116 @@ function Shell() {
 
       {atHome ? <HomeScreen onOpen={openFromIcon} /> : null}
 
-      {/* Every open app stays mounted, so returning to one finds it as it was. */}
-      {state.stack.map((appId) => {
-        const isActive = appId === activeAppId;
-        return (
-          <div
-            key={appId}
-            data-testid={`ios-app-${appId}`}
-            className={cn(
-              "absolute inset-0 bg-background",
-              !isActive && "hidden",
-              isActive && launch.animate && dragProgress === 0 && "duration-300 animate-in fade-in zoom-in-50"
-            )}
-            // Once it has played, the launch animation must not replay when a
-            // cancelled drag hands the class back.
-            onAnimationEnd={() => setLaunch((current) => (current.animate ? { ...current, animate: false } : current))}
-            style={{
-              paddingTop: "var(--ios-safe-top)",
-              paddingBottom: "var(--ios-safe-bottom)",
-              transformOrigin: isActive && dragProgress > 0 ? "50% 100%" : `${launch.origin.x}% ${launch.origin.y}%`,
-              transform: isActive && dragProgress > 0 ? `scale(${1 - dragProgress * 0.5})` : undefined,
-              borderRadius: isActive && dragProgress > 0 ? "2.5rem" : undefined,
-            }}
-          >
-            {renderIOSApp(appId, {
-              navigation: history.navigationFor(appId),
-              safariPage,
-              onOpenApp: openFromApp,
-              onOpenPreviewFile: (path, url, fileType) => presentQuickLook({ kind: "preview", path, url, fileType }),
-              onOpenTextFile: (path, content) => presentQuickLook({ kind: "text", path, content }),
-            })}
-          </div>
-        );
-      })}
+      {/*
+        Every open app stays mounted, so returning to one finds it as it was.
+        The same elements serve as full screens and as switcher cards: only
+        their classes change, so an app is never remounted by the switcher.
+      */}
+      <div
+        data-testid={inSwitcher ? "ios-switcher" : undefined}
+        className={cn(
+          "absolute inset-0",
+          inSwitcher
+            ? "z-10 flex snap-x snap-mandatory items-center gap-5 overflow-x-auto overflow-y-hidden bg-black/30 backdrop-blur-sm"
+            : "pointer-events-none"
+        )}
+        style={inSwitcher ? { paddingInline: `${((1 - SWITCHER_CARD_SCALE) / 2) * 100}%` } : undefined}
+        // A tap on the wallpaper between the cards.
+        onClick={inSwitcher ? goHome : undefined}
+      >
+        {state.stack.map((appId) => {
+          const app = getAppConfigOrNull(appId);
+          if (!app) return null;
+          const isActive = appId === activeAppId;
+          const isMounted = mounted.includes(appId);
+          const cardOffset = cardDrag?.appId === appId ? cardDrag.offsetY : 0;
+          return (
+            <div
+              key={appId}
+              data-testid={`ios-app-${appId}`}
+              className={cn(
+                inSwitcher
+                  ? "relative shrink-0 snap-center"
+                  : cn("pointer-events-auto absolute inset-0", !isActive && "hidden")
+              )}
+              style={
+                inSwitcher
+                  ? {
+                      width: `${SWITCHER_CARD_SCALE * 100}%`,
+                      height: `${SWITCHER_CARD_SCALE * 100}%`,
+                      transform: cardOffset ? `translateY(${cardOffset}px)` : undefined,
+                      opacity: cardOffset ? Math.max(0.3, 1 + cardOffset / 300) : undefined,
+                    }
+                  : undefined
+              }
+            >
+              <div
+                key="scene"
+                className={cn(
+                  "bg-background",
+                  inSwitcher
+                    ? "pointer-events-none absolute left-0 top-0 origin-top-left overflow-hidden rounded-[2.5rem] shadow-2xl"
+                    : "h-full w-full",
+                  !inSwitcher && isActive && launch.animate && !dragging && "duration-300 animate-in fade-in zoom-in-50",
+                  dragging && isActive && "overflow-hidden"
+                )}
+                // Once it has played, the launch animation must not replay when
+                // a cancelled drag hands the class back.
+                onAnimationEnd={() => setLaunch((current) => (current.animate ? { ...current, animate: false } : current))}
+                style={{
+                  paddingTop: "var(--ios-safe-top)",
+                  paddingBottom: "var(--ios-safe-bottom)",
+                  ...(inSwitcher
+                    ? {
+                        width: `${100 / SWITCHER_CARD_SCALE}%`,
+                        height: `${100 / SWITCHER_CARD_SCALE}%`,
+                        transform: `scale(${SWITCHER_CARD_SCALE})`,
+                      }
+                    : {
+                        transformOrigin: dragging ? "50% 100%" : `${launch.origin.x}% ${launch.origin.y}%`,
+                        transform: dragging && isActive ? `scale(${1 - dragProgress * 0.5})` : undefined,
+                        borderRadius: dragging && isActive ? "2.5rem" : undefined,
+                      }),
+                }}
+              >
+                {isMounted ? (
+                  renderIOSApp(appId, {
+                    navigation: history.navigationFor(appId),
+                    safariPage,
+                    onOpenApp: openFromApp,
+                    onOpenPreviewFile: (path, url, fileType) => presentQuickLook({ kind: "preview", path, url, fileType }),
+                    onOpenTextFile: (path, content) => presentQuickLook({ kind: "text", path, content }),
+                  })
+                ) : (
+                  <SwitcherCardPlaceholder app={app} />
+                )}
+              </div>
+              {inSwitcher ? (
+                <SwitcherCardChrome
+                  key="chrome"
+                  app={app}
+                  onOpen={() => openFromCard(appId)}
+                  onClose={() => closeFromCard(appId)}
+                  onDrag={(offsetY) => setCardDrag(offsetY ? { appId, offsetY } : null)}
+                />
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
 
       {quickLook ? <QuickLookSheet item={quickLook} onDismiss={history.closeOverlay} /> : null}
 
-      <StatusBar overWallpaper={atHome} />
+      <StatusBar overWallpaper={state.mode !== "app"} />
       {hasGutter && history.backAvailable ? <EdgeBack onBack={history.back} /> : null}
       <HomeIndicator
-        active={!atHome}
-        overWallpaper={atHome}
-        onProgress={setDragProgress}
+        active={state.mode === "app" || inSwitcher || state.stack.length > 0}
+        overWallpaper={state.mode !== "app"}
+        onProgress={state.mode === "app" ? setDragProgress : noProgress}
         onResult={onHomeGesture}
       />
     </DeviceFrame>
   );
 }
+
+function noProgress() {}

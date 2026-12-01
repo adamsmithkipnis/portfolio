@@ -16,6 +16,8 @@ import { AudiobookView, HomeView, PlaylistView, SearchView } from "./content-vie
 
 interface AppProps {
   isDesktop?: boolean;
+  hideWindowControls?: boolean;
+  reloadInitialTrack?: boolean;
 }
 
 /** One entry in the back/forward stack. */
@@ -32,7 +34,11 @@ const getInitialLocation = (): SpotifyLocation => {
   return { view: saved.view, itemId: saved.playlistId };
 };
 
-export default function App({ isDesktop = false }: AppProps) {
+export default function App({
+  isDesktop = false,
+  hideWindowControls = false,
+  reloadInitialTrack = false,
+}: AppProps) {
   const [initialLocation] = useState(getInitialLocation);
   const [history, setHistory] = useState<SpotifyLocation[]>([initialLocation]);
   const [historyIndex, setHistoryIndex] = useState(0);
@@ -50,7 +56,7 @@ export default function App({ isDesktop = false }: AppProps) {
   const inShell = !!(isDesktop && windowFocus);
 
   const { hostRef, state, requestedUri, isReady, failed, playTrack, togglePlay } =
-    useSpotifyEmbed({ initialUri: SPOTIFY_INITIAL_TRACK_URI });
+    useSpotifyEmbed({ initialUri: SPOTIFY_INITIAL_TRACK_URI, reloadInitialTrack });
   const [playingIndex, setPlayingIndex] = useState<number | null>(null);
 
   const location = history[historyIndex] ?? initialLocation;
@@ -231,6 +237,7 @@ export default function App({ isDesktop = false }: AppProps) {
       <TopBar
         isMobileView={isMobileView}
         isDesktop={isDesktop}
+        hideWindowControls={hideWindowControls}
         canGoBack={canGoBack}
         canGoForward={canGoForward}
         onBack={goBack}

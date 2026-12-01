@@ -12,6 +12,7 @@ import {
   readEntry,
   replaceEntry,
   resolvePop,
+  withoutApp,
 } from "../lib/ios/history";
 
 /** Home → Safari → two pages deep. */
@@ -53,7 +54,7 @@ test("a jump back several entries pops that many screens", () => {
 test("back from an app's first screen shows the Home Screen", () => {
   let history = createIOSHistory();
   history = pushEntry(history, { appId: "safari", depths: {} });
-  assert.deepEqual(resolvePop(history, history.entries[0]).effects, [{ type: "scene", appId: null }]);
+  assert.deepEqual(resolvePop(history, history.entries[0]).effects, [{ type: "scene", appId: null, switcher: false }]);
 });
 
 test("back to an entry where a background app was shallower pops that app too", () => {
@@ -66,7 +67,7 @@ test("back to an entry where a background app was shallower pops that app too", 
   // so Safari has to pop to match, as well as Files coming to the front.
   assert.deepEqual(resolvePop(history, history.entries[2]).effects, [
     { type: "app-back", appId: "safari", steps: 1 },
-    { type: "scene", appId: "finder" },
+    { type: "scene", appId: "finder", switcher: false },
   ]);
 });
 
@@ -94,11 +95,11 @@ test("pushing after going back drops the forward entries", () => {
 test("an entry the shell does not know becomes the new start", () => {
   const stale = { iosDepth: 5, appId: "finder", depths: { finder: 2 } };
   const { history, effects } = resolvePop(browsing(), stale);
-  assert.deepEqual(effects, [{ type: "close-overlay" }, { type: "scene", appId: "finder" }]);
+  assert.deepEqual(effects, [{ type: "close-overlay" }, { type: "scene", appId: "finder", switcher: false }]);
   assert.equal(canGoBack(history), false);
 
   const foreign = resolvePop(browsing(), null);
-  assert.deepEqual(foreign.effects.at(-1), { type: "scene", appId: null });
+  assert.deepEqual(foreign.effects.at(-1), { type: "scene", appId: null, switcher: false });
   assert.equal(canGoBack(foreign.history), false);
 });
 
@@ -134,4 +135,44 @@ test("history.state is read back strictly", () => {
     { ios: { ...entry, appId: 7 } },
   ];
   for (const state of bad) assert.equal(readEntry(state), null);
+});
+
+test("the switcher is an entry: Back leaves it, and Back from a card returns to it", () => {
+  let history = createIOSHistory();
+  history = pushEntry(history, { appId: "safari", depths: {} });
+  history = pushEntry(history, { appId: "safari", depths: {}, overlay: "switcher" });
+  // Back out of the switcher lands on the app it was opened from.
+  assert.deepEqual(resolvePop(history, history.entries[1]).effects, [
+    { type: "scene", appId: "safari", switcher: false },
+  ]);
+  // A card opened from the switcher, then Back: the switcher again.
+  history = pushEntry(history, { appId: "finder", depths: {} });
+  assert.deepEqual(resolvePop(history, history.entries[2]).effects, [
+    { type: "scene", appId: "safari", switcher: true },
+  ]);
+});
+
+test("leaving the switcher for the app it came from still changes the scene", () => {
+  let history = createIOSHistory();
+  history = pushEntry(history, { appId: "safari", depths: {}, overlay: "switcher" });
+  history = pushEntry(history, { appId: "safari", depths: {} });
+  assert.deepEqual(resolvePop(history, history.entries[1]).effects, [
+    { type: "scene", appId: "safari", switcher: true },
+  ]);
+});
+
+test("a closed app is forgotten: no depth, and not the app in front", () => {
+  assert.deepEqual(
+    withoutApp({ appId: "safari", depths: { safari: 2, finder: 1 }, overlay: "switcher" }, "safari"),
+    { appId: null, depths: { finder: 1 }, overlay: "switcher" }
+  );
+  assert.deepEqual(withoutApp({ appId: "finder", depths: { safari: 2 } }, "safari"), {
+    appId: "finder",
+    depths: {},
+  });
+});
+
+test("the switcher overlay survives a round trip through history.state", () => {
+  const entry = { iosDepth: 1, appId: "safari", depths: {}, overlay: "switcher" as const };
+  assert.deepEqual(readEntry({ ios: entry }), entry);
 });

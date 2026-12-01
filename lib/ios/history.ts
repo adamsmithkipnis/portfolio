@@ -20,7 +20,11 @@
  * Pure: the browser side lives in components/ios/use-ios-history.ts.
  */
 
-export type IOSHistoryOverlay = "quick-look";
+/**
+ * What is over the entry's app: a Quick Look sheet, or the App Switcher, in
+ * which case `appId` is the app the switcher was opened from.
+ */
+export type IOSHistoryOverlay = "quick-look" | "switcher";
 
 export interface IOSHistoryEntry {
   /** Position among the shell's own entries; 0 is where the shell started. */
@@ -45,8 +49,8 @@ export type IOSPopEffect =
   /** This app should redo `steps` screens it had popped, if it is able to. */
   | { type: "app-forward"; appId: string; steps: number }
   | { type: "close-overlay" }
-  /** Show this app, or the Home Screen for null. */
-  | { type: "scene"; appId: string | null };
+  /** Show this app, the Home Screen for null, or the App Switcher. */
+  | { type: "scene"; appId: string | null; switcher: boolean };
 
 export const IOS_HISTORY_STATE_KEY = "ios";
 
@@ -103,8 +107,21 @@ export function readEntry(state: unknown): IOSHistoryEntry | null {
     iosDepth,
     appId,
     depths: { ...(depths as Record<string, number>) },
-    ...(overlay === "quick-look" ? { overlay } : {}),
+    ...(overlay === "quick-look" || overlay === "switcher" ? { overlay } : {}),
   };
+}
+
+/** Forget an app that was closed: it starts again from its first screen. */
+export function withoutApp(target: IOSHistoryTarget, appId: string): IOSHistoryTarget {
+  const depths = { ...target.depths };
+  delete depths[appId];
+  return { ...target, appId: target.appId === appId ? null : target.appId, depths };
+}
+
+/** What an entry puts on screen: the switcher, an app, or the Home Screen. */
+function sceneOf(entry: { appId: string | null; overlay?: IOSHistoryOverlay }): string {
+  if (entry.overlay === "switcher") return "switcher";
+  return entry.appId === null ? "home" : `app:${entry.appId}`;
 }
 
 function sameEntry(a: IOSHistoryEntry | undefined, b: IOSHistoryEntry): boolean {
@@ -133,7 +150,7 @@ export function resolvePop(
       : { appId: null, depths: {} };
     return {
       history: createIOSHistory(start),
-      effects: [{ type: "close-overlay" }, { type: "scene", appId: start.appId }],
+      effects: [{ type: "close-overlay" }, { type: "scene", appId: start.appId, switcher: false }],
     };
   }
 
@@ -145,8 +162,10 @@ export function resolvePop(
     if (steps > 0) effects.push({ type: "app-back", appId, steps });
     if (steps < 0) effects.push({ type: "app-forward", appId, steps: -steps });
   }
-  if (from.overlay && !arrived.overlay) effects.push({ type: "close-overlay" });
-  if (arrived.appId !== from.appId) effects.push({ type: "scene", appId: arrived.appId });
+  if (from.overlay === "quick-look" && arrived.overlay !== "quick-look") effects.push({ type: "close-overlay" });
+  if (sceneOf(arrived) !== sceneOf(from)) {
+    effects.push({ type: "scene", appId: arrived.appId, switcher: arrived.overlay === "switcher" });
+  }
 
   return { history: { entries: history.entries, index: arrived.iosDepth }, effects };
 }

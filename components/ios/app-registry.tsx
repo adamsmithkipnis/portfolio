@@ -62,11 +62,11 @@ export function renderIOSApp(appId: string, context: IOSAppContext): ReactNode {
     case "claude":
       return <ClaudeApp isMobile inShell={false} onOpenApp={context.onOpenApp} />;
     case "settings":
-      return <SettingsApp isMobile inShell={false} />;
+      return <SettingsApp isMobile inShell={false} hideWindowControls />;
     case "calendar":
       return <CalendarApp isMobile inShell={false} />;
     case "spotify":
-      return <SpotifyApp isMobile />;
+      return <SpotifyApp isMobile hideWindowControls reloadInitialTrack />;
     default:
       return null;
   }

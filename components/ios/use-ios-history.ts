@@ -13,6 +13,7 @@ import {
   readEntry,
   replaceEntry,
   resolvePop,
+  withoutApp,
 } from "@/lib/ios/history";
 import { pushUrl, setUrl } from "@/lib/set-url";
 import type { IOSAppNavigation } from "@/types/ios";
@@ -20,8 +21,8 @@ import type { IOSAppNavigation } from "@/types/ios";
 interface UseIOSHistoryOptions {
   /** The app in front when the shell starts, or null for the Home Screen. */
   initialAppId: string | null;
-  /** The browser moved to an entry for this app (null: the Home Screen). */
-  onScene: (appId: string | null) => void;
+  /** The browser moved to an entry for this app (null: the Home Screen), or for the App Switcher. */
+  onScene: (appId: string | null, switcher: boolean) => void;
   onCloseOverlay: () => void;
 }
 
@@ -78,7 +79,7 @@ export function useIOSHistory({ initialAppId, onScene, onCloseOverlay }: UseIOSH
         } else if (effect.type === "close-overlay") {
           callbacks.current.onCloseOverlay();
         } else {
-          callbacks.current.onScene(effect.appId);
+          callbacks.current.onScene(effect.appId, effect.switcher);
         }
       }
     };
@@ -111,9 +112,28 @@ export function useIOSHistory({ initialAppId, onScene, onCloseOverlay }: UseIOSH
     push({ appId, depths, overlay: "quick-look" });
   }, [push]);
 
+  const openSwitcher = useCallback(() => {
+    const { appId, depths, overlay } = currentEntry(mirror.current);
+    if (overlay === "switcher") return;
+    push({ appId, depths, overlay: "switcher" });
+  }, [push]);
+
+  /** An app was closed from the switcher: the entry we are on forgets it. */
+  const forgetApp = useCallback(
+    (appId: string) => {
+      const { appId: front, depths, overlay } = currentEntry(mirror.current);
+      mirror.current = replaceEntry(
+        mirror.current,
+        withoutApp({ appId: front, depths, ...(overlay ? { overlay } : {}) }, appId)
+      );
+      write("replace");
+    },
+    [write]
+  );
+
   const closeOverlay = useCallback(() => {
     const current = currentEntry(mirror.current);
-    if (!current.overlay) return;
+    if (current.overlay !== "quick-look") return;
     if (canGoBack(mirror.current)) {
       window.history.back();
       return;
@@ -184,7 +204,17 @@ export function useIOSHistory({ initialAppId, onScene, onCloseOverlay }: UseIOSH
   );
 
   return useMemo(
-    () => ({ openApp, goHome, openOverlay, closeOverlay, back, backAvailable, navigationFor }),
-    [openApp, goHome, openOverlay, closeOverlay, back, backAvailable, navigationFor]
+    () => ({
+      openApp,
+      goHome,
+      openOverlay,
+      closeOverlay,
+      openSwitcher,
+      forgetApp,
+      back,
+      backAvailable,
+      navigationFor,
+    }),
+    [openApp, goHome, openOverlay, closeOverlay, openSwitcher, forgetApp, back, backAvailable, navigationFor]
   );
 }

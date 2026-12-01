@@ -20,9 +20,11 @@ interface SettingsAppProps {
   initialPanel?: SettingsPanel; // Allow opening directly to a panel
   initialCategory?: SettingsCategory; // Allow opening directly to a category
   navigationRequestId?: number;
+  /** Leave out the window controls a mobile shell cannot act on. */
+  hideWindowControls?: boolean;
 }
 
-export function SettingsApp({ isMobile = false, inShell = false, initialPanel, initialCategory, navigationRequestId }: SettingsAppProps) {
+export function SettingsApp({ isMobile = false, inShell = false, initialPanel, initialCategory, navigationRequestId, hideWindowControls = false }: SettingsAppProps) {
   // Load persisted state (props take precedence if provided)
   const getInitialState = (): HistoryEntry => {
     if (initialCategory || initialPanel) {
@@ -162,6 +164,7 @@ export function SettingsApp({ isMobile = false, inShell = false, initialPanel, i
             onAccountClick={handleAccountClick}
             isMobile={isMobile}
             isDesktop={inShell}
+            hideWindowControls={hideWindowControls}
           />
         ) : (
           <>

@@ -15,6 +15,7 @@ const ICON_RADIUS = "22.5%";
  */
 const MAC_ICON_SCALE = 1.22;
 const TAP_SLOP_PX = 10;
+const DUPLICATE_OPEN_MS = 700;
 
 export interface IconOrigin {
   /** Centre of the icon, as a percentage of the simulated screen. */
@@ -30,9 +31,14 @@ interface AppIconProps {
 
 export function AppIcon({ app, showLabel = true, onOpen }: AppIconProps) {
   const down = useRef<{ x: number; y: number } | null>(null);
+  const openedAt = useRef(0);
   const name = getIOSAppName(app);
 
-  const open = (element: HTMLElement) => {
+  // A tap can arrive as a pointerup, a click, or both. Either opens the app;
+  // the second of a pair is ignored.
+  const open = (element: HTMLElement, timeStamp: number) => {
+    if (timeStamp - openedAt.current < DUPLICATE_OPEN_MS) return;
+    openedAt.current = timeStamp;
     const icon = element.getBoundingClientRect();
     const screen = element.closest("[role='main']")?.getBoundingClientRect();
     onOpen(app.id, {
@@ -47,6 +53,9 @@ export function AppIcon({ app, showLabel = true, onOpen }: AppIconProps) {
       aria-label={`Open ${name}`}
       data-testid={`ios-icon-${app.id}`}
       className="flex select-none flex-col items-center gap-1.5 outline-none"
+      // Without this a finger that drifts a little turns the tap into a
+      // browser pan, and the browser cancels the touch.
+      style={{ touchAction: "none" }}
       onPointerDown={(event) => {
         down.current = { x: event.clientX, y: event.clientY };
       }}
@@ -57,15 +66,14 @@ export function AppIcon({ app, showLabel = true, onOpen }: AppIconProps) {
         down.current = null;
         if (!start) return;
         if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > TAP_SLOP_PX) return;
-        open(event.currentTarget);
+        open(event.currentTarget, event.timeStamp);
       }}
       onPointerCancel={() => {
         down.current = null;
       }}
-      // Keyboard and assistive activation arrive as a click with no pointer.
-      onClick={(event) => {
-        if (event.detail === 0) open(event.currentTarget);
-      }}
+      // A click with no pointerup before it: keyboard and assistive activation,
+      // or a browser that delivered the tap this way only.
+      onClick={(event) => open(event.currentTarget, event.timeStamp)}
     >
       <span
         className="block overflow-hidden transition-transform active:scale-90"

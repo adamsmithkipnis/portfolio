@@ -8,9 +8,11 @@ interface SidebarNavProps {
   isMobile: boolean;
   isScrolled?: boolean;
   isDesktop?: boolean;
+  /** Leave out the window controls a mobile shell cannot act on. */
+  hideWindowControls?: boolean;
 }
 
-export function SidebarNav({ isMobile, isScrolled, isDesktop = false }: SidebarNavProps) {
+export function SidebarNav({ isMobile, isScrolled, isDesktop = false, hideWindowControls = false }: SidebarNavProps) {
   const nav = useWindowNavBehavior({ isDesktop, isMobile });
 
   return (
@@ -19,15 +21,17 @@ export function SidebarNav({ isMobile, isScrolled, isDesktop = false }: SidebarN
       isScrolled={isScrolled}
       onMouseDown={nav.onDragStart}
       left={
-        <WindowControls
-          inShell={nav.inShell}
-          className="p-2"
-          onClose={nav.onClose}
-          onMinimize={nav.onMinimize}
-          onToggleMaximize={nav.onToggleMaximize}
-          isMaximized={nav.isMaximized}
-          closeLabel={nav.closeLabel}
-        />
+        hideWindowControls ? null : (
+          <WindowControls
+            inShell={nav.inShell}
+            className="p-2"
+            onClose={nav.onClose}
+            onMinimize={nav.onMinimize}
+            onToggleMaximize={nav.onToggleMaximize}
+            isMaximized={nav.isMaximized}
+            closeLabel={nav.closeLabel}
+          />
+        )
       }
       right={<WindowNavSpacer isMobile={isMobile} />}
     />

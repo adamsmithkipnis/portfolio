@@ -16,6 +16,7 @@ interface SidebarProps {
   onAccountClick: () => void;
   isMobile: boolean;
   isDesktop?: boolean;
+  hideWindowControls?: boolean;
 }
 
 const categories: { id: SettingsCategory; name: string; icon: React.ReactNode; iconBg: string; keywords: string[]; desktopOnly?: boolean }[] = [
@@ -84,6 +85,7 @@ export function Sidebar({
   onAccountClick,
   isMobile,
   isDesktop = false,
+  hideWindowControls = false,
 }: SidebarProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [isScrolled, setIsScrolled] = useState(false);
@@ -109,7 +111,7 @@ export function Sidebar({
     return (
       <div className="flex flex-col h-full select-none w-full bg-background">
         {/* Nav with window controls */}
-        <SidebarNav isMobile={isMobile} isScrolled={isScrolled} isDesktop={isDesktop} />
+        <SidebarNav isMobile={isMobile} isScrolled={isScrolled} isDesktop={isDesktop} hideWindowControls={hideWindowControls} />
 
         {/* Scrollable content */}
         <div className="flex-1 min-h-0 overflow-hidden">
@@ -256,7 +258,7 @@ export function Sidebar({
   return (
     <div className="flex flex-col h-full select-none w-[320px] bg-muted border-r border-border/50">
       {/* Nav with window controls */}
-      <SidebarNav isMobile={isMobile} isScrolled={isScrolled} isDesktop={isDesktop} />
+      <SidebarNav isMobile={isMobile} isScrolled={isScrolled} isDesktop={isDesktop} hideWindowControls={hideWindowControls} />
 
       {/* Scrollable content */}
       <div className="flex-1 min-h-0 overflow-hidden">
