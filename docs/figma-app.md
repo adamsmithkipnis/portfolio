@@ -4,7 +4,7 @@ A Figma lookalike inside the desktop that shows real work from Adam's Figma
 account: canvases visitors can pan and zoom, design narration, and (later)
 clickable prototypes.
 
-**Status:** Phase 1 built (two files); Phases 2–3 planned
+**Status:** Phase 1 built (three files); Phases 2–3 planned
 **Last updated:** 2026-11-25
 
 ---
@@ -132,7 +132,7 @@ Files: **Feature - Window Management** (Notes, Solution, Exploration pages),
 Mockups).
 
 - [x] NDA check: all three cleared
-- [x] Manifests and page exports for the two files
+- [x] Manifests and page exports for Window Management, Grace DS and the SmithKipnis.com Style Guide & Design System (cover, style guide, app components, OS chrome; the Desktop compositions and Shared controls pages were left out, since they are overlapping captures and a 170k-px icon dump)
 - [x] App registration, icon, routes, window chrome
 - [x] Recents grid → open file → canvas with layers + details panels
 - [x] Pan/zoom/select, fit on open
