@@ -1,16 +1,52 @@
 #!/bin/bash
 #
 # Extract the iOS design tokens and regenerate the CSS and Tailwind files.
-# Needs the full Xcode app with an iOS 26 simulator installed. See README.md.
+# Needs the full Xcode app with an iOS 27 simulator installed. See README.md.
 #
-#   bash design-tokens/extract-ios.sh            extract, generate, commit, push
+#   bash design-tokens/extract-ios.sh               extract, generate, commit, push
 #   bash design-tokens/extract-ios.sh --no-commit   extract and generate only
+#   IOS_VERSION=26 bash design-tokens/extract-ios.sh   from another iOS version
 #
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# The iOS major version to read values from. The shell simulates iOS 27; the
+# desktop's tokens are macOS 26 (Tahoe). Never falls back to another version:
+# to use one, name it.
+IOS_VERSION="${IOS_VERSION:-27}"
+
+UDID_PATTERN='[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}'
+
+# Each of these reads an `xcrun simctl list ...` listing on stdin.
+
+# The id of the first iPhone under an "-- iOS <version>.x --" heading.
+pick_device() {
+  awk -v want="$1" '
+    /^-- / { ios = ($2 == "iOS") ? $3 : "" }
+    /iPhone/ && index(ios, want ".") == 1 { print }' \
+    | grep -oE "$UDID_PATTERN" | head -1 || true
+}
+
+# The identifier of the first "iOS <version>.x" runtime.
+pick_runtime() {
+  awk -v want="$1" '$1 == "iOS" && index($2, want ".") == 1 { print $NF; exit }'
+}
+
+# The identifier of the newest plain iPhone model, or failing that any iPhone.
+pick_device_type() {
+  awk '
+    /^iPhone/ { any = $0 }
+    /^iPhone [0-9]+ \(/ { plain = $0 }
+    END { print (plain != "" ? plain : any) }' \
+    | sed -E 's/.*\((com\.apple\.[^)]*)\).*/\1/' | grep '^com\.apple\.' || true
+}
+
 step() { printf '\n==> %s\n' "$1"; }
 fail() { printf '\nSTOPPED: %s\n' "$1" >&2; exit 1; }
+
+# For checking the pickers above without Xcode: source this file with
+# EXTRACT_IOS_LIB=1 and call them.
+if [ -n "${EXTRACT_IOS_LIB:-}" ]; then return 0 2>/dev/null || exit 0; fi
 
 step "Checking Xcode"
 if ! xcrun simctl help >/dev/null 2>&1; then
@@ -19,17 +55,22 @@ if ! xcrun simctl help >/dev/null 2>&1; then
 fi
 xcodebuild -version | head -1
 
-step "Finding an iOS 26 iPhone simulator"
-# awk keeps the iPhone lines under an "-- iOS 26.x --" heading; grep pulls the id.
-UDID=$(xcrun simctl list devices available | awk '
-  /^-- /      { ios = ($2 == "iOS") ? $3 : "" }
-  /iPhone/ && ios ~ /^26/ { print }' \
-  | grep -oE '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}' | head -1 || true)
+step "Finding an iPhone simulator on iOS $IOS_VERSION"
+UDID=$(xcrun simctl list devices available | pick_device "$IOS_VERSION")
 if [ -z "$UDID" ]; then
-  xcrun simctl list runtimes
-  fail "No iPhone simulator on iOS 26 is installed. In Xcode: Settings > Components, download iOS 26, then run this again."
+  # The runtime can be installed without any simulated iPhone made for it.
+  RUNTIME=$(xcrun simctl list runtimes | pick_runtime "$IOS_VERSION")
+  if [ -z "$RUNTIME" ]; then
+    xcrun simctl list runtimes
+    fail "No iOS $IOS_VERSION simulator is installed. In Xcode: Settings > Components, download iOS $IOS_VERSION, then run this again.
+To extract from a different version on purpose, say which: IOS_VERSION=26 bash design-tokens/extract-ios.sh"
+  fi
+  DEVICE_TYPE=$(xcrun simctl list devicetypes | pick_device_type)
+  [ -n "$DEVICE_TYPE" ] || fail "iOS $IOS_VERSION is installed but Xcode lists no iPhone model to simulate."
+  echo "No iPhone exists for iOS $IOS_VERSION yet; creating one."
+  UDID=$(xcrun simctl create "Design tokens iPhone" "$DEVICE_TYPE" "$RUNTIME")
 fi
-xcrun simctl list devices available | grep "$UDID" | sed 's/^ */Using: /'
+xcrun simctl list devices | grep "$UDID" | sed 's/^ */Using: /'
 
 step "Starting the simulator (the first start can take a minute)"
 xcrun simctl boot "$UDID" 2>/dev/null || true
@@ -42,10 +83,12 @@ xcrun -sdk iphonesimulator swiftc -target "$(uname -m)-apple-ios17.0-simulator" 
 
 step "Reading values from UIKit"
 xcrun simctl spawn "$UDID" "$BIN" > tokens.ios.json.new
-node -e '
+IOS_VERSION="$IOS_VERSION" node -e '
   const t = JSON.parse(require("fs").readFileSync("tokens.ios.json.new", "utf8"));
   const n = Object.keys(t.colors.light).length;
   if (n < 20) throw new Error("only " + n + " colours came back");
+  const want = "iOS " + process.env.IOS_VERSION + ".";
+  if (!t._meta.osVersion.startsWith(want)) throw new Error("expected " + want + "x but got " + t._meta.osVersion);
   console.log(t._meta.osVersion + " on " + t._meta.device + ": " + n + " colours, " +
     Object.keys(t.typography.ramp).length + " type styles");
 ' || { rm -f tokens.ios.json.new; fail "The extractor ran but its output is not usable. Send the messages above to Claude."; }

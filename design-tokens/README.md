@@ -83,13 +83,20 @@ already correct from extraction, so blur is the only free variable.
 
 The iOS shell (`docs/ios-shell.md`) gets its values the same way, from UIKit.
 UIKit only exists on iOS, so the extractor is built for the simulator and run
-inside a booted one. This needs the full Xcode app with an iOS 26 simulator
+inside a booted one. This needs the full Xcode app with an iOS 27 simulator
 installed; Apple's Command Line Tools alone have no simulator (`xcrun simctl`
 will say it cannot be found):
 
 ```bash
 bash design-tokens/extract-ios.sh    # from the repo root: does all of the below, then commits and pushes
 ```
+
+**The iOS shell's tokens come from iOS 27; the desktop's come from macOS 26
+(Tahoe).** The phone is a generation ahead of the desktop on purpose: iOS 27 is
+what the Mac that runs the extraction has, and the Tahoe tokens were kept as
+they are. The script reads from iOS 27 and stops if that simulator is missing;
+it never falls back to another version. To extract from a different one, name
+it: `IOS_VERSION=26 bash design-tokens/extract-ios.sh`.
 
 By hand:
 
@@ -104,7 +111,7 @@ xcrun simctl spawn booted /tmp/extract-tokens-ios > tokens.ios.json
 node build-tokens.mjs ios
 ```
 
-The values come from whichever simulator is booted, so boot an iOS 26 one; the
+The values come from whichever simulator is booted, so boot an iOS 27 one; the
 `ios17.0` in the build target is only the oldest system the binary will run on.
 On an Intel Mac use `x86_64` in place of `arm64`.
 

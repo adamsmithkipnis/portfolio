@@ -1,6 +1,6 @@
 # iOS shell
 
-phones get a simulated iOS, held to the HIG the way the desktop is held to
+phones get a simulated iOS 27, held to the HIG the way the desktop is held to
 Tahoe. this doc is the plan of record and the rules that keep the simulation
 from fighting the visitor's real phone.
 
@@ -213,6 +213,9 @@ the push for a link inside the visitor's tap.
 
 ## open
 
+- the phone simulates **iOS 27** and the desktop macOS 26 (Tahoe), a generation
+  apart. iOS 27 is what the extraction Mac has; the Tahoe tokens were kept.
+  `IOS_VERSION=26 bash design-tokens/extract-ios.sh` would close the gap.
 - iPads count as mobile today and will get the iPhone layout on a wider grid.
 - Android visitors get the same simulation, with Inter as the font fallback.
 - the app icons in `public/` have the macOS shape and shadow baked in. iOS needs
