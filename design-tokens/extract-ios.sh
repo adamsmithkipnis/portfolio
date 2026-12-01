@@ -24,7 +24,7 @@ pick_device() {
   awk -v want="$1" '
     /^-- / { ios = ($2 == "iOS") ? $3 : "" }
     /iPhone/ && index(ios, want ".") == 1 { print }' \
-    | grep -oE "$UDID_PATTERN" | head -1 || true
+    | grep -oE "$UDID_PATTERN" | sed -n 1p || true
 }
 
 # The identifier of the first "iOS <version>.x" runtime.
@@ -53,7 +53,9 @@ if ! xcrun simctl help >/dev/null 2>&1; then
   fail "Xcode is not the active developer directory. Run this once, then run the script again:
   sudo xcode-select -s /Applications/Xcode.app/Contents/Developer"
 fi
-xcodebuild -version | head -1
+# sed reads to the end. `head` closes the pipe early, and under pipefail that
+# killed the script here once.
+xcodebuild -version | sed -n 1p
 
 step "Finding an iPhone simulator on iOS $IOS_VERSION"
 UDID=$(xcrun simctl list devices available | pick_device "$IOS_VERSION")

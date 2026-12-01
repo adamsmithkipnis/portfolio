@@ -201,8 +201,10 @@ func controlMetrics() -> [String: Any] {
     out["slider"] = ["regular": height(UISlider().intrinsicContentSize)]
     out["stepper"] = ["regular": height(UIStepper().intrinsicContentSize)]
 
-    // Bars report their standard height through sizeThatFits. These exclude
-    // the safe-area inset the bar extends into (status bar, home indicator).
+    // Bars report their height through sizeThatFits. The navigation bar and
+    // toolbar come back without the safe-area inset they extend into. The tab
+    // bar does not: on a device with a home indicator its figure includes that
+    // inset (83pt on iOS 27, of which 34pt is the inset).
     let fit = CGSize(width: 393, height: 0)
     out["navigationBar"] = ["regular": height(UINavigationBar().sizeThatFits(fit))]
     out["tabBar"] = ["regular": height(UITabBar().sizeThatFits(fit))]

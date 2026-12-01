@@ -129,8 +129,16 @@ as `--ios-*`: Liquid Glass and blur, corner radii, the Home Screen icon grid,
 animation curves. Tune them by eye against a real iPhone; never present them as
 measured.
 
-`extract-tokens-ios.swift` has not been run yet, so `tokens.ios.json` does not
-exist and the iOS outputs are not generated.
+Generated against **iOS 27.2** (iPhone 18 Pro simulator). Two things to know
+when reading the values:
+
+- the tab bar's height (83pt) includes the home-indicator inset (34pt); the
+  navigation bar's and toolbar's do not include theirs
+- there are no material tints, unlike macOS. UIKit has no equivalent of
+  capturing an `NSVisualEffectView`, so iOS glass is entirely hand-seeded
+
+Nothing reads these tokens yet: the shell is still on the site's existing theme
+colours (`docs/ios-shell.md`).
 
 ## Font licensing — important
 

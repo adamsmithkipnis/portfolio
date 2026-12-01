@@ -202,6 +202,11 @@ ${materialVars("light")}
  * `data-ios-level="elevated"` marks content presented above the base level
  * (sheets, popovers), which iOS gives lighter backgrounds in dark mode.
  */
+/** A CSS rule, or nothing when it would be empty (light mode has no elevated colors). */
+function rule(selector, declarations) {
+  return declarations ? `${selector} {\n${declarations}\n}\n\n` : "";
+}
+
 function iosCss() {
   const seed = Object.entries(IOS_SEED)
     .map(([name, value]) => `  ${name}: ${value};`)
@@ -233,14 +238,10 @@ ${colorVars("light")}
 ${colorVars("dark")}
 }
 
-${scope} ${elevated} {
-${colorOverrides("lightElevated", "light")}
-}
-
-.dark ${scope} ${elevated} {
-${colorOverrides("darkElevated", "dark")}
-}
-`;
+${rule(`${scope} ${elevated}`, colorOverrides("lightElevated", "light"))}${rule(
+    `.dark ${scope} ${elevated}`,
+    colorOverrides("darkElevated", "dark")
+  )}`;
 }
 
 /* ------------------------------------------------------------- Tailwind -- */
@@ -296,7 +297,7 @@ export default ${JSON.stringify(
 )};
 `;
 
-writeFileSync(join(outDir, cssFile), platform === "ios" ? iosCss() : macosCss());
+writeFileSync(join(outDir, cssFile), platform === "ios" ? `${iosCss().trimEnd()}\n` : macosCss());
 writeFileSync(join(outDir, twFile), tw);
 
 const nColors = Object.keys(twColors).length;

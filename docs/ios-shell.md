@@ -7,7 +7,8 @@ from fighting the visitor's real phone.
 **status: phase 1.** the shell runs at `/ios`, unlinked and `noindex`. nothing a
 visitor sees has changed: a phone on `/` still gets the archived site, and app
 routes still open `components/mobile/mobile-shell.tsx`. it is unstyled, on the
-site's existing theme colours, until the UIKit tokens are extracted.
+site's existing theme colours. the UIKit tokens are extracted
+(`design-tokens/tokens.ios.json`, iOS 27.2) but nothing reads them yet.
 
 ## the gesture model
 
@@ -199,8 +200,8 @@ the push for a link inside the visitor's tap.
 
 ## phases
 
-0. **spike + tokens** — done for Android and iPad; iPhone Safari untested. the
-   UIKit extraction has not been run
+0. **spike + tokens** — done for Android and iPad; iPhone Safari untested.
+   tokens extracted from iOS 27.2
 1. **shell core** — *built, at `/ios`*: frame, status bar, Home Screen, dock,
    home indicator, edge-back, history, Quick Look, Safari. launch and close use
    CSS transforms; no motion library was needed yet

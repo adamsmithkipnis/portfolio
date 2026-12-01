@@ -141,10 +141,6 @@
   --color-tertiary-system-grouped-background: #2C2C2E;
 }
 
-[data-shell="ios"] [data-ios-level="elevated"] {
-
-}
-
 .dark [data-shell="ios"] [data-ios-level="elevated"] {
   --color-secondary-system-background: #2C2C2E;
   --color-secondary-system-grouped-background: #2C2C2E;
