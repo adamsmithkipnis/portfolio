@@ -5,9 +5,8 @@ import { useRef } from "react";
 import { getIOSAppName } from "@/lib/app-availability";
 import type { AppConfig } from "@/types/apps";
 
-/** Hand-seeded until the iOS tokens exist; see `IOS_SEED` in build-tokens.mjs. */
+/** The size to request the image at; what is drawn follows `--ios-icon-size`. */
 const ICON_SIZE_PX = 60;
-const ICON_RADIUS = "22.5%";
 /**
  * The app images are macOS icons: the artwork fills about 82% of the canvas,
  * with a margin and a baked shadow. Scaling by the inverse and clipping to the
@@ -79,7 +78,8 @@ export function AppIcon({ app, showLabel = true, onOpen }: AppIconProps) {
     >
       <span
         className="block overflow-hidden transition-transform active:scale-90"
-        style={{ width: ICON_SIZE_PX, height: ICON_SIZE_PX, borderRadius: ICON_RADIUS }}
+        // Hand-seeded in build-tokens.mjs (`IOS_SEED`): UIKit does not report them.
+        style={{ width: "var(--ios-icon-size)", height: "var(--ios-icon-size)", borderRadius: "var(--ios-icon-radius)" }}
       >
         <Image
           src={app.icon}
@@ -92,7 +92,7 @@ export function AppIcon({ app, showLabel = true, onOpen }: AppIconProps) {
         />
       </span>
       {showLabel ? (
-        <span className="max-w-[4.5rem] truncate text-[11px] font-medium text-white drop-shadow">{name}</span>
+        <span className="max-w-[4.5rem] truncate text-ios-caption1 text-white drop-shadow">{name}</span>
       ) : null}
     </button>
   );

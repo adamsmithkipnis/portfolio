@@ -236,7 +236,7 @@ function Shell() {
               <div
                 key="scene"
                 className={cn(
-                  "bg-background",
+                  "bg-ios-system-background",
                   inSwitcher
                     ? "pointer-events-none absolute left-0 top-0 origin-top-left overflow-hidden rounded-[2.5rem] shadow-2xl"
                     : "h-full w-full",

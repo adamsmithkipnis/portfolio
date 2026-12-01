@@ -25,13 +25,13 @@ export class AppBoundary extends Component<AppBoundaryProps, { failed: boolean }
       <div
         role="alert"
         data-testid="ios-app-failed"
-        className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center"
+        className="flex h-full flex-col items-center justify-center gap-4 bg-ios-system-background p-8 text-center font-ios text-ios-label"
       >
-        <p className="text-base font-semibold">{this.props.appName} couldn’t open</p>
-        <p className="text-sm text-muted-foreground">Something went wrong inside the app. The rest of the phone still works.</p>
+        <p className="text-ios-headline">{this.props.appName} couldn’t open</p>
+        <p className="text-ios-subheadline text-ios-secondary-label">Something went wrong inside the app. The rest of the phone still works.</p>
         <button
           type="button"
-          className="min-h-11 rounded-full bg-muted px-5 text-base font-semibold"
+          className="min-h-11 rounded-full bg-ios-secondary-system-fill px-5 text-ios-headline text-ios-system-blue"
           onClick={() => this.setState({ failed: false })}
         >
           Try Again

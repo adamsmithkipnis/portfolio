@@ -120,9 +120,12 @@ record. two rules from it apply everywhere:
 - which apps the shell shows, and under what name, is `ios` in
   `lib/app-config.ts`
 
-iOS tokens come from UIKit (`design-tokens/extract-tokens-ios.swift`) and are
-scoped to `[data-shell="ios"]`; the same never-hardcode and never-edit-generated
-rules apply.
+iOS tokens come from UIKit (`design-tokens/extract-tokens-ios.swift`, iOS 27)
+and are scoped to `[data-shell="ios"]`; the same never-hardcode and
+never-edit-generated rules apply. in Tailwind they carry an `ios` name
+(`bg-ios-system-background`, `text-ios-body`, `font-ios`). a new type style
+must also be listed in `lib/utils.ts`, or `cn()` drops it beside a text colour
+(`tests/ios-class-merge.test.ts` checks this).
 
 ## upstream
 

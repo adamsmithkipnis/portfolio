@@ -62,7 +62,7 @@ export function SafariIOS({ page, navigation }: SafariIOSProps) {
   );
 
   return (
-    <div className="relative flex h-full w-full flex-col overflow-hidden bg-background">
+    <div className="relative flex h-full w-full flex-col overflow-hidden bg-ios-system-background font-ios text-ios-label">
       <BrowserFrame src={history.current} onNavigate={visited} onLinkClick={go} lockZoom />
       <Glass className="flex shrink-0 select-none items-center gap-1 border-x-0 border-b-0 px-2 py-1.5">
         <ToolbarButton label="Back" disabled={!history.canGoBack} onClick={navigation.back}>
@@ -82,7 +82,7 @@ export function SafariIOS({ page, navigation }: SafariIOSProps) {
           type="button"
           aria-label="Favorites"
           data-testid="safari-address"
-          className="h-11 min-w-0 flex-1 truncate rounded-full bg-muted px-4 text-center text-[15px]"
+          className="h-11 min-w-0 flex-1 truncate rounded-full bg-ios-tertiary-system-fill px-4 text-center text-ios-body text-ios-label"
           onClick={() => setShowFavorites(true)}
         >
           {addressFor(history.current)}
@@ -93,14 +93,14 @@ export function SafariIOS({ page, navigation }: SafariIOSProps) {
         <Sheet title="Favorites" onDismiss={() => setShowFavorites(false)}>
           <ul className="h-full overflow-y-auto p-4">
             {SITE_PAGES.map((sitePage) => (
-              <li key={sitePage.path} className="border-b border-border last:border-b-0">
+              <li key={sitePage.path} className="border-b border-ios-separator last:border-b-0">
                 <button
                   type="button"
-                  className="flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left text-base"
+                  className="flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left text-ios-body"
                   onClick={() => go(sitePage.path)}
                 >
                   <span>{sitePage.title}</span>
-                  <span className="truncate text-sm text-muted-foreground">{addressFor(sitePage.path)}</span>
+                  <span className="truncate text-ios-subheadline text-ios-secondary-label">{addressFor(sitePage.path)}</span>
                 </button>
               </li>
             ))}

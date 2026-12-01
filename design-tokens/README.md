@@ -137,8 +137,15 @@ when reading the values:
 - there are no material tints, unlike macOS. UIKit has no equivalent of
   capturing an `NSVisualEffectView`, so iOS glass is entirely hand-seeded
 
-Nothing reads these tokens yet: the shell is still on the site's existing theme
-colours (`docs/ios-shell.md`).
+**How they are used.** `app/globals.css` imports `tokens.ios.css`, and
+`tailwind.config.ts` exposes the tokens under an `ios` name so they cannot
+collide with the site's own theme: `bg-ios-system-background`,
+`text-ios-label`, `text-ios-body`, `h-ios-navigation-bar-regular`, `font-ios`.
+The values only exist inside `[data-shell="ios"]`. `lib/utils.ts` tells the
+class merger that `text-ios-<style>` is a type size, not a colour.
+
+The shell's own chrome, the `system/ios` primitives and Safari use them. Apps
+not yet converted for iOS still draw with the site's theme.
 
 ## Font licensing — important
 

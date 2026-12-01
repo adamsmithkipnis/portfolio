@@ -4,8 +4,9 @@ import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { blockPinchGesture } from "@/lib/ios/zoom-guard";
 
 /**
- * Hand-seeded metrics for the simulated screen, in one place until the iOS
- * tokens exist (design-tokens/README.md). None is a measured iOS value.
+ * Hand-seeded metrics for the simulated screen. Colours, type and control
+ * sizes come from the extracted iOS tokens (design-tokens/README.md); these
+ * are the things UIKit does not report. None is a measured iOS value.
  *
  * The chin is the one that real devices have confirmed: at 56px the simulated
  * home indicator stays clear of the system's own bottom-edge gesture on iPad
@@ -55,7 +56,7 @@ export function DeviceFrame({ children, onGutterChange }: DeviceFrameProps) {
       <div
         ref={frame}
         role="main"
-        className="relative mx-auto h-full overflow-hidden rounded-[2.5rem] bg-background text-foreground"
+        className="relative mx-auto h-full overflow-hidden rounded-[2.5rem] bg-ios-system-background font-ios text-ios-label"
         style={
           {
             maxWidth: IOS_FRAME.maxWidthPx,

@@ -43,7 +43,7 @@ export function SwitcherCardChrome({ app, onOpen, onClose, onDrag }: SwitcherCar
         <span className="block h-6 w-6 shrink-0 overflow-hidden rounded-md">
           <Image src={app.icon} alt="" width={48} height={48} className="h-full w-full scale-[1.22]" draggable={false} />
         </span>
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold drop-shadow">{name}</span>
+        <span className="min-w-0 flex-1 truncate text-ios-subheadline font-semibold drop-shadow">{name}</span>
         {/* The tap equivalent of dragging the card up. */}
         <button
           type="button"
@@ -100,7 +100,7 @@ export function SwitcherCardChrome({ app, onOpen, onClose, onDrag }: SwitcherCar
 export function SwitcherCardPlaceholder({ app }: { app: AppConfig }): ReactNode {
   return (
     <div className="flex h-full items-center justify-center">
-      <span className="block h-20 w-20 overflow-hidden rounded-[22.5%]">
+      <span className="block h-20 w-20 overflow-hidden" style={{ borderRadius: "var(--ios-icon-radius)" }}>
         <Image src={app.icon} alt="" width={160} height={160} className="h-full w-full scale-[1.22]" draggable={false} />
       </span>
     </div>

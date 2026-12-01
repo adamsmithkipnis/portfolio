@@ -90,7 +90,7 @@ export function HomeIndicator({ active, overWallpaper, onProgress, onResult }: H
       <div
         className={cn(
           "h-[5px] w-32 rounded-full transition-transform",
-          overWallpaper ? "bg-white" : "bg-foreground",
+          overWallpaper ? "bg-white" : "bg-ios-label",
           paused && "scale-x-110"
         )}
       />

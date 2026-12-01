@@ -34,8 +34,8 @@ export function StatusBar({ overWallpaper }: { overWallpaper: boolean }) {
   return (
     <div
       className={cn(
-        "pointer-events-none absolute inset-x-0 top-0 z-30 flex select-none items-center justify-between px-7 text-[15px] font-semibold",
-        overWallpaper ? "text-white" : "text-foreground"
+        "pointer-events-none absolute inset-x-0 top-0 z-30 flex select-none items-center justify-between px-7 text-ios-headline",
+        overWallpaper ? "text-white" : "text-ios-label"
       )}
       style={{ height: "var(--ios-safe-top)" }}
     >

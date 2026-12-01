@@ -13,7 +13,7 @@ export function ToolbarButton({ label, className, children, ...props }: ToolbarB
       type="button"
       aria-label={label}
       className={cn(
-        "flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-primary disabled:opacity-30",
+        "flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ios-system-blue disabled:text-ios-tertiary-label",
         className
       )}
       {...props}

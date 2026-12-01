@@ -566,8 +566,18 @@ from `system/ios/`, not from the window components above:
 | `NavigationBar` | standard-height bar: centred title, leading and trailing slots |
 | `Sheet` | a full-height sheet with a Done button; `topInset` for one presented over the whole screen |
 
-- these are on the site's existing theme colours until the UIKit tokens are
-  extracted (`design-tokens/README.md`); their blur and sizes are hand-seeded
+- style iOS chrome with the extracted tokens, never the site theme or a literal:
+  colours `bg-ios-system-background`, `text-ios-label`, `text-ios-secondary-label`,
+  `border-ios-separator`, `text-ios-system-blue` (the tint); type
+  `text-ios-body`, `text-ios-headline`, `text-ios-caption1` (each sets size,
+  line height and weight); heights `h-ios-navigation-bar-regular`,
+  `h-ios-toolbar-regular`; `font-ios`
+- a token colour cannot take a Tailwind opacity suffix (`/70`), because its
+  value is a variable. use `color-mix()`, as `Glass` does
+- content presented above the screen (a sheet) sets `data-ios-level="elevated"`,
+  which in dark mode gives it iOS's lighter backgrounds
+- glass blur, the icon size and radius, the frame and its chin are hand-seeded
+  (`design-tokens/README.md`); never present them as measured
 - pad for `--ios-safe-top` and `--ios-safe-bottom`, never `env(safe-area-inset-*)`
 - no window controls, and no control that does nothing
 - an app with screens of its own takes an optional `navigation` prop

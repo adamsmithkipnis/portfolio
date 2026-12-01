@@ -1,4 +1,5 @@
 @import './tiptap.css';
+@import '../design-tokens/tokens.ios.css';
 @import './(desktop)/notes/styles/github-markdown.css';
 
 @tailwind base;

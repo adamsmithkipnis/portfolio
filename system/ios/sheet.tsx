@@ -36,14 +36,14 @@ export function Sheet({ title, onDismiss, children, dismissLabel = "Done", topIn
       <div className="absolute inset-0 bg-black/40 duration-200 animate-in fade-in" onClick={onDismiss} />
       <div
         data-ios-level="elevated"
-        className="relative flex min-h-0 flex-col overflow-hidden rounded-t-2xl bg-background duration-300 animate-in slide-in-from-bottom"
+        className="relative flex min-h-0 flex-col overflow-hidden rounded-t-[2rem] bg-ios-system-background font-ios text-ios-label duration-300 animate-in slide-in-from-bottom"
         style={{ height: `calc(100% - ${topInset})` }}
       >
         <NavigationBar
           title={title}
-          className="border-b border-border"
+          className="border-b border-ios-separator"
           trailing={
-            <button type="button" className="h-11 px-2 text-base font-semibold text-primary" onClick={onDismiss}>
+            <button type="button" className="h-11 px-2 text-ios-headline text-ios-system-blue" onClick={onDismiss}>
               {dismissLabel}
             </button>
           }

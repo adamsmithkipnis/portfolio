@@ -6,9 +6,9 @@ from fighting the visitor's real phone.
 
 **status: phase 1.** the shell runs at `/ios`, unlinked and `noindex`. nothing a
 visitor sees has changed: a phone on `/` still gets the archived site, and app
-routes still open `components/mobile/mobile-shell.tsx`. it is unstyled, on the
-site's existing theme colours. the UIKit tokens are extracted
-(`design-tokens/tokens.ios.json`, iOS 27.2) but nothing reads them yet.
+routes still open `components/mobile/mobile-shell.tsx`. it is on the
+site's existing theme colours inside the apps not yet converted; the shell's own
+chrome, the primitives and Safari are on the UIKit tokens (iOS 27.2).
 
 ## the gesture model
 
