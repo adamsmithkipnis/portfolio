@@ -12,6 +12,13 @@ const SafariIOS = dynamic(() => import("@/components/apps/safari/safari-ios").th
 const FinderApp = dynamic(() => import("@/components/apps/finder/finder-app").then((mod) => mod.FinderApp), {
   ssr: false,
 });
+const NotesApp = dynamic(() => import("@/components/apps/notes/notes-app").then((mod) => mod.NotesApp), {
+  ssr: false,
+});
+const MessagesApp = dynamic(
+  () => import("@/components/apps/messages/messages-app").then((mod) => mod.MessagesApp),
+  { ssr: false }
+);
 const ClaudeApp = dynamic(() => import("@/components/apps/claude/claude-app").then((mod) => mod.ClaudeApp), {
   ssr: false,
 });
@@ -29,6 +36,8 @@ const SpotifyApp = dynamic(() => import("@/components/apps/spotify/spotify-app")
 
 export interface IOSAppContext {
   navigation: IOSAppNavigation;
+  /** A Focus is on, which silences Messages. */
+  focusModeActive: boolean;
   /** A page Safari was asked to show by another app. */
   safariPage?: ArchivePageRequest;
   onOpenApp: (appId: string, target?: string) => void;
@@ -42,7 +51,8 @@ export interface IOSAppContext {
  * needs an entry here.
  *
  * Safari has an iOS variant. The rest still show their existing mobile layout
- * and are converted one at a time (docs/ios-shell.md).
+ * and are converted one at a time (docs/ios-shell.md). An app that has screens
+ * of its own takes `navigation`, and with it leaves the URL to the shell.
  */
 export function renderIOSApp(appId: string, context: IOSAppContext): ReactNode {
   switch (appId) {
@@ -54,9 +64,21 @@ export function renderIOSApp(appId: string, context: IOSAppContext): ReactNode {
           isMobile
           inShell={false}
           hideWindowControls
+          navigation={context.navigation}
           onOpenApp={context.onOpenApp}
           onOpenPreviewFile={context.onOpenPreviewFile}
           onOpenTextFile={context.onOpenTextFile}
+        />
+      );
+    case "notes":
+      return <NotesApp isMobile inShell={false} navigation={context.navigation} />;
+    case "messages":
+      return (
+        <MessagesApp
+          isMobile
+          inShell={false}
+          focusModeActive={context.focusModeActive}
+          navigation={context.navigation}
         />
       );
     case "claude":

@@ -570,6 +570,11 @@ from `system/ios/`, not from the window components above:
   extracted (`design-tokens/README.md`); their blur and sizes are hand-seeded
 - pad for `--ios-safe-top` and `--ios-safe-bottom`, never `env(safe-area-inset-*)`
 - no window controls, and no control that does nothing
+- an app with screens of its own takes an optional `navigation` prop
+  (`IOSAppNavigation`, `types/ios.ts`): `push()` inside the tap that goes
+  deeper, the back button calls `back()`, and the pop is registered with
+  `onBack`. given it, the app leaves the URL alone
+- take `hideWindowControls` and render no `WindowControls` when it is set
 - an app's iOS variant lives beside the app (`components/apps/safari/safari-ios.tsx`)
   and reuses the app's content components and hooks
 

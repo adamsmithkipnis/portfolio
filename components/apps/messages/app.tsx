@@ -14,6 +14,7 @@ import { useFileMenu } from "@/lib/file-menu-context";
 import { loadMessagesConversation, saveMessagesConversation } from "@/lib/sidebar-persistence";
 import type { MessagesNotificationPayload } from "@/types/messages/notification";
 import type { MessagesConversationSelectRequest } from "@/types/messages/selection";
+import type { IOSAppNavigation } from "@/types/ios";
 import {
   CONVERSATIONS_STORAGE_KEY,
   DELETED_INITIAL_CONVERSATIONS_KEY,
@@ -27,6 +28,8 @@ interface AppProps {
   onNotification?: (notification: MessagesNotificationPayload) => void;
   externalSelectConversationRequest?: MessagesConversationSelectRequest | null;
   onExternalSelectRequestHandled?: (requestId: number) => void;
+  /** Given by the iOS shell, which then owns the URL and browser history. */
+  navigation?: IOSAppNavigation;
 }
 
 const STORAGE_KEY = CONVERSATIONS_STORAGE_KEY;
@@ -62,16 +65,27 @@ export default function App({
   onNotification,
   externalSelectConversationRequest,
   onExternalSelectRequestHandled,
+  navigation,
 }: AppProps) {
-  // Helper to conditionally update URL (skip in desktop mode or shell mode)
+  // Helper to conditionally update URL (skip in desktop mode or shell mode,
+  // and under the iOS shell, which owns the URL)
   const updateUrl = useCallback(
     (url: string) => {
-      if (!isDesktop && !inShell) {
+      if (!isDesktop && !inShell && !navigation) {
         pushUrl(url);
       }
     },
-    [isDesktop, inShell]
+    [isDesktop, inShell, navigation]
   );
+  // Under the iOS shell: whether a conversation (or New Message) is showing,
+  // so that opening one from the list is reported to the shell exactly once,
+  // inside the tap that opened it.
+  const detailOpenRef = useRef(false);
+  const reportDetailOpened = useCallback(() => {
+    if (!navigation || detailOpenRef.current) return;
+    detailOpenRef.current = true;
+    navigation.push();
+  }, [navigation]);
 
   // State
   const [isNewConversation, setIsNewConversation] = useState(false);
@@ -154,12 +168,28 @@ export default function App({
       }
 
       // Successfully select the conversation
+      reportDetailOpened();
       setActiveConversation(conversationId);
       setIsNewConversation(false);
       updateUrl(`?id=${conversationId}`);
     },
-    [conversations, setActiveConversation, setIsNewConversation, updateUrl]
+    [conversations, setActiveConversation, setIsNewConversation, updateUrl, reportDetailOpened]
   ); // Only recreate when these dependencies change
+
+  const backToList = useCallback(() => {
+    detailOpenRef.current = false;
+    setIsNewConversation(false);
+    selectConversation(null);
+  }, [selectConversation]);
+
+  // The shell calls this for its own back and for the visitor's.
+  useEffect(() => navigation?.onBack(backToList), [navigation, backToList]);
+
+  // The detail can also close without a back: deleting the open conversation.
+  useEffect(() => {
+    if (!activeConversation && !isNewConversation) detailOpenRef.current = false;
+  }, [activeConversation, isNewConversation]);
+
 
   const resetUnreadCount = useCallback((conversationId: string) => {
     setConversations((prev) =>
@@ -218,7 +248,8 @@ export default function App({
     const saved = localStorage.getItem(STORAGE_KEY);
     const deletedInitialRaw = localStorage.getItem(DELETED_INITIAL_KEY);
     const urlParams = new URLSearchParams(window.location.search);
-    const urlConversationId = urlParams.get("id");
+    // The iOS shell's URL says nothing about conversations.
+    const urlConversationId = navigation ? null : urlParams.get("id");
 
     // Load set of deleted initial conversation IDs
     let deletedInitialIds: Set<string> = new Set();
@@ -313,7 +344,7 @@ export default function App({
     if (defaultConversationId) {
       setActiveConversation(defaultConversationId);
     }
-  }, [isMobileView, updateUrl]);
+  }, [isMobileView, updateUrl, navigation]);
 
   // Reset unread count and persist active conversation whenever it changes
   useEffect(() => {
@@ -1095,6 +1126,7 @@ export default function App({
             >
               <Nav
                 onNewChat={() => {
+                  reportDetailOpened();
                   setIsNewConversation(true);
                   selectConversation(null);
                   setRecipientInput("");
@@ -1103,6 +1135,7 @@ export default function App({
                 isMobileView={isMobileView}
                 isScrolled={isScrolled}
                 isDesktop={isDesktop}
+                hideWindowControls={Boolean(navigation)}
               />
             </Sidebar>
           </div>
@@ -1124,10 +1157,7 @@ export default function App({
               recipientInput={recipientInput}
               setRecipientInput={setRecipientInput}
               isMobileView={isMobileView}
-              onBack={() => {
-                setIsNewConversation(false);
-                selectConversation(null);
-              }}
+              onBack={navigation ? navigation.back : backToList}
               onSendMessage={handleSendMessage}
               justSentMessageId={justSentMessageId}
               onReaction={handleReaction}

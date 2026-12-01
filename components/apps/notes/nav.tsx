@@ -48,6 +48,8 @@ interface NavProps {
   useCallbackNavigation?: boolean;
   onNoteCreated?: (note: Note) => void;
   onGalleryBack?: () => void;
+  /** Leave out the window controls a mobile shell cannot act on. */
+  hideWindowControls?: boolean;
 }
 
 type Submenu = "sort" | "group" | null;
@@ -117,6 +119,7 @@ export function Nav({
   useCallbackNavigation = false,
   onNoteCreated,
   onGalleryBack,
+  hideWindowControls = false,
 }: NavProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [openSubmenu, setOpenSubmenu] = useState<Submenu>(null);
@@ -189,15 +192,17 @@ export function Nav({
       onMouseDown={nav.onDragStart}
       left={
         <div className="flex items-center gap-1">
-          <WindowControls
-            inShell={nav.inShell}
-            className="p-2"
-            onClose={nav.onClose}
-            onMinimize={nav.onMinimize}
-            onToggleMaximize={nav.onToggleMaximize}
-            isMaximized={nav.isMaximized}
-            closeLabel={nav.closeLabel}
-          />
+          {hideWindowControls ? null : (
+            <WindowControls
+              inShell={nav.inShell}
+              className="p-2"
+              onClose={nav.onClose}
+              onMinimize={nav.onMinimize}
+              onToggleMaximize={nav.onToggleMaximize}
+              isMaximized={nav.isMaximized}
+              closeLabel={nav.closeLabel}
+            />
+          )}
           {onGalleryBack && (
             <button
               type="button"

@@ -3,6 +3,7 @@
 import App from "./app";
 import type { MessagesNotificationPayload } from "@/types/messages/notification";
 import type { MessagesConversationSelectRequest } from "@/types/messages/selection";
+import type { IOSAppNavigation } from "@/types/ios";
 
 interface MessagesAppProps {
   isMobile?: boolean;
@@ -12,6 +13,11 @@ interface MessagesAppProps {
   onNotification?: (notification: MessagesNotificationPayload) => void;
   externalSelectConversationRequest?: MessagesConversationSelectRequest | null;
   onExternalSelectRequestHandled?: (requestId: number) => void;
+  /**
+   * Given by the iOS shell. With it the app never touches the URL: it tells
+   * the shell when it opens a conversation and pops back when the shell says so.
+   */
+  navigation?: IOSAppNavigation;
 }
 
 // Wrapper for Messages app in the desktop/mobile environment
@@ -23,6 +29,7 @@ export function MessagesApp({
   onNotification,
   externalSelectConversationRequest,
   onExternalSelectRequestHandled,
+  navigation,
 }: MessagesAppProps) {
   return (
     // data-ph-mask keeps visitor-typed chat out of posthog session replay.
@@ -35,6 +42,7 @@ export function MessagesApp({
         onNotification={onNotification}
         externalSelectConversationRequest={externalSelectConversationRequest}
         onExternalSelectRequestHandled={onExternalSelectRequestHandled}
+        navigation={navigation}
       />
     </div>
   );

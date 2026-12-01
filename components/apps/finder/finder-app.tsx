@@ -28,6 +28,7 @@ import {
 } from "@/lib/work-links";
 import { WorkLinkDetail } from "@/components/content/work-link-detail";
 import type { PreviewFileType } from "@/components/apps/preview";
+import type { IOSAppNavigation } from "@/types/ios";
 import { getFinderVisibleApps } from "@/lib/app-availability";
 import {
   getFileModifiedDate,
@@ -105,6 +106,11 @@ interface FinderAppProps {
   onOpenPreviewFile?: (filePath: string, fileUrl: string, fileType: PreviewFileType) => void;
   /** Leave out the window controls a mobile shell cannot act on. */
   hideWindowControls?: boolean;
+  /**
+   * Given by the iOS shell, so that going into a folder and back out moves
+   * with the browser's history.
+   */
+  navigation?: IOSAppNavigation;
   initialPath?: string;
   onPathChange?: (path: string) => void;
 }
@@ -252,6 +258,7 @@ export function FinderApp({
   onOpenTextFile,
   onOpenPreviewFile,
   hideWindowControls = false,
+  navigation,
   initialPath,
   onPathChange,
 }: FinderAppProps) {
@@ -735,9 +742,10 @@ export function FinderApp({
     setCurrentPath(getPathForSidebarItem(item));
     setSelectedFile(null);
     if (isMobile) {
+      navigation?.push();
       setShowSidebar(false);
     }
-  }, [getPathForSidebarItem, isMobile, setCurrentPath]);
+  }, [getPathForSidebarItem, isMobile, navigation, setCurrentPath]);
 
   // Handle file/folder click
   const handleFileClick = useCallback((file: FileItem) => {
@@ -749,6 +757,7 @@ export function FinderApp({
   // Handle file/folder double-click
   const handleFileDoubleClick = useCallback(async (file: FileItem) => {
     if (file.type === "dir") {
+      if (isMobile && file.path !== currentPathRef.current) navigation?.push();
       setCurrentPath(file.path);
       setSelectedFile(null);
     } else if (file.type === "app") {
@@ -832,7 +841,7 @@ export function FinderApp({
         setPreviewContent(content);
       }
     }
-  }, [onOpenApp, onOpenTextFile, onOpenPreviewFile, addRecent, router, setCurrentPath]);
+  }, [onOpenApp, onOpenTextFile, onOpenPreviewFile, addRecent, router, setCurrentPath, isMobile, navigation]);
 
   const openSearchResult = useCallback((file: FileItem) => {
     setSearchActive(false);
@@ -937,6 +946,9 @@ export function FinderApp({
     }
   }, [currentPath, isMobile, showSidebar, selectedSidebar, getPathForSidebarItem, historyIndex, pathHistory, setCurrentPath]);
 
+  // The shell calls this for its own back and for the visitor's.
+  useEffect(() => navigation?.onBack(handleBack), [navigation, handleBack]);
+
   // Get breadcrumb parts
   const getBreadcrumbs = useCallback(() => {
     if (currentPath === "recents") return ["Recents"];
@@ -978,7 +990,7 @@ export function FinderApp({
       {/* Back button */}
       <div className="absolute left-2 top-1/2 -translate-y-1/2">
         <button
-          onClick={handleBack}
+          onClick={navigation ? navigation.back : handleBack}
           className="flex items-center gap-1 text-blue-500 hover:text-blue-600 transition-colors"
         >
           <svg className="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

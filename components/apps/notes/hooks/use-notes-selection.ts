@@ -9,6 +9,7 @@ import {
   SHELL_NOTES_ROOT_PATH,
 } from "@/lib/shell-routing";
 import { setUrl } from "@/lib/set-url";
+import type { IOSAppNavigation } from "@/types/ios";
 import {
   getNotesSelectedSlugMemory,
   setNotesSelectedSlugMemory,
@@ -73,6 +74,8 @@ interface UseNotesSelectionArgs {
   initialNote?: NoteType;
   isMobile: boolean;
   isWindowFocused: boolean;
+  /** Given by the iOS shell, which then owns the URL and browser history. */
+  navigation?: IOSAppNavigation;
   loading: boolean;
   notes: NoteType[];
   notesForFallback: NoteType[];
@@ -83,6 +86,7 @@ export function useNotesSelection({
   initialNote,
   isMobile,
   isWindowFocused,
+  navigation,
   loading,
   notes,
   notesForFallback,
@@ -145,6 +149,10 @@ export function useNotesSelection({
     const isCancelled = () => cancelled || syncCancelledRef.current;
 
     async function syncSelectedNote() {
+      // Under the iOS shell the URL says nothing about notes: the selection
+      // changes only when the visitor taps a note or goes back.
+      if (navigation) return;
+
       const routeSlug = getNoteSlugFromShellPathname(window.location.pathname);
 
       if (!isMobile && selectedSlugRef.current) {
@@ -240,6 +248,7 @@ export function useNotesSelection({
   }, [
     isMobile,
     loading,
+    navigation,
     notes,
     notesForFallback,
     persistDesktopSelection,
@@ -248,10 +257,21 @@ export function useNotesSelection({
     supabase,
   ]);
 
+  // Under the iOS shell: tell it a note was opened from the list, inside the
+  // tap, and leave the URL alone. Otherwise the URL carries the note.
+  const recordNoteOpened = useCallback((slug: string, wasShowingNote: boolean) => {
+    if (!navigation) {
+      setUrl(`/notes/${slug}`);
+    } else if (!wasShowingNote) {
+      navigation.push();
+    }
+  }, [navigation]);
+
   const handleNoteSelect = useCallback(async (note: NoteType) => {
+    const wasShowingNote = Boolean(selectedSlugRef.current);
     selectedSlugRef.current = note.slug;
     persistDesktopSelection(note.slug);
-    setUrl(`/notes/${note.slug}`);
+    recordNoteOpened(note.slug, wasShowingNote);
     setSelectedNote(withDisplayCreatedAt(note));
 
     const { data: fullNote } = await supabase
@@ -265,29 +285,36 @@ export function useNotesSelection({
           : current
       ));
     }
-  }, [persistDesktopSelection, supabase]);
+  }, [persistDesktopSelection, recordNoteOpened, supabase]);
 
   const handleBackToSidebar = useCallback(() => {
     syncCancelledRef.current = true;
     selectedSlugRef.current = undefined;
     setSelectedNote(null);
-    if (isMobile) {
+    if (isMobile && !navigation) {
       setUrl("/notes");
     }
-  }, [isMobile]);
+  }, [isMobile, navigation]);
+
+  // The shell calls this for its own back and for the visitor's.
+  useEffect(() => navigation?.onBack(handleBackToSidebar), [navigation, handleBackToSidebar]);
 
   const handleNoteCreated = useCallback((note: NoteType) => {
+    const wasShowingNote = Boolean(selectedSlugRef.current);
     selectedSlugRef.current = note.slug;
     persistDesktopSelection(note.slug);
     setSelectedNote(withDisplayCreatedAt(note));
-    setUrl(`/notes/${note.slug}`);
-  }, [persistDesktopSelection]);
+    recordNoteOpened(note.slug, wasShowingNote);
+  }, [persistDesktopSelection, recordNoteOpened]);
 
   const selectedSlugForSidebar = isMobile
     ? (selectedNote?.slug ?? null)
     : (selectedNote?.slug ?? getNotesSelectedSlugMemory() ?? loadNotesSelectedSlug() ?? null);
 
   return {
+    // What a back button should call: the shell's back when there is one, so
+    // that the browser's history moves with it.
+    goBack: navigation ? navigation.back : handleBackToSidebar,
     handleBackToSidebar,
     handleNoteCreated,
     handleNoteSelect,

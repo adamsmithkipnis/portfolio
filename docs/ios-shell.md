@@ -157,6 +157,32 @@ a second shell beside `components/desktop/`. the layer rule holds: shell → app
 - an app not yet converted still sizes its mobile layout with `h-dvh`. a rule
   in `app/globals.css` holds that to the simulated screen inside the shell.
 
+### the App Switcher
+
+a pause on the home indicator, or a tap on it, opens the switcher from an app
+or from the Home Screen: the open apps as cards, most recent first, in a row
+that scrolls sideways.
+
+- **the cards are the apps.** the same elements serve as full screens and as
+  cards (`components/ios/ios-shell.tsx`); only their classes change, so the
+  switcher never remounts an app and a card shows it live. the app is inert
+  while it is a card; `SwitcherCardChrome` takes the touch.
+- tap a card to open it. drag it up, or use its close button, to close the app
+  (`resolveCardGesture`). tap the wallpaper, or flick the indicator, for Home.
+- the row scrolls natively (`touch-action: pan-x` on a card), so a sideways
+  drag is the browser's and an upward one is ours.
+- the switcher is a history entry (`overlay: "switcher"`): real Back leaves it,
+  and Back from a card returns to it. closing an app makes the current entry
+  forget it (`withoutApp`), so it starts again from its first screen.
+
+### app lifetime
+
+- an app is mounted the first time it comes to the front, not before. one
+  restored into the stack by a reload would otherwise mount under
+  `display: none`, where it cannot measure or scroll itself.
+- each app sits in an `AppBoundary`. an app that throws shows that it could not
+  open; the Home Screen and the other apps carry on.
+
 ### the history contract
 
 the visitor's real back is the simulated back, so the shell owns the tab's
@@ -191,12 +217,19 @@ the push for a link inside the visitor's tap.
 | macOS | iOS | state |
 |---|---|---|
 | Safari | Safari | converted: `components/apps/safari/safari-ios.tsx`, a bottom bar around `BrowserFrame` |
-| Finder | Files | existing mobile layout; files now open in Quick Look, which makes the resume reachable. folder navigation is not in browser history yet |
-| Claude, Settings, Calendar, Spotify | same | existing mobile layout, unconverted |
-| Notes, Messages | same | **hidden**: both rewrite the page URL on mobile, which the shell owns. they return when converted |
+| Finder | Files | existing mobile layout, on `navigation`: folders are screens, files open in Quick Look |
+| Messages | Messages | existing mobile layout, on `navigation`: the list and a conversation are a screen each |
+| Notes | Notes | existing mobile layout, on `navigation`: the list and a note are a screen each, held in state, not the URL |
+| Claude, Settings, Calendar, Spotify | same | existing mobile layout; their inner screens are not in browser history yet |
 | Weather | Weather | to enable on mobile |
 | Terminal, TextEdit, Preview | none | hidden on iOS; Preview and TextEdit back Quick Look |
-| Figma, Photos | deferred | hidden, as today |
+| Figma | deferred | no phone layout: fixed side panels and no pinch on the canvas |
+| Photos | deferred | hidden, as today |
+
+an app joins the shell's history by taking an optional `navigation` prop
+(`IOSAppNavigation`). with it the app must not read or write the URL; without
+it, on the desktop and in the old mobile shell, it behaves as before. apps also
+take `hideWindowControls`, since nothing on a phone can act on them.
 
 ## phases
 
@@ -205,9 +238,9 @@ the push for a link inside the visitor's tap.
 1. **shell core** — *built, at `/ios`*: frame, status bar, Home Screen, dock,
    home indicator, edge-back, history, Quick Look, Safari. launch and close use
    CSS transforms; no motion library was needed yet
-2. **switcher + switch-over** — App Switcher (a pause on the home indicator goes
-   Home until then), landing in it, the `/` rewrite in `next.config.mjs`
-   pointed at the shell, `MobileShell` removed
+2. **switcher + switch-over** — the App Switcher is *built*; landing in it, the
+   `/` rewrite in `next.config.mjs` pointed at the shell and removing
+   `MobileShell` are not
 3. **remaining apps**, one at a time, each onto `IOSAppNavigation`
 4. **system layer** — Lock Screen, Control Center, Notification Center,
    Spotlight. the status bar is decorative until then
@@ -226,6 +259,14 @@ the push for a link inside the visitor's tap.
   and `system/ios/`. phase 1 did without.
 - Quick Look shows the file name twice, once in the sheet and once in
   `PreviewApp`'s own header.
+- deleting the open conversation in Messages returns to its list without a
+  history step, so the next Back there does nothing.
+- Spotify's first pause of its opening track takes two taps of the embed's own
+  button on a phone. the shell loads that track through `loadUri` as a
+  workaround (`reloadInitialTrack`); whether it helps is unconfirmed.
+- "apps occasionally stop opening" was reported once on a device and could not
+  be reproduced, there or in emulation. icon taps and app mounting were
+  hardened; the cause is unknown.
 - whether Safari on a real iPhone or iPad honours a history entry pushed from a
   link tap inside the framed page, and whether the double-tap guard holds
   there, can only be seen on a device.

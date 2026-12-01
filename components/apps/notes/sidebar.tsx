@@ -64,6 +64,7 @@ export default function Sidebar({
   onViewModeChange,
   galleryDetailNote,
   onGalleryBack,
+  hideWindowControls = false,
 }: {
   notes: Note[];
   onNoteSelect: (note: Note) => void;
@@ -75,6 +76,7 @@ export default function Sidebar({
   onViewModeChange: (viewMode: NotesViewMode) => void;
   galleryDetailNote?: Note | null;
   onGalleryBack?: () => void;
+  hideWindowControls?: boolean;
 }) {
   const router = useRouter();
   const supabase = createClient();
@@ -637,6 +639,7 @@ export default function Sidebar({
         useCallbackNavigation={useCallbackNavigation}
         onNoteCreated={onNoteCreated}
         onGalleryBack={isGalleryDetailOpen ? onGalleryBack : undefined}
+        hideWindowControls={hideWindowControls}
       />
       <div className="relative flex-1 min-h-0 overflow-hidden">
         <div

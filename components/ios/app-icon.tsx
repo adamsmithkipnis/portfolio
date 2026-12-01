@@ -31,7 +31,9 @@ interface AppIconProps {
 
 export function AppIcon({ app, showLabel = true, onOpen }: AppIconProps) {
   const down = useRef<{ x: number; y: number } | null>(null);
-  const openedAt = useRef(0);
+  // Event time stamps count from page load, so "never" has to be before that:
+  // starting at 0 would swallow a tap in the first moments of the page.
+  const openedAt = useRef(Number.NEGATIVE_INFINITY);
   const name = getIOSAppName(app);
 
   // A tap can arrive as a pointerup, a click, or both. Either opens the app;
