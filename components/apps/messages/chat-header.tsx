@@ -5,7 +5,8 @@ import Image from "next/image";
 import { initialContacts } from "@/data/messages/initial-contacts";
 import { cn } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { getUserContacts, addUserContact } from "@/lib/messages/contacts";
+import { isOwnerSearch } from "@/lib/messages/recipient-search";
+import { siteConfig } from "@/config/site";
 import { ContactDrawer } from "./contact-drawer";
 import { getInitials } from "@/lib/messages/initials";
 
@@ -53,12 +54,10 @@ interface RecipientSearchProps {
   selectedIndex: number;
   handleKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => void;
   handlePersonSelect: (person: (typeof initialContacts)[0]) => void;
-  handleAddContact: () => Promise<void>;
   setSelectedIndex: (index: number) => void;
   setShowResults: (show: boolean) => void;
   isMobileView?: boolean;
   recipientInput: string;
-  isValidating: boolean;
 }
 
 // Sub-components
@@ -105,12 +104,10 @@ function RecipientSearch({
   selectedIndex,
   handleKeyDown,
   handlePersonSelect,
-  handleAddContact,
   setSelectedIndex,
   setShowResults,
   isMobileView,
   recipientInput,
-  isValidating,
 }: RecipientSearchProps) {
   const searchRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -141,22 +138,8 @@ function RecipientSearch({
       .map((r) => r.trim())
       .filter(Boolean);
 
-    const combined = [...initialContacts];
-    const userContacts = getUserContacts();
-
-    // Add user contacts, avoiding duplicates
-    userContacts.forEach((contact) => {
-      if (
-        !combined.some(
-          (p) => p.name.toLowerCase() === contact.name.toLowerCase()
-        )
-      ) {
-        combined.push(contact);
-      }
-    });
-
     // Filter out current recipients and by search value
-    const filtered = combined.filter((person) => {
+    const filtered = initialContacts.filter((person) => {
       const matchesSearch =
         !searchValue ||
         person.name.toLowerCase().includes(searchValue.toLowerCase());
@@ -166,6 +149,10 @@ function RecipientSearch({
 
     return filtered.sort((a, b) => a.name.localeCompare(b.name));
   }, [searchValue, recipientInput]);
+
+  const query = searchValue.trim();
+  const offerEmail = isOwnerSearch(query);
+  const showNoMatch = query !== "" && displayPeople.length === 0;
 
   return (
     <div
@@ -192,22 +179,31 @@ function RecipientSearch({
           className="flex-1 bg-transparent outline-none text-base desktop:text-sm min-w-[120px] w-full select-text"
           data-chat-header="true"
         />
-        <button
-          onClick={handleAddContact}
-          className={cn(
-            "flex items-center justify-center w-8 h-8",
-            searchValue && displayPeople.length === 0
-              ? "text-muted-foreground can-hover:hover:text-foreground"
-              : "invisible"
-          )}
-        >
-          {isValidating ? (
-            <Icons.spinner className="h-5 w-5 animate-spin" />
-          ) : (
-            <Icons.plus className="h-5 w-5 text-[#404040] dark:text-white" />
-          )}
-        </button>
       </div>
+
+      {showResults && displayPeople.length === 0 && (showNoMatch || offerEmail) && (
+        <div
+          className="absolute left-0 min-w-[250px] max-w-[300px] top-full mt-1 rounded-md border border-input bg-background shadow-lg z-50"
+          data-dropdown="true"
+          onMouseDown={(e) => e.preventDefault()}
+        >
+          {offerEmail ? (
+            <a
+              href={`mailto:${siteConfig.email}`}
+              className="block p-2 rounded-md can-hover:hover:bg-muted"
+            >
+              <span className="block text-sm text-[#0A7CFF]">Email {siteConfig.name}</span>
+              <span className="block text-xs text-muted-foreground">
+                {siteConfig.email} · not an AI chat
+              </span>
+            </a>
+          ) : (
+            <p className="p-2 text-sm text-muted-foreground" role="status">
+              No contact found
+            </p>
+          )}
+        </div>
+      )}
 
       {showResults && displayPeople.length > 0 && (
         <div
@@ -331,7 +327,6 @@ export function ChatHeader({
   const [showResults, setShowResults] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const [isEditMode, setIsEditMode] = useState(false);
-  const [isValidating, setIsValidating] = useState(false);
 
   const saveAndExitHeaderEditMode = useCallback(() => {
     const currentRecipients = recipientInput
@@ -409,22 +404,8 @@ export function ChatHeader({
       .map((r) => r.trim())
       .filter(Boolean);
 
-    const combined = [...initialContacts];
-    const userContacts = getUserContacts();
-
-    // Add user contacts, avoiding duplicates
-    userContacts.forEach((contact) => {
-      if (
-        !combined.some(
-          (p) => p.name.toLowerCase() === contact.name.toLowerCase()
-        )
-      ) {
-        combined.push(contact);
-      }
-    });
-
     // Filter out current recipients and by search value
-    const filtered = combined.filter((person) => {
+    const filtered = initialContacts.filter((person) => {
       const matchesSearch =
         !searchValue ||
         person.name.toLowerCase().includes(searchValue.toLowerCase());
@@ -513,9 +494,6 @@ export function ChatHeader({
       return;
     }
 
-    // Save the person as a contact for future use
-    addUserContact(person.name);
-
     const newValue = recipientInput
       ? recipientInput
           .split(",")
@@ -527,35 +505,6 @@ export function ChatHeader({
     setSearchValue("");
     setShowResults(!hasReachedMaxRecipients(newValue));
     setSelectedIndex(-1);
-  };
-
-  const handleAddContact = async () => {
-    if (searchValue.trim()) {
-      try {
-        setIsValidating(true);
-        const response = await fetch("/api/validate-contact", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ name: searchValue.trim() }),
-        });
-        const data = await response.json();
-
-        if (data.validation === false) {
-          return;
-        }
-
-        handlePersonSelect({
-          name: searchValue.trim(),
-          title: "Personal Contact",
-        });
-        setShowResults(true); // Keep the dropdown open for more selections
-      } catch {
-      } finally {
-        setIsValidating(false);
-      }
-    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -584,8 +533,10 @@ export function ChatHeader({
     switch (e.key) {
       case "Enter": {
         e.preventDefault();
-        if (displayPeople.length === 0 && searchValue.trim()) {
-          handleAddContact();
+        if (displayPeople.length === 0) {
+          if (isOwnerSearch(searchValue)) {
+            window.location.href = `mailto:${siteConfig.email}`;
+          }
           return;
         }
         if (selectedIndex >= 0 && selectedIndex < displayPeople.length) {
@@ -718,12 +669,10 @@ export function ChatHeader({
                         selectedIndex={selectedIndex}
                         handleKeyDown={handleKeyDown}
                         handlePersonSelect={handlePersonSelect}
-                        handleAddContact={handleAddContact}
                         setSelectedIndex={setSelectedIndex}
                         setShowResults={setShowResults}
                         isMobileView={isMobileView}
                         recipientInput={recipientInput}
-                        isValidating={isValidating}
                       />
                     )}
                   </div>
@@ -805,12 +754,10 @@ export function ChatHeader({
                     selectedIndex={selectedIndex}
                     handleKeyDown={handleKeyDown}
                     handlePersonSelect={handlePersonSelect}
-                    handleAddContact={handleAddContact}
                     setSelectedIndex={setSelectedIndex}
                     setShowResults={setShowResults}
                     isMobileView={isMobileView}
                     recipientInput={recipientInput}
-                    isValidating={isValidating}
                   />
                 )}
               </div>
