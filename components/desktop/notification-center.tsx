@@ -19,6 +19,7 @@ import { useWindowManager } from "@/lib/window-context";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { usePhotos } from "@/lib/photos/use-photos";
 import { getThumbnailUrl } from "@/lib/photos/image-utils";
+import { getAppById } from "@/lib/app-config";
 import { getEventsForDay, formatEventTime } from "@/components/apps/calendar/utils";
 import { loadCalendars } from "@/components/apps/calendar/data";
 import { WeatherSceneEffects } from "@/components/apps/weather/weather-scene-effects";
@@ -484,7 +485,12 @@ export function NotificationCenter({
     setOpenRefreshKey((key) => key + 1);
   }, [isOpen]);
 
-  const { photos, loading: photosLoading } = usePhotos({ enabled: isOpen });
+  // the widget follows the Photos app: while it is hidden there is nothing to
+  // show, so don't fetch. unhiding it in app-config brings both back.
+  const showPhotos = getAppById("photos")?.showOnDockByDefault ?? false;
+  const { photos, loading: photosLoading } = usePhotos({
+    enabled: isOpen && showPhotos,
+  });
 
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
@@ -561,7 +567,9 @@ export function NotificationCenter({
           refreshKey={openRefreshKey}
           onOpenConversation={onOpenMessagesConversation}
         />
-        <PhotosWidget photos={photos} loading={photosLoading} onActivate={onClose} />
+        {showPhotos && (
+          <PhotosWidget photos={photos} loading={photosLoading} onActivate={onClose} />
+        )}
         <WeatherWidget weather={weather} loading={weatherLoading} onActivate={onClose} />
       </ScrollArea>
     </div>
