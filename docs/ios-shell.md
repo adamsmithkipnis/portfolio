@@ -165,6 +165,23 @@ known differences from the reference, left on purpose:
 - Notes, Calendar past its first-run sheet, and every third-party app (Claude,
   Spotify, Figma) have not been compared with a reference at all.
 
+### the iPad reference
+
+Notes, Spotify, Calendar, Weather, Settings and Files were also captured from a
+real iPad mini on iPadOS 27.3 (`devicectl device capture screenshot`, dark
+mode, portrait). the simulator has no Notes, Weather or third-party apps, and
+its Calendar stops at an onboarding sheet that nothing can tap.
+
+an iPad shows tablet layouts (sidebars, 744pt wide). the shell is a phone, so
+the iPad is the reference for controls, colour and structure, not for columns.
+no phone capture of Calendar or Notes exists yet; Spotify's phone layout comes
+from screenshots of the real app. Claude and Figma gave nothing usable (a
+system sheet over a signed-out screen; a web sheet). the captures show a
+personal device and stay off the repo.
+
+an app that is dark in both appearances sets `ios.darkChrome` (Spotify): black
+behind the status bar, white glyphs.
+
 ## architecture
 
 a second shell beside `components/desktop/`. the layer rule holds: shell → apps
@@ -263,8 +280,10 @@ the push for a link inside the visitor's tap.
 | Messages | Messages | iOS list and type sizes, on `navigation`: the list and a conversation are a screen each |
 | Notes | Notes | iOS list, on `navigation`: the list and a note are a screen each, held in state, not the URL |
 | Settings | Settings | iOS root (large title, grouped lists). its panels still speak of the Mac ("your Mac", "macOS version") |
-| Claude, Calendar, Spotify | same | existing mobile layout with the iOS palette; their inner screens are not in browser history yet |
-| Weather | Weather | to enable on mobile |
+| Calendar | Calendar | iOS header after iPadOS 27 (`IOSNav`): glass add button, Day/Week/Month/Year capsule, month title, red Today. the two chevrons stand in for the real app's page swipe |
+| Spotify | Spotify | phone layout (`iosLayout`): filter chips, Home / Search / Your Library tabs, Spotify's own embed as the player above them. a playlist is a screen in history. no "Create" tab: it would do nothing |
+| Weather | Weather | on the Home Screen with its existing mobile layout. `ios` alone places an app; `mobile.supported` is the old mobile shell's |
+| Claude | Claude | existing mobile layout with the iOS palette; inner screens not in browser history yet |
 | Terminal, TextEdit, Preview | none | hidden on iOS; Preview and TextEdit back Quick Look |
 | Figma | deferred | no phone layout: fixed side panels and no pinch on the canvas |
 | Photos | deferred | hidden, as today |
@@ -305,6 +324,10 @@ take `hideWindowControls`, since nothing on a phone can act on them.
 
 ## open
 
+- the band behind the status bar and home indicator is the system background,
+  so it does not match an app whose own background differs (Notes' grouped
+  grey, Weather's sky). real iOS runs the app's background to the screen edge
+- Spotify's phone layout has not been played on a real device from this build
 - the phone simulates **iOS 27** and the desktop macOS 26 (Tahoe), a generation
   apart. iOS 27 is what the extraction Mac has; the Tahoe tokens were kept.
   `IOS_VERSION=26 bash design-tokens/extract-ios.sh` would close the gap.

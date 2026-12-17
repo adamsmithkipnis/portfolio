@@ -17,6 +17,11 @@ export interface AppIOSPolicy {
   placement: "dock" | "home" | "hidden";
   /** Position within the dock or the Home Screen grid; lower comes first. */
   order?: number;
+  /**
+   * The app is dark in both appearances (Spotify): the shell paints black
+   * behind the status bar and draws the bar's glyphs in white.
+   */
+  darkChrome?: boolean;
 }
 
 export interface AppConfig {

@@ -160,9 +160,13 @@ export default function NoteHeader({
     <>
       {showBackButton && (
         onBack ? (
-          <button onClick={onBack} className="pt-2 flex items-center">
-            <Icons.back />
-            <span className="text-[#e2a727] text-base ml-1">Notes</span>
+          <button
+            onClick={onBack}
+            aria-label="Notes"
+            className="pt-2 flex items-center ios:mb-2 ios:h-11 ios:w-11 ios:justify-center ios:rounded-full ios:border ios:border-ios-separator ios:bg-ios-system-background ios:pt-0 ios:shadow-[0_2px_12px_rgb(0_0_0/0.08)]"
+          >
+            <Icons.back className="text-[#e2a727] ios:h-6 ios:w-6 ios:text-ios-label" />
+            <span className="text-[#e2a727] text-base ml-1 ios:hidden">Notes</span>
           </button>
         ) : (
           <Link href="/notes">

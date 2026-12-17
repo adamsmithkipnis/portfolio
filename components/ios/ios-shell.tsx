@@ -173,6 +173,10 @@ function Shell() {
   };
 
   const dragging = state.mode === "app" && dragProgress > 0;
+  // An app that is dark in both appearances takes white status bar glyphs.
+  const activeIsDark = Boolean(
+    activeAppId && getAppConfigOrNull(activeAppId)?.ios?.darkChrome
+  );
   const returnApp =
     cameFrom && cameFrom.to === activeAppId && !quickLook ? getAppConfigOrNull(cameFrom.from) : null;
 
@@ -247,7 +251,7 @@ function Shell() {
               <div
                 key="scene"
                 className={cn(
-                  "bg-ios-system-background",
+                  app?.ios?.darkChrome ? "bg-black" : "bg-ios-system-background",
                   inSwitcher
                     ? "pointer-events-none absolute left-0 top-0 origin-top-left overflow-hidden rounded-[2.5rem] shadow-2xl"
                     : "h-full w-full",
@@ -330,7 +334,7 @@ function Shell() {
       ) : null}
 
       <StatusBar
-        overWallpaper={state.mode !== "app"}
+        overWallpaper={state.mode !== "app" || activeIsDark}
         returnTo={
           returnApp && history.backAvailable
             ? { name: getIOSAppName(returnApp), onReturn: history.back }
@@ -342,7 +346,7 @@ function Shell() {
       ) : null}
       <HomeIndicator
         active={state.mode === "app" || inSwitcher || state.stack.length > 0}
-        overWallpaper={state.mode !== "app"}
+        overWallpaper={state.mode !== "app" || activeIsDark}
         onProgress={state.mode === "app" ? setDragProgress : noProgress}
         onResult={onHomeGesture}
       />

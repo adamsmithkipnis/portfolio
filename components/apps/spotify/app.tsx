@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeft, Home, Library, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { IOSAppNavigation } from "@/types/ios";
 import { useWindowFocus } from "@/lib/window-focus-context";
 import { loadSpotifyState, saveSpotifyState } from "@/lib/sidebar-persistence";
 import { useSpotifyEmbed } from "@/lib/spotify/use-spotify-embed";
@@ -18,7 +20,29 @@ interface AppProps {
   isDesktop?: boolean;
   hideWindowControls?: boolean;
   reloadInitialTrack?: boolean;
+  /**
+   * Inside the iOS shell: Spotify's phone layout, a tab bar under the player
+   * in place of the desktop top bar and sidebar.
+   */
+  iosLayout?: boolean;
+  /** With it, a playlist is a screen in the shell's history. */
+  navigation?: IOSAppNavigation;
 }
+
+type IOSTab = "home" | "search" | "library";
+type HomeFilter = "all" | "music" | "audiobooks";
+
+const IOS_TABS: { id: IOSTab; label: string; icon: typeof Home }[] = [
+  { id: "home", label: "Home", icon: Home },
+  { id: "search", label: "Search", icon: Search },
+  { id: "library", label: "Your Library", icon: Library },
+];
+
+const HOME_FILTERS: { id: HomeFilter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "music", label: "Music" },
+  { id: "audiobooks", label: "Audiobooks" },
+];
 
 /** One entry in the back/forward stack. */
 interface SpotifyLocation {
@@ -38,8 +62,16 @@ export default function App({
   isDesktop = false,
   hideWindowControls = false,
   reloadInitialTrack = false,
+  iosLayout = false,
+  navigation,
 }: AppProps) {
-  const [initialLocation] = useState(getInitialLocation);
+  // The phone layout always opens on its Home tab: a restored playlist would
+  // be a screen with no history entry behind it.
+  const [initialLocation] = useState<SpotifyLocation>(() =>
+    iosLayout ? { view: "home", itemId: null } : getInitialLocation()
+  );
+  const [iosTab, setIosTab] = useState<IOSTab>("home");
+  const [homeFilter, setHomeFilter] = useState<HomeFilter>("all");
   const [history, setHistory] = useState<SpotifyLocation[]>([initialLocation]);
   const [historyIndex, setHistoryIndex] = useState(0);
   const [query, setQuery] = useState("");
@@ -122,6 +154,20 @@ export default function App({
     },
     [navigate]
   );
+
+  // The phone layout: an item opens over the current tab, and Back returns to
+  // it with the tab and any search left as they were.
+  const openItem = useCallback(
+    (view: SpotifyView, itemId: string) => {
+      navigation?.push();
+      navigate({ view, itemId });
+    },
+    [navigate, navigation]
+  );
+  const closeItem = useCallback(() => {
+    navigate({ view: "home", itemId: null });
+  }, [navigate]);
+  useEffect(() => navigation?.onBack(closeItem), [navigation, closeItem]);
 
   const canGoBack = historyIndex > 0;
   const canGoForward = historyIndex < history.length - 1;
@@ -225,6 +271,170 @@ export default function App({
       />
     );
   };
+
+  if (iosLayout) {
+    const detail =
+      activeView === "audiobook" && selectedAudiobook ? (
+        <AudiobookView
+          audiobook={selectedAudiobook}
+          playingUri={requestedUri}
+          isPaused={state.isPaused}
+          onPlay={(uri) => handleTrackPlay(uri, -1)}
+          isMobileView
+        />
+      ) : activeView === "playlist" && selectedPlaylist ? (
+        <PlaylistView
+          playlist={selectedPlaylist}
+          playingUri={state.playingUri}
+          playingIndex={playingIndex}
+          isPaused={state.isPaused}
+          onTrackPlay={handleTrackPlay}
+          isMobileView
+        />
+      ) : null;
+
+    return (
+      <div
+        ref={containerRef}
+        data-app="spotify"
+        className="spotify-app flex h-full flex-col overflow-hidden bg-[var(--spotify-base)] font-ios text-[var(--spotify-text)] outline-none"
+      >
+        <div className="relative min-h-0 flex-1 overflow-hidden bg-[var(--spotify-surface)]">
+          {detail ? (
+            <>
+              {detail}
+              <button
+                type="button"
+                aria-label="Back"
+                onClick={navigation ? navigation.back : closeItem}
+                className="absolute left-3 top-3 z-10 grid h-11 w-11 place-items-center rounded-full bg-[color-mix(in_srgb,var(--spotify-base)_55%,transparent)] text-[var(--spotify-text)] backdrop-blur-md"
+              >
+                <ChevronLeft className="h-6 w-6" />
+              </button>
+            </>
+          ) : iosTab === "home" ? (
+            <div className="flex h-full flex-col">
+              <div className="flex shrink-0 items-center gap-2 px-4 pb-1 pt-3" role="tablist" aria-label="Filter">
+                {HOME_FILTERS.map(({ id, label }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={homeFilter === id}
+                    onClick={() => setHomeFilter(id)}
+                    className={cn(
+                      "h-8 rounded-full px-4 text-[13px]",
+                      homeFilter === id
+                        ? "bg-[var(--spotify-green)] font-medium text-black"
+                        : "bg-[var(--spotify-surface-hover)] text-[var(--spotify-text)]"
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div className="min-h-0 flex-1">
+                <HomeView
+                  playlists={SPOTIFY_PLAYLISTS}
+                  audiobooks={SPOTIFY_AUDIOBOOKS}
+                  onPlaylistSelect={(id) => openItem("playlist", id)}
+                  onPlaylistPlay={handlePlaylistPlay}
+                  onAudiobookSelect={(id) => openItem("audiobook", id)}
+                  isMobileView
+                  show={homeFilter}
+                />
+              </div>
+            </div>
+          ) : iosTab === "search" ? (
+            <div className="flex h-full flex-col">
+              <div className="shrink-0 px-4 pb-2 pt-4">
+                <h1 className="mb-3 text-2xl font-extrabold tracking-tight">Search</h1>
+                <div className="flex h-11 items-center gap-2 rounded-lg bg-[var(--spotify-text)] px-3 text-black">
+                  <Search className="h-5 w-5 shrink-0" />
+                  <input
+                    type="text"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="What do you want to listen to?"
+                    aria-label="Search your playlists"
+                    className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-black/60"
+                  />
+                  {query && (
+                    <button type="button" aria-label="Clear search" onClick={() => setQuery("")}>
+                      <X className="h-5 w-5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="min-h-0 flex-1">
+                {isSearching ? (
+                  <SearchView
+                    playlists={SPOTIFY_PLAYLISTS}
+                    audiobooks={SPOTIFY_AUDIOBOOKS}
+                    query={query}
+                    playingUri={state.playingUri}
+                    isPaused={state.isPaused}
+                    onTrackPlay={handleTrackPlay}
+                    onPlaylistSelect={(id) => openItem("playlist", id)}
+                    onAudiobookSelect={(id) => openItem("audiobook", id)}
+                    isMobileView
+                  />
+                ) : (
+                  <p className="px-4 pt-6 text-center text-sm text-[var(--spotify-text-subdued)]">
+                    Search these playlists and audiobooks by song, artist or name.
+                  </p>
+                )}
+              </div>
+            </div>
+          ) : (
+            <Sidebar
+              playlists={SPOTIFY_PLAYLISTS}
+              audiobooks={SPOTIFY_AUDIOBOOKS}
+              activeView="home"
+              selectedItemId={null}
+              filter={filter}
+              onFilterChange={setFilter}
+              onViewSelect={(view, itemId) => {
+                if (itemId && view !== "home") openItem(view, itemId);
+              }}
+              isMobileView
+            />
+          )}
+        </div>
+
+        <NowPlayingEmbed
+          hostRef={hostRef}
+          hasPlayed={isReady || state.playingUri !== null}
+          failed={failed}
+        />
+
+        <div role="tablist" aria-label="Spotify" className="flex shrink-0 items-stretch justify-around px-2 pb-1 pt-1">
+          {IOS_TABS.map(({ id, label, icon: Icon }) => {
+            const isSelected = !detail && iosTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => {
+                  setIosTab(id);
+                  if (detail) (navigation ? navigation.back : closeItem)();
+                }}
+                className={cn(
+                  "flex h-[50px] min-w-[86px] flex-col items-center justify-center gap-1 text-[10px] font-medium",
+                  isSelected ? "text-[var(--spotify-text)]" : "text-[var(--spotify-text-subdued)]"
+                )}
+              >
+                <Icon className="h-6 w-6" strokeWidth={isSelected ? 2.5 : 2} />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

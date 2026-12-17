@@ -6,6 +6,9 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { WindowNavShell } from "@/components/window-nav-shell";
 import { useWindowNavBehavior } from "@/lib/use-window-nav-behavior";
+import { GlassButton } from "@/system/ios/glass-button";
+import { Glass } from "@/system/ios/glass";
+import { format } from "./utils";
 import { ViewType } from "./types";
 
 interface NavProps {
@@ -146,6 +149,101 @@ export function Nav({
         >
           <ChevronRight className="h-4 w-4" />
         </Button>
+      </div>
+    </div>
+  );
+}
+
+interface IOSNavProps {
+  view: ViewType;
+  /** The date the title names: the visible month or year while one scrolls. */
+  titleDate: Date;
+  onViewChange: (view: ViewType) => void;
+  onNavigate: (direction: "prev" | "next") => void;
+  onToday: () => void;
+  onNewEvent: () => void;
+}
+
+/**
+ * Calendar's header inside the iOS shell, after Calendar on iPadOS 27: a glass
+ * add button and view capsule, then a large month title with a red Today.
+ * The real app pages by swiping; the two chevrons are that swipe's tap.
+ */
+export function IOSNav({
+  view,
+  titleDate,
+  onViewChange,
+  onNavigate,
+  onToday,
+  onNewEvent,
+}: IOSNavProps) {
+  const pages = view === "day" || view === "week";
+  const title =
+    view === "year" ? "" : format(titleDate, view === "day" ? "MMM d" : "MMMM");
+
+  return (
+    <div className="shrink-0 select-none px-[var(--ios-screen-inset)] pb-2 pt-1 font-ios">
+      <div className="flex items-center gap-2">
+        <GlassButton label="New Event" onClick={onNewEvent}>
+          <Plus className="h-5 w-5" />
+        </GlassButton>
+        <Glass role="tablist" aria-label="View" className="flex h-11 min-w-0 flex-1 items-stretch rounded-full p-1">
+          {VIEW_OPTIONS.map((option) => {
+            const isSelected = view === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => onViewChange(option.value)}
+                className={cn(
+                  "min-w-0 flex-1 rounded-full text-ios-subheadline",
+                  isSelected
+                    ? "bg-ios-tertiary-system-fill font-semibold text-ios-label"
+                    : "text-ios-label"
+                )}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </Glass>
+      </div>
+
+      <div className="mt-3 flex items-end justify-between gap-2">
+        <h1 className="min-w-0 truncate text-ios-title1 font-bold text-ios-label">
+          {title}
+          {title ? " " : null}
+          <span className={title ? "text-ios-tertiary-label" : undefined}>
+            {format(titleDate, "yyyy")}
+          </span>
+        </h1>
+        <div className="flex shrink-0 items-center pb-1 text-ios-system-red">
+          {pages && (
+            <>
+              <button
+                type="button"
+                aria-label={view === "day" ? "Previous Day" : "Previous Week"}
+                onClick={() => onNavigate("prev")}
+                className="grid h-11 w-9 place-items-center"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                aria-label={view === "day" ? "Next Day" : "Next Week"}
+                onClick={() => onNavigate("next")}
+                className="grid h-11 w-9 place-items-center"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </>
+          )}
+          <button type="button" onClick={onToday} className="h-11 pl-2 text-ios-body">
+            Today
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -24,15 +24,17 @@ test("no app is both in the dock and on the Home Screen", () => {
   assert.equal(new Set(ids).size, ids.length);
 });
 
-test("every app the iOS shell offers is supported on mobile", () => {
-  for (const id of getIOSAppIds()) assert.ok(isAppSupportedOnMobile(id), id);
-});
-
-test("an app unsupported on mobile is never placed, whatever its iOS policy says", () => {
+test("the iOS policy alone places an app; the old mobile shell's support flag does not", () => {
   const placed = new Set(getIOSAppIds());
   for (const app of APPS) {
-    if (!isAppSupportedOnMobile(app.id)) assert.ok(!placed.has(app.id), app.id);
+    const wanted = app.ios?.placement === "dock" || app.ios?.placement === "home";
+    assert.equal(placed.has(app.id), wanted, app.id);
   }
+});
+
+test("Weather is on the iOS Home Screen though the old mobile shell leaves it out", () => {
+  assert.ok(getIOSHomeApps().some((app) => app.id === "weather"));
+  assert.equal(isAppSupportedOnMobile("weather"), false);
 });
 
 test("Finder is Files on iOS; other apps keep their names", () => {

@@ -43,9 +43,9 @@ function byIOSOrder(a: AppConfig, b: AppConfig): number {
 }
 
 function getIOSApps(placement: "dock" | "home"): AppConfig[] {
-  return APPS.filter((app) => app.ios?.placement === placement && isAppSupportedOnMobile(app.id)).sort(
-    byIOSOrder
-  );
+  // `ios` alone decides. `mobile.supported` belongs to the old mobile shell,
+  // which leaves out apps (Weather) that the iOS shell shows.
+  return APPS.filter((app) => app.ios?.placement === placement).sort(byIOSOrder);
 }
 
 /** Apps in the iOS shell's dock, in order. */

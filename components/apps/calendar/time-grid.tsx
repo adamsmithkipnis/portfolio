@@ -338,7 +338,7 @@ export function TimeGrid({
                 className={cn(
                   "text-lg font-medium",
                   isToday(date) &&
-                    "bg-red-500 text-white rounded-full w-7 h-7 flex items-center justify-center mx-auto"
+                    "bg-red-500 ios:bg-ios-system-red text-white rounded-full w-7 h-7 flex items-center justify-center mx-auto"
                 )}
               >
                 {format(date, "d")}
@@ -358,19 +358,19 @@ export function TimeGrid({
               className="absolute inset-x-0 z-20 pointer-events-none"
               style={{ top: currentTimeTop + gridPaddingTop }}
             >
-              <time className="absolute left-2 w-12 -translate-y-1/2 rounded-md bg-red-500 py-px text-center text-[10px] font-medium leading-[14px] text-white">
+              <time className="absolute left-2 w-12 -translate-y-1/2 rounded-md bg-red-500 ios:bg-ios-system-red py-px text-center text-[10px] font-medium leading-[14px] text-white">
                 {format(now, "h:mm")}
               </time>
-              <div className="absolute left-14 right-0 h-px bg-red-500/20" />
+              <div className="absolute left-14 right-0 h-px bg-red-500/20 ios:bg-ios-system-red ios:opacity-20" />
               <div
-                className="absolute h-px bg-red-500"
+                className="absolute h-px bg-red-500 ios:bg-ios-system-red"
                 style={{
                   left: `calc(4rem + (100% - 4rem) * ${todayIndex} / ${dates.length})`,
                   right: `calc((100% - 4rem) * ${futureDayCount} / ${dates.length})`,
                 }}
               />
               <div
-                className="absolute -top-1 h-2 w-2 rounded-full bg-red-500"
+                className="absolute -top-1 h-2 w-2 rounded-full bg-red-500 ios:bg-ios-system-red"
                 style={{
                   left: `calc(4rem + (100% - 4rem) * ${todayIndex} / ${dates.length} - 4px)`,
                 }}

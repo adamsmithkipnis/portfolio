@@ -218,7 +218,7 @@ export function Nav({
       }
       right={
         <div
-          className="flex items-center gap-0.5"
+          className="flex items-center gap-0.5 ios:gap-2"
           onMouseDown={(event) => event.stopPropagation()}
         >
           <Popover
@@ -232,7 +232,7 @@ export function Nav({
               <button
                 type="button"
                 aria-label="Notes display options"
-                className="flex h-8 min-w-8 items-center justify-center rounded-lg px-1.5 text-muted-foreground transition-colors can-hover:hover:bg-muted-foreground/10 can-hover:hover:text-foreground"
+                className="flex h-8 min-w-8 items-center justify-center rounded-lg px-1.5 text-muted-foreground transition-colors can-hover:hover:bg-muted-foreground/10 can-hover:hover:text-foreground ios:h-11 ios:w-11 ios:min-w-11 ios:rounded-full ios:border ios:border-ios-separator ios:bg-ios-secondary-system-grouped-background ios:p-0 ios:text-ios-label ios:shadow-[0_2px_12px_rgb(0_0_0/0.08)]"
               >
                 <Ellipsis className="h-5 w-5" strokeWidth={2.25} aria-hidden />
               </button>

@@ -210,7 +210,7 @@ export function MonthView({
   return (
     <div className="flex flex-col h-full">
       {/* Month/Year header */}
-      <div className="px-4 py-3 border-b border-border bg-background">
+      <div className="px-4 py-3 border-b border-border bg-background ios:hidden">
         <h1 className="text-2xl font-semibold">
           {format(visibleMonth, "MMMM yyyy")}
         </h1>
@@ -274,7 +274,7 @@ export function MonthView({
                           )}
                         >
                           <span className={cn(
-                            dayIsToday && "bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center"
+                            dayIsToday && "bg-red-500 ios:bg-ios-system-red text-white rounded-full w-6 h-6 flex items-center justify-center"
                           )}>
                             {dayIsToday ? <span className="pr-px">{format(day, "d")}</span> : null}
                           </span>
@@ -294,7 +294,7 @@ export function MonthView({
                           className={cn(
                             "text-sm font-medium w-6 h-6 flex items-center justify-center",
                             !isCurrentViewMonth && "text-muted-foreground",
-                            dayIsToday && "bg-red-500 text-white rounded-full"
+                            dayIsToday && "bg-red-500 ios:bg-ios-system-red text-white rounded-full"
                           )}
                         >
                           <span className={cn(dayIsToday && "pr-px")}>{format(day, "d")}</span>

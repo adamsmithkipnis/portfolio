@@ -80,7 +80,7 @@ export const APPS: AppConfig[] = [
   },
   {
     id: "spotify",
-    ios: { placement: "home", order: 3 },
+    ios: { placement: "home", order: 3, darkChrome: true },
     name: "Spotify",
     icon: "/spotify.png",
     description: "Spotify playlists with real playback",
@@ -125,6 +125,7 @@ export const APPS: AppConfig[] = [
       directRouteRedirectTo: "/",
       showInFinderApplications: false,
     },
+    ios: { placement: "home", order: 5 },
   },
   {
     id: "figma",

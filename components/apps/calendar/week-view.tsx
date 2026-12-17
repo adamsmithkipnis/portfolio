@@ -45,7 +45,7 @@ export function WeekView({
   return (
     <div className="flex flex-col h-full">
       {/* Month/Year header */}
-      <div className="relative px-4 py-3 border-b border-border bg-background flex items-center justify-between">
+      <div className="relative px-4 py-3 border-b border-border bg-background flex items-center justify-between ios:hidden">
         <h1 className="text-2xl font-semibold">
           {formatDateHeader(currentDate, "week")}
         </h1>
@@ -112,7 +112,7 @@ export function WeekView({
               {format(date, "EEE")}
             </div>
             {isToday(date) ? (
-              <div className="w-8 h-8 bg-red-500 rounded-full mx-auto flex items-center justify-center">
+              <div className="w-8 h-8 bg-red-500 ios:bg-ios-system-red rounded-full mx-auto flex items-center justify-center">
                 <span className="text-white text-lg font-medium pr-px">{format(date, "d")}</span>
               </div>
             ) : (

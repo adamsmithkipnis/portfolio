@@ -34,6 +34,10 @@ const SpotifyApp = dynamic(() => import("@/components/apps/spotify/spotify-app")
   ssr: false,
 });
 
+const WeatherApp = dynamic(() => import("@/components/apps/weather/weather-app").then((mod) => mod.WeatherApp), {
+  ssr: false,
+});
+
 export interface IOSAppContext {
   navigation: IOSAppNavigation;
   /** A Focus is on, which silences Messages. */
@@ -86,9 +90,11 @@ export function renderIOSApp(appId: string, context: IOSAppContext): ReactNode {
     case "settings":
       return <SettingsApp isMobile inShell={false} hideWindowControls />;
     case "calendar":
-      return <CalendarApp isMobile inShell={false} />;
+      return <CalendarApp isMobile inShell={false} iosLayout />;
     case "spotify":
-      return <SpotifyApp isMobile hideWindowControls reloadInitialTrack />;
+      return <SpotifyApp isMobile hideWindowControls reloadInitialTrack iosLayout navigation={context.navigation} />;
+    case "weather":
+      return <WeatherApp isMobile inShell={false} />;
     default:
       return null;
   }

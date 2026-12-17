@@ -35,7 +35,7 @@ export function DayView({
   return (
     <div className="flex flex-col h-full">
       {/* Date header */}
-      <div className="px-4 py-3 border-b border-border bg-background">
+      <div className="px-4 py-3 border-b border-border bg-background ios:hidden">
         <h1 className="text-2xl font-semibold">
           {formatDateHeader(currentDate, "day")}
         </h1>
