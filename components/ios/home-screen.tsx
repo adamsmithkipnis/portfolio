@@ -12,18 +12,26 @@ interface HomeScreenProps {
 export function HomeScreen({ onOpen }: HomeScreenProps) {
   return (
     <div
-      className="absolute inset-0 flex flex-col duration-300 animate-in fade-in zoom-in-95"
-      style={{ paddingTop: "calc(var(--ios-safe-top) + 1.5rem)" }}
+      className="absolute inset-0 flex flex-col font-ios duration-300 animate-in fade-in zoom-in-95"
+      style={{ paddingTop: "calc(var(--ios-safe-top) + 1.75rem)" }}
       data-testid="ios-home"
     >
-      <div className="grid flex-1 auto-rows-min grid-cols-4 justify-items-center gap-y-6 px-4">
+      <div
+        className="grid flex-1 grid-cols-4 justify-items-center px-[19px]"
+        // Rows a fixed distance apart, as on the real Home Screen.
+        style={{ gridAutoRows: "var(--ios-home-row-pitch)" }}
+      >
         {getIOSHomeApps().map((app) => (
           <AppIcon key={app.id} app={app} onOpen={onOpen} />
         ))}
       </div>
       <Glass
-        className="mx-3 flex items-center justify-around rounded-[2rem] px-2 py-3.5"
-        style={{ marginBottom: "calc(var(--ios-safe-bottom) + 0.5rem)" }}
+        className="flex items-center justify-evenly px-2 py-4"
+        style={{
+          marginInline: "var(--ios-dock-inset)",
+          marginBottom: "var(--ios-safe-bottom)",
+          borderRadius: "var(--ios-dock-radius)",
+        }}
       >
         {getIOSDockApps().map((app) => (
           <AppIcon key={app.id} app={app} showLabel={false} onOpen={onOpen} />

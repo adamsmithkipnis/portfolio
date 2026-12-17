@@ -124,10 +124,16 @@ On an Intel Mac use `x86_64` in place of `arm64`.
 Both platforms share variable names on purpose: a component reads
 `var(--color-label)` and gets the value of the shell it is rendered in.
 
-**Not extractable on iOS**, and hand-seeded in `build-tokens.mjs` (`IOS_SEED`)
-as `--ios-*`: Liquid Glass and blur, corner radii, the Home Screen icon grid,
-animation curves. Tune them by eye against a real iPhone; never present them as
-measured.
+**Not extractable on iOS**: Liquid Glass and blur, corner radii, layout sizes,
+animation curves. They are `--ios-*` variables from `build-tokens.mjs`, in two
+groups that must not be confused:
+
+- `IOS_SEED` — hand-seeded: glass tint and blur, corner radii. Tune by eye;
+  never present them as measured.
+- `IOS_MEASURED` — sizes read in points off screenshots of the iOS 27.2
+  simulator (icon size, Home Screen row pitch, list row height, separator
+  inset, search field height), to within a point or so. Measured from
+  pictures, not reported by an API.
 
 Generated against **iOS 27.2** (iPhone 18 Pro simulator). Two things to know
 when reading the values:

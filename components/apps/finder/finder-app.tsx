@@ -30,6 +30,17 @@ import { WorkLinkDetail } from "@/components/content/work-link-detail";
 import type { PreviewFileType } from "@/components/apps/preview";
 import type { IOSAppNavigation } from "@/types/ios";
 import { LargeTitle } from "@/system/ios/large-title";
+import { TabBar, type TabBarItem } from "@/system/ios/tab-bar";
+import { IOS_LIST_CARD, IOS_LIST_CHEVRON, IOS_LIST_ICON, IOS_LIST_ROW, IOS_LIST_SEPARATOR } from "@/system/ios/list-classes";
+import { Clock, Folder, Smartphone, Users } from "lucide-react";
+
+type FilesTab = "recents" | "shared" | "browse";
+
+const FILES_TABS: readonly TabBarItem<FilesTab>[] = [
+  { id: "recents", label: "Recents", icon: <Clock size={22} fill="currentColor" stroke="var(--color-secondary-system-grouped-background)" /> },
+  { id: "shared", label: "Shared", icon: <Users size={22} fill="currentColor" /> },
+  { id: "browse", label: "Browse", icon: <Folder size={22} fill="currentColor" /> },
+];
 import { getFinderVisibleApps } from "@/lib/app-availability";
 import {
   getFileModifiedDate,
@@ -314,6 +325,8 @@ export function FinderApp({
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [previewContent, setPreviewContent] = useState<string | null>(null);
   const [showSidebar, setShowSidebar] = useState(true); // For mobile
+  // The tab showing in the iOS shell, where Files has Recents, Shared and Browse.
+  const [mobileTab, setMobileTab] = useState<FilesTab>("browse");
   const [standaloneViewMode, setStandaloneViewMode] = useState<FinderViewMode>("list");
   const viewMode = controlledViewMode ?? standaloneViewMode;
   const setViewMode = useCallback((mode: FinderViewMode) => {
@@ -759,6 +772,11 @@ export function FinderApp({
   const handleFileDoubleClick = useCallback(async (file: FileItem) => {
     if (file.type === "dir") {
       if (isMobile && file.path !== currentPathRef.current) navigation?.push();
+      // A folder opened from the Recents tab is browsed, not a recent.
+      if (isMobile) {
+        setMobileTab("browse");
+        setShowSidebar(false);
+      }
       setCurrentPath(file.path);
       setSelectedFile(null);
     } else if (file.type === "app") {
@@ -989,15 +1007,17 @@ export function FinderApp({
   const renderMobileContentNav = (title: string, backTitle: string) => (
     <div className="flex items-center justify-between px-4 relative min-h-24 py-2 select-none bg-background ios:min-h-ios-navigation-bar-regular ios:bg-transparent ios:py-0">
       {/* Back button */}
-      <div className="absolute left-2 top-1/2 -translate-y-1/2">
+      <div className="absolute left-2 top-1/2 -translate-y-1/2 ios:left-4">
         <button
           onClick={navigation ? navigation.back : handleBack}
-          className="flex items-center gap-1 text-blue-500 hover:text-blue-600 transition-colors ios:min-h-11 ios:gap-0 ios:text-ios-system-blue"
+          aria-label={`Back to ${backTitle}`}
+          className="flex items-center gap-1 text-blue-500 hover:text-blue-600 transition-colors ios:h-11 ios:w-11 ios:justify-center ios:gap-0 ios:rounded-full ios:border ios:border-ios-separator ios:bg-ios-secondary-system-grouped-background ios:text-ios-label ios:shadow-[0_2px_12px_rgb(0_0_0/0.08)]"
         >
-          <svg className="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <svg className="w-8 h-8 ios:h-6 ios:w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M15 18l-6-6 6-6" />
           </svg>
-          <span className="text-base ios:text-ios-body">{backTitle}</span>
+          {/* iOS 27's back button is a glass circle with no label. */}
+          <span className="text-base ios:hidden">{backTitle}</span>
         </button>
       </div>
       {/* Centered title */}
@@ -1037,23 +1057,24 @@ export function FinderApp({
     // Mobile sidebar - iOS Files style with cards
     if (isMobile) {
       return (
-        <div className="flex-1 overflow-y-auto px-4 pt-6 pb-8 bg-background ios:bg-transparent ios:pt-2">
+        <div className="flex-1 overflow-y-auto px-4 pt-6 pb-8 bg-background ios:bg-transparent ios:pb-28 ios:pt-2">
           <LargeTitle className="hidden px-0 ios:block">Browse</LargeTitle>
-          <div className="rounded-xl bg-white dark:bg-zinc-800 overflow-hidden ios:rounded-[1.6rem] ios:bg-ios-secondary-system-grouped-background">
+          <div className={cn("rounded-xl bg-white dark:bg-zinc-800 overflow-hidden", IOS_LIST_CARD)}>
             {SIDEBAR_ITEMS.map((item, index) => (
               <button
                 key={item.id}
                 onClick={() => handleSidebarSelect(item.id)}
                 className={cn(
-                  "w-full flex items-center gap-3 px-3 py-3 text-base transition-colors can-hover:hover:bg-zinc-50 dark:can-hover:hover:bg-zinc-700 ios:min-h-11 ios:px-4 ios:text-ios-body",
-                  index < SIDEBAR_ITEMS.length - 1 && "border-b border-zinc-200 dark:border-zinc-700 ios:border-ios-separator"
+                  "w-full flex items-center gap-3 px-3 py-3 text-base transition-colors can-hover:hover:bg-zinc-50 dark:can-hover:hover:bg-zinc-700",
+                  IOS_LIST_ROW,
+                  index < SIDEBAR_ITEMS.length - 1 && cn("border-b border-zinc-200 dark:border-zinc-700", IOS_LIST_SEPARATOR)
                 )}
               >
-                <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-blue-500 ios:bg-ios-system-blue">
+                <span className={cn("flex items-center justify-center w-8 h-8 rounded-lg bg-blue-500 ios:bg-ios-system-blue", IOS_LIST_ICON)}>
                   <SidebarIcon icon={item.icon} className="w-5 h-5 text-white" />
                 </span>
                 <span className="flex-1 text-left text-zinc-900 dark:text-white ios:text-ios-label">{item.label}</span>
-                <svg className="w-5 h-5 text-zinc-400 ios:text-ios-tertiary-label" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg className={cn("w-5 h-5 text-zinc-400", IOS_LIST_CHEVRON)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <path d="M9 18l6-6-6-6" />
                 </svg>
               </button>
@@ -1478,7 +1499,7 @@ export function FinderApp({
   // Render file list (mobile)
   const renderFileList = () => (
     <div className="px-4 pt-2 pb-8">
-      <div className="rounded-xl bg-white dark:bg-zinc-800 overflow-hidden ios:rounded-[1.6rem] ios:bg-ios-secondary-system-grouped-background">
+      <div className={cn("rounded-xl bg-white dark:bg-zinc-800 overflow-hidden", IOS_LIST_CARD)}>
         {files.map((file, index) => {
           const isNavigable = file.type === "dir" || file.type === "app" || file.type === "webloc";
           // A shell that can present documents opens files on a tap too.
@@ -1493,9 +1514,9 @@ export function FinderApp({
                 }
               }}
               className={cn(
-                "w-full flex items-center gap-3 px-3 py-3 text-left ios:min-h-11 ios:px-4",
+                "w-full flex items-center gap-3 px-3 py-3 text-left ios:relative ios:min-h-[60px] ios:px-[18px]",
                 isNavigable && "transition-colors can-hover:hover:bg-zinc-50 dark:can-hover:hover:bg-zinc-700",
-                index < files.length - 1 && "border-b border-zinc-200 dark:border-zinc-700 ios:border-ios-separator"
+                index < files.length - 1 && cn("border-b border-zinc-200 dark:border-zinc-700", IOS_LIST_SEPARATOR, "ios:after:left-[70px]")
               )}
             >
               <FileIcon type={file.type} name={file.name} icon={file.icon} className="w-10 h-10 flex-shrink-0" />
@@ -1794,15 +1815,47 @@ export function FinderApp({
     />
   );
 
+  // The iOS shell passes `hideWindowControls`; it is what marks Files' iOS layout.
+  const inIOSShell = isMobile && hideWindowControls;
+
+  const selectMobileTab = (tab: FilesTab) => {
+    setMobileTab(tab);
+    if (tab === "recents") setCurrentPath("recents");
+    if (tab !== "recents" && currentPathRef.current === "recents") setCurrentPath(getPathForSidebarItem(selectedSidebar));
+    setShowSidebar(true);
+  };
+
+  const renderIOSEmptyState = (icon: React.ReactNode, title: string, detail?: string) => (
+    <div className="flex flex-1 flex-col items-center justify-center gap-2 px-8 pb-24 text-center">
+      <span className="text-ios-secondary-label">{icon}</span>
+      <p className="text-ios-title3 font-semibold text-ios-label">{title}</p>
+      {detail ? <p className="text-ios-subheadline text-ios-secondary-label">{detail}</p> : null}
+    </div>
+  );
+
   // Mobile view
   if (isMobile) {
     return (
       <div
         ref={containerRef}
-        className="flex flex-col h-dvh w-full bg-background ios:bg-ios-system-grouped-background ios:font-ios"
+        className="relative flex flex-col h-dvh w-full bg-background ios:bg-ios-system-grouped-background ios:font-ios"
         data-app="finder"
       >
-        {showSidebar ? (
+        {inIOSShell && mobileTab === "shared" ? (
+          <div className="flex flex-1 flex-col px-4 pt-2">
+            <LargeTitle className="px-0">Shared</LargeTitle>
+            {renderIOSEmptyState(<Users size={44} />, "No Shared Files", "Files shared with you will appear here.")}
+          </div>
+        ) : inIOSShell && mobileTab === "recents" ? (
+          <div className="flex flex-1 flex-col overflow-y-auto pb-28 pt-2">
+            <LargeTitle>Recents</LargeTitle>
+            {loading
+              ? renderMobileListSkeleton()
+              : files.length > 0
+                ? renderFileList()
+                : renderIOSEmptyState(<Clock size={44} />, "No Recents", "Recently opened documents will appear here.")}
+          </div>
+        ) : showSidebar ? (
           <>
             {/* With no window controls to hold, the bar is an empty strip. */}
             {hideWindowControls ? null : renderMobileSidebarNav()}
@@ -1812,10 +1865,20 @@ export function FinderApp({
           <>
             {renderMobileContentNav(getBreadcrumbs().slice(-1)[0], getMobileBackTitle())}
             <div className="flex-1 overflow-y-auto">
-              {loading ? renderMobileListSkeleton() : renderFileList()}
+              {loading
+                ? renderMobileListSkeleton()
+                : inIOSShell && files.length === 0
+                  ? renderIOSEmptyState(<Smartphone size={44} />, `${getBreadcrumbs().slice(-1)[0]} is Empty`)
+                  : renderFileList()}
             </div>
           </>
         )}
+        {/* The tab bar floats over the root screens. */}
+        {inIOSShell && (showSidebar || mobileTab !== "browse") ? (
+          <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
+            <TabBar items={FILES_TABS} selected={mobileTab} onSelect={selectMobileTab} />
+          </div>
+        ) : null}
       </div>
     );
   }

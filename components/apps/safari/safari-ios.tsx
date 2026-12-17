@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
 import { SITE_PAGES } from "@/config/bookmarks";
 import { addressFor } from "@/lib/archive-site";
 import { Glass } from "@/system/ios/glass";
 import { Sheet } from "@/system/ios/sheet";
-import { ToolbarButton } from "@/system/ios/toolbar-button";
+import { GlassButton } from "@/system/ios/glass-button";
 import type { IOSAppNavigation } from "@/types/ios";
 import { BrowserFrame } from "./browser-frame";
 import { useArchiveHistory, type ArchivePageRequest } from "./use-archive-history";
@@ -64,30 +64,48 @@ export function SafariIOS({ page, navigation }: SafariIOSProps) {
   return (
     <div className="relative flex h-full w-full flex-col overflow-hidden bg-ios-system-background font-ios text-ios-label">
       <BrowserFrame src={history.current} onNavigate={visited} onLinkClick={go} lockZoom />
-      <Glass className="flex shrink-0 select-none items-center gap-1 border-x-0 border-b-0 px-2 py-1.5">
-        <ToolbarButton label="Back" disabled={!history.canGoBack} onClick={navigation.back}>
-          <ChevronLeft size={26} />
-        </ToolbarButton>
-        <ToolbarButton
-          label="Forward"
-          disabled={!history.canGoForward}
-          onClick={() => {
-            navigation.push();
-            history.forward();
-          }}
-        >
-          <ChevronRight size={26} />
-        </ToolbarButton>
-        <button
-          type="button"
-          aria-label="Favorites"
-          data-testid="safari-address"
-          className="h-11 min-w-0 flex-1 truncate rounded-full bg-ios-tertiary-system-fill px-4 text-center text-ios-body text-ios-label"
+
+      {/*
+        iOS 27 Safari floats its controls over the page: back on the left, the
+        address in a capsule, and a round button on the right. The real right
+        button opens the tabs; there are none here, so it opens Favorites.
+      */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-2 flex select-none items-center gap-2 px-4">
+        <GlassButton label="Back" className="pointer-events-auto" disabled={!history.canGoBack} onClick={navigation.back}>
+          <ChevronLeft size={24} />
+        </GlassButton>
+        {history.canGoForward ? (
+          <GlassButton
+            label="Forward"
+            className="pointer-events-auto"
+            onClick={() => {
+              navigation.push();
+              history.forward();
+            }}
+          >
+            <ChevronRight size={24} />
+          </GlassButton>
+        ) : null}
+        <Glass className="pointer-events-auto flex h-11 min-w-0 flex-1 items-center rounded-full">
+          <button
+            type="button"
+            aria-label="Address"
+            data-testid="safari-address"
+            className="h-full min-w-0 flex-1 truncate px-4 text-center text-ios-body text-ios-label"
+            onClick={() => setShowFavorites(true)}
+          >
+            {addressFor(history.current)}
+          </button>
+        </Glass>
+        <GlassButton
+          label="Favorites"
+          className="pointer-events-auto"
+          data-testid="safari-favorites"
           onClick={() => setShowFavorites(true)}
         >
-          {addressFor(history.current)}
-        </button>
-      </Glass>
+          <BookOpen size={20} />
+        </GlassButton>
+      </div>
 
       {showFavorites ? (
         <Sheet title="Favorites" onDismiss={() => setShowFavorites(false)}>

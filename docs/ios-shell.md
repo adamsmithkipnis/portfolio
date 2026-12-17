@@ -123,6 +123,48 @@ the table is confirmed.
   no `click`. not yet confirmed on a real device. if it holds, Home Screen
   icons should act on `pointerup`, so a quick flick-home-then-tap is not eaten.
 
+## reference: what real iOS looks like
+
+fidelity is checked against the real thing, not memory.
+
+- **the iOS Simulator** on the extraction Mac (iPhone 18 Pro, iOS 27.2) is the
+  reference for iPhone layouts. `xcrun simctl launch <udid> <bundle id>` opens
+  a system app and `xcrun simctl io <udid> screenshot` captures it;
+  `xcrun simctl ui <udid> appearance dark` switches scheme. it has Safari,
+  Files, Messages, Settings and Calendar; it has no Notes and no third-party
+  apps, and nothing can tap it from the command line, so only each app's first
+  screen and what a URL scheme reaches (`sms:`, `shareddocuments:`) can be seen.
+- **a real device** over USB (`xcrun devicectl device capture screenshot`) needs
+  Developer Mode turned on on the device. not yet used.
+
+what the reference showed, and the shell now follows (iOS 27, light and dark):
+
+- controls float in glass capsules over the content: Safari's back button,
+  address and right-hand button; Files' back button and its tab bar.
+- search fields are 44pt capsules. in Settings and Messages the field floats at
+  the **bottom** of the screen; in Files it sits under the title.
+- Files has a tab bar: Recents, Shared, Browse.
+- grouped lists: 52pt rows, a 30pt icon, the separator starting at the row's
+  text, cards about 26pt round.
+- Home Screen: 64pt icons in four columns, rows 100pt apart, a glass dock inset
+  18pt.
+- an app opened from another shows "◀ Files" under the clock, which goes back.
+
+sizes measured from those screenshots are `--ios-*` variables under "measured"
+in `design-tokens/tokens.ios.css`; they are read off pictures, to a point or so.
+
+known differences from the reference, left on purpose:
+
+- no dictation microphone in search fields, no "•••" button in Files, no
+  Search pill on the Home Screen: each would be a control that does nothing.
+- Safari's right-hand button opens Favorites; the real one opens tabs, which
+  this Safari does not have.
+- Files' tab bar shows on its root screens only; the real one stays as you go
+  deeper.
+- Files has no search field.
+- Notes, Calendar past its first-run sheet, and every third-party app (Claude,
+  Spotify, Figma) have not been compared with a reference at all.
+
 ## architecture
 
 a second shell beside `components/desktop/`. the layer rule holds: shell → apps
@@ -140,7 +182,7 @@ a second shell beside `components/desktop/`. the layer rule holds: shell → app
 | `lib/ios/history.ts` | the shell's mirror of its own history entries (pure) |
 | `lib/ios/gestures.ts` | gesture recognition (pure) |
 | `lib/ios/zoom-guard.ts` | keeps the page, and a framed page, at 1× |
-| `system/ios/` | primitives apps build iOS chrome from: `Glass`, `ToolbarButton`, `NavigationBar`, `Sheet`. import nothing from apps or the shell |
+| `system/ios/` | primitives apps build iOS chrome from: `Glass`, `GlassButton`, `SearchField`, `TabBar`, `NavigationBar`, `LargeTitle`, `Sheet`, and the grouped-list classes in `list-classes.ts`. import nothing from apps or the shell |
 | `types/ios.ts` | `IOSAppNavigation`, what the shell hands an app |
 | `design-tokens/extract-tokens-ios.swift` | UIKit extraction, run in the simulator |
 

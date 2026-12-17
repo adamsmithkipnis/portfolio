@@ -75,10 +75,30 @@ const BLUR_SEED = {
  * Liquid Glass in particular is composited by the render server.
  */
 const IOS_SEED = {
-  "--ios-glass-blur": "24px",
+  "--ios-glass-blur": "20px",
+  "--ios-glass-tint": "82%",
   "--ios-glass-saturate": "180%",
-  "--ios-icon-size": "60px",
-  "--ios-icon-radius": "22.5%",
+  "--ios-icon-radius": "23.5%",
+  "--ios-list-radius": "26px",
+  "--ios-dock-radius": "38px",
+};
+
+/**
+ * Layout sizes UIKit does not report, measured in points from screenshots of
+ * the iOS 27.2 simulator (iPhone 18 Pro, 402pt wide) to within a point or so:
+ * the Home Screen, Settings, Files and Messages. Measured from pictures, not
+ * read from an API; radii are harder to judge that way and stay in IOS_SEED.
+ */
+const IOS_MEASURED = {
+  "--ios-icon-size": "64px",
+  "--ios-home-row-pitch": "100px",
+  "--ios-dock-inset": "18px",
+  "--ios-screen-inset": "16px",
+  "--ios-list-row-height": "52px",
+  "--ios-list-icon-size": "30px",
+  "--ios-list-separator-inset": "60px",
+  "--ios-search-field-height": "44px",
+  "--ios-glass-button-size": "44px",
 };
 
 /** Controls whose width is fixed by the system rather than by their content. */
@@ -286,6 +306,9 @@ function iosCss() {
   const seed = Object.entries(IOS_SEED)
     .map(([name, value]) => `  ${name}: ${value};`)
     .join("\n");
+  const measured = Object.entries(IOS_MEASURED)
+    .map(([name, value]) => `  ${name}: ${value};`)
+    .join("\n");
   const scope = '[data-shell="ios"]';
   const elevated = '[data-ios-level="elevated"]';
 
@@ -293,8 +316,8 @@ function iosCss() {
  * Source: ${tokens._meta.osVersion} (${tokens._meta.device ?? "unknown device"}) via extract-tokens-ios.swift
  * Generated: ${tokens._meta.generatedAt}
  *
- * The --ios-* values are hand-seeded approximations, not extracted values.
- * Tune them by eye against a real iPhone — see README.md.
+ * The --ios-* values are not extracted. Some are hand-seeded approximations to
+ * tune by eye; some are measured from simulator screenshots — see README.md.
  */
 
 ${scope} {
@@ -304,6 +327,9 @@ ${metricVars()}
 
   /* hand-seeded, not extracted */
 ${seed}
+
+  /* measured from iOS simulator screenshots, not extracted */
+${measured}
 
   /* light (default) */
 ${colorVars("light")}

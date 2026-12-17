@@ -8,6 +8,14 @@ import { SettingsSwitch } from "./settings-switch";
 import { SettingsCategory, SettingsPanel } from "./settings-app";
 import { SidebarNav } from "./sidebar-nav";
 import { LargeTitle } from "@/system/ios/large-title";
+import { SearchField } from "@/system/ios/search-field";
+import {
+  IOS_LIST_CARD,
+  IOS_LIST_CHEVRON,
+  IOS_LIST_ICON,
+  IOS_LIST_ROW,
+  IOS_LIST_SEPARATOR,
+} from "@/system/ios/list-classes";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface SidebarProps {
@@ -110,7 +118,7 @@ export function Sidebar({
   // Mobile layout - iOS style
   if (isMobile) {
     return (
-      <div className="flex flex-col h-full select-none w-full bg-background ios:bg-ios-system-grouped-background ios:font-ios">
+      <div className="relative flex flex-col h-full select-none w-full bg-background ios:bg-ios-system-grouped-background ios:font-ios">
         {/* Nav with window controls. Without them it is an empty strip. */}
         {hideWindowControls ? null : (
           <SidebarNav isMobile={isMobile} isScrolled={isScrolled} isDesktop={isDesktop} />
@@ -131,10 +139,10 @@ export function Sidebar({
             }}
             isMobile={isMobile}
           >
-            <div className="px-4 pt-2 pb-8 min-h-full">
+            <div className="px-4 pt-2 pb-8 min-h-full ios:pb-28">
               <LargeTitle className="hidden px-0 ios:block">Settings</LargeTitle>
-              {/* Search bar */}
-              <div className="px-0 pb-4">
+              {/* Search bar. On iOS it floats at the bottom of the screen. */}
+              <div className="px-0 pb-4 ios:hidden">
                 <div className="relative">
                   <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <input
@@ -161,7 +169,7 @@ export function Sidebar({
                 {showAppleAccount && (
                   <button
                     onClick={onAccountClick}
-                    className="w-full flex items-center gap-3 p-3 rounded-xl bg-background mb-4 ios:rounded-[1.6rem] ios:bg-ios-secondary-system-grouped-background ios:p-4"
+                    className="w-full flex items-center gap-3 p-3 rounded-xl bg-background mb-4 ios:rounded-[var(--ios-list-radius)] ios:bg-ios-secondary-system-grouped-background ios:p-4"
                   >
                     <Image
                       src="/headshot.jpg"
@@ -176,12 +184,12 @@ export function Sidebar({
                         Apple Account, iCloud+, and more
                       </div>
                     </div>
-                    <ChevronRight className="w-5 h-5 text-muted-foreground ios:text-ios-tertiary-label" />
+                    <ChevronRight className={cn("w-5 h-5 text-muted-foreground", IOS_LIST_CHEVRON)} />
                   </button>
                 )}
 
                 {/* Connectivity section */}
-                <div className="rounded-xl bg-background overflow-hidden mb-4 ios:rounded-[1.6rem] ios:bg-ios-secondary-system-grouped-background">
+                <div className={cn("rounded-xl bg-background overflow-hidden mb-4 ios:mb-6", IOS_LIST_CARD)}>
                   {connectivityItems.map((item, index) => {
                     const isNav = item.type === "nav";
                     const Wrapper = isNav ? "button" : "div";
@@ -190,14 +198,16 @@ export function Sidebar({
                         key={item.id}
                         onClick={isNav ? () => onCategorySelect("bluetooth") : undefined}
                         className={cn(
-                          "w-full flex items-center gap-3 px-3 py-3 ios:min-h-11 ios:px-4",
-                          index < connectivityItems.length - 1 && "border-b border-border/50 ios:border-ios-separator",
+                          "w-full flex items-center gap-3 px-3 py-3",
+                          IOS_LIST_ROW,
+                          index < connectivityItems.length - 1 && cn("border-b border-border/50", IOS_LIST_SEPARATOR),
                           isNav && "can-hover:hover:bg-muted/50"
                         )}
                       >
                         <span
                           className={cn(
                             "flex items-center justify-center w-8 h-8 rounded-lg",
+                            IOS_LIST_ICON,
                             item.iconBg
                           )}
                         >
@@ -218,7 +228,7 @@ export function Sidebar({
                         {item.type === "nav" && (
                           <div className="flex items-center gap-1">
                             <span className="text-muted-foreground text-base ios:text-ios-body ios:text-ios-secondary-label">{item.value}</span>
-                            <ChevronRight className="w-5 h-5 text-muted-foreground ios:text-ios-tertiary-label" />
+                            <ChevronRight className={cn("w-5 h-5 text-muted-foreground", IOS_LIST_CHEVRON)} />
                           </div>
                         )}
                       </Wrapper>
@@ -227,32 +237,43 @@ export function Sidebar({
                 </div>
 
                 {/* Categories in grouped container */}
-                <div className="rounded-xl bg-background overflow-hidden ios:rounded-[1.6rem] ios:bg-ios-secondary-system-grouped-background">
+                <div className={cn("rounded-xl bg-background overflow-hidden", IOS_LIST_CARD)}>
                   {filteredCategories.map((category, index) => (
                     <button
                       key={category.id}
                       onClick={() => onCategorySelect(category.id)}
                       className={cn(
-                        "w-full flex items-center gap-3 px-3 py-3 text-base transition-colors can-hover:hover:bg-muted/50 ios:min-h-11 ios:px-4 ios:text-ios-body",
-                        index < filteredCategories.length - 1 && "border-b border-border/50 ios:border-ios-separator"
+                        "w-full flex items-center gap-3 px-3 py-3 text-base transition-colors can-hover:hover:bg-muted/50",
+                        IOS_LIST_ROW,
+                        index < filteredCategories.length - 1 && cn("border-b border-border/50", IOS_LIST_SEPARATOR)
                       )}
                     >
                       <span
                         className={cn(
                           "flex items-center justify-center w-8 h-8 rounded-lg",
+                          IOS_LIST_ICON,
                           category.iconBg
                         )}
                       >
                         {category.icon}
                       </span>
                       <span className="flex-1 text-left">{category.name}</span>
-                      <ChevronRight className="w-5 h-5 text-muted-foreground ios:text-ios-tertiary-label" />
+                      <ChevronRight className={cn("w-5 h-5 text-muted-foreground", IOS_LIST_CHEVRON)} />
                     </button>
                   ))}
                 </div>
               </div>
             </div>
           </ScrollArea>
+        </div>
+        {/* iOS 27 floats Settings' search field over the bottom of the list. */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden px-7 pb-3 ios:block">
+          <SearchField
+            variant="floating"
+            className="pointer-events-auto"
+            value={searchQuery}
+            onValueChange={setSearchQuery}
+          />
         </div>
       </div>
     );

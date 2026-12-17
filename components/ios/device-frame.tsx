@@ -16,7 +16,9 @@ export const IOS_FRAME = {
   maxWidthPx: 430,
   /** The frame needs this much room beside it before it gets its own back swipe. */
   edgeBackMinGutterPx: 40,
-  safeTop: "44px",
+  // The real status bar area is 62pt on the phone the references came from; the
+  // simulated screen is shorter than that phone, so it gets a little less.
+  safeTop: "54px",
   safeBottom: "28px",
 } as const;
 

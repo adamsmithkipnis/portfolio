@@ -71,6 +71,9 @@ function Shell() {
     appId: string;
     offsetY: number;
   } | null>(null);
+  // The app that opened the one in front (Files opening a page in Safari).
+  // iOS names it under the clock as a way back.
+  const [cameFrom, setCameFrom] = useState<{ from: string; to: string } | null>(null);
 
   // An app is mounted the first time it comes to the front, not before. One
   // restored into the stack by a reload would otherwise mount hidden, where it
@@ -86,6 +89,7 @@ function Shell() {
     onScene: useCallback(
       (appId: string | null, switcher: boolean) => {
         setLaunch({ origin: SCREEN_CENTRE, animate: false });
+        setCameFrom(null);
         if (switcher) dispatch({ type: "OPEN_SWITCHER" });
         else
           dispatch(appId ? { type: "OPEN_APP", appId } : { type: "GO_HOME" });
@@ -98,6 +102,7 @@ function Shell() {
   // Everything below that calls `history` runs inside the visitor's tap.
 
   const openFromIcon = (appId: string, origin: IconOrigin) => {
+    setCameFrom(null);
     setLaunch({ origin, animate: true });
     dispatch({ type: "OPEN_APP", appId });
     history.openApp(appId);
@@ -107,6 +112,7 @@ function Shell() {
     const isRunning = state.stack.includes(appId);
     if (appId === "safari" && target)
       setSafariPage({ path: target, id: Date.now() });
+    setCameFrom(activeAppId && activeAppId !== appId ? { from: activeAppId, to: appId } : null);
     setLaunch({ origin: SCREEN_CENTRE, animate: true });
     dispatch({ type: "OPEN_APP", appId });
     // A running Safari sent to a page moves one screen deeper in this same tap.
@@ -116,6 +122,7 @@ function Shell() {
   };
 
   const openFromCard = (appId: string) => {
+    setCameFrom(null);
     setLaunch({ origin: SCREEN_CENTRE, animate: false });
     dispatch({ type: "OPEN_APP", appId });
     history.openApp(appId);
@@ -133,6 +140,7 @@ function Shell() {
   };
 
   const goHome = () => {
+    setCameFrom(null);
     setQuickLook(null);
     dispatch({ type: "GO_HOME" });
     history.goHome();
@@ -140,6 +148,7 @@ function Shell() {
 
   const openSwitcher = () => {
     if (state.stack.length === 0) return;
+    setCameFrom(null);
     setQuickLook(null);
     dispatch({ type: "OPEN_SWITCHER" });
     history.openSwitcher();
@@ -164,6 +173,8 @@ function Shell() {
   };
 
   const dragging = state.mode === "app" && dragProgress > 0;
+  const returnApp =
+    cameFrom && cameFrom.to === activeAppId && !quickLook ? getAppConfigOrNull(cameFrom.from) : null;
 
   return (
     <DeviceFrame onGutterChange={setHasGutter}>
@@ -318,7 +329,14 @@ function Shell() {
         <QuickLookSheet item={quickLook} onDismiss={history.closeOverlay} />
       ) : null}
 
-      <StatusBar overWallpaper={state.mode !== "app"} />
+      <StatusBar
+        overWallpaper={state.mode !== "app"}
+        returnTo={
+          returnApp && history.backAvailable
+            ? { name: getIOSAppName(returnApp), onReturn: history.back }
+            : null
+        }
+      />
       {hasGutter && history.backAvailable ? (
         <EdgeBack onBack={history.back} />
       ) : null}

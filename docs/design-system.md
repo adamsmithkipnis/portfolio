@@ -562,7 +562,10 @@ from `system/ios/`, not from the window components above:
 | component | use |
 |---|---|
 | `Glass` | translucent bars, the dock, floating controls |
-| `ToolbarButton` | an icon button in a bar, at the 44pt minimum target; takes a `label` |
+| `GlassButton` | a round 44pt floating glass button (back, more); takes a `label` |
+| `SearchField` | the 44pt search capsule; `variant="floating"` for the glass one at the bottom of a screen |
+| `TabBar` | the floating glass tab bar, the selected tab tinted |
+| `list-classes.ts` | `IOS_LIST_CARD`, `IOS_LIST_ROW`, `IOS_LIST_SEPARATOR`, `IOS_LIST_ICON`, `IOS_LIST_CHEVRON`: the grouped list as `ios:` classes for apps shared with the desktop |
 | `NavigationBar` | standard-height bar: centred title, leading and trailing slots |
 | `Sheet` | a full-height sheet with a Done button; `topInset` for one presented over the whole screen |
 | `LargeTitle` | the large title heading an app's root screen; in an app shared with the desktop, `className="hidden ios:block"` |
@@ -581,10 +584,11 @@ from `system/ios/`, not from the window components above:
   (`design-tokens/README.md`); never present them as measured
 - give a shared app its iOS layout in place with the `ios:` variant, which
   applies only inside the shell and wins over `dark:` on the same element. the
-  pattern for a list: grouped background on the screen, then
-  `ios:rounded-[1.6rem] ios:bg-ios-secondary-system-grouped-background` on the
-  card, `ios:min-h-11 ios:px-4 ios:text-ios-body` on a row,
-  `ios:border-ios-separator` between rows (see `components/apps/finder/finder-app.tsx`)
+  pattern for a list: grouped background on the screen, `IOS_LIST_CARD` on the
+  card, `IOS_LIST_ROW` on a row, `IOS_LIST_SEPARATOR` on every row but the
+  last (see `components/apps/settings/sidebar.tsx`)
+- before styling an iOS screen, look at the real one: `docs/ios-shell.md` says
+  how to capture it from the simulator
 - the site theme's classes (`bg-background`, `text-muted-foreground`,
   `bg-primary`) already resolve to iOS colours inside the shell, through the
   theme bridge in `design-tokens/tokens.ios.css`

@@ -6,7 +6,7 @@ import { getIOSAppName } from "@/lib/app-availability";
 import type { AppConfig } from "@/types/apps";
 
 /** The size to request the image at; what is drawn follows `--ios-icon-size`. */
-const ICON_SIZE_PX = 60;
+const ICON_SIZE_PX = 64;
 /**
  * The app images are macOS icons: the artwork fills about 82% of the canvas,
  * with a margin and a baked shadow. Scaling by the inverse and clipping to the
@@ -92,7 +92,7 @@ export function AppIcon({ app, showLabel = true, onOpen }: AppIconProps) {
         />
       </span>
       {showLabel ? (
-        <span className="max-w-[4.5rem] truncate text-ios-caption1 text-white drop-shadow">{name}</span>
+        <span className="max-w-[5rem] truncate text-ios-caption1 font-medium text-white drop-shadow">{name}</span>
       ) : null}
     </button>
   );

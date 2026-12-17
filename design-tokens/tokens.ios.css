@@ -2,8 +2,8 @@
  * Source: iOS 27.2 (iPhone 18 Pro) via extract-tokens-ios.swift
  * Generated: 2026-12-01T06:09:12Z
  *
- * The --ios-* values are hand-seeded approximations, not extracted values.
- * Tune them by eye against a real iPhone — see README.md.
+ * The --ios-* values are not extracted. Some are hand-seeded approximations to
+ * tune by eye; some are measured from simulator screenshots — see README.md.
  */
 
 [data-shell="ios"] {
@@ -58,10 +58,23 @@
   --toolbar-regular-height: 44px;
 
   /* hand-seeded, not extracted */
-  --ios-glass-blur: 24px;
+  --ios-glass-blur: 20px;
+  --ios-glass-tint: 82%;
   --ios-glass-saturate: 180%;
-  --ios-icon-size: 60px;
-  --ios-icon-radius: 22.5%;
+  --ios-icon-radius: 23.5%;
+  --ios-list-radius: 26px;
+  --ios-dock-radius: 38px;
+
+  /* measured from iOS simulator screenshots, not extracted */
+  --ios-icon-size: 64px;
+  --ios-home-row-pitch: 100px;
+  --ios-dock-inset: 18px;
+  --ios-screen-inset: 16px;
+  --ios-list-row-height: 52px;
+  --ios-list-icon-size: 30px;
+  --ios-list-separator-inset: 60px;
+  --ios-search-field-height: 44px;
+  --ios-glass-button-size: 44px;
 
   /* light (default) */
   --color-label: #000000;
