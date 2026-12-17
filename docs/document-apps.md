@@ -72,7 +72,53 @@ cannot be contingent on a browser setting.
 - **the worker and the library must be the same version.** never hand-edit the
   copy in `public/`; a stale one fails with a version-mismatch error that gives
   no hint that the cause was upgrading `pdfjs-dist`
-- pages render at a fixed scale into stacked canvases with per-page aria labels
+- pages render into stacked canvases with per-page aria labels, and only pages on
+  or near the screen are drawn
+
+### PDF toolbar
+
+Because there is no browser PDF plugin in the picture, `PdfViewer` supplies its
+own toolbar: a page field (`1 / 5`, type a number and press Return), zoom out /
+percentage / zoom in, a fit toggle (fit to width, fit to page), rotate left,
+download, and print. Upstream gets the equivalent controls for free from the
+browser's viewer inside its iframe; ours look the same in every browser.
+
+- a PDF opens in an "auto" fit: fit to width, but never enlarged past 100%
+- 100% means one PDF point is 1/72in, so 96/72 CSS pixels
+- the zoom and page-number maths live in `lib/pdf-zoom.ts` and are unit tested
+- Cmd/Ctrl `+`, `-`, and `0` zoom the PDF while its window is focused
+- print draws each page to an image in a hidden frame and prints that, so it
+  does not rely on the browser's PDF plugin either
+- zoom, rotation, and page position are per-window view state and are not
+  persisted
+
+### PDF text and link layers
+
+The drawn page is only a picture, so `pdf-page-layers.tsx` puts two layers over it:
+
+- **text**: pdf.js's `TextLayer`, transparent, for selecting, copying, the
+  browser's find, and screen readers. styles are `.pdf-text-layer` in
+  `app/globals.css`, based on pdfjs-dist's `web/pdf_viewer.css`; compare the two
+  when upgrading `pdfjs-dist`
+- **links**: the PDF's own link annotations. web links open in a new tab, mail
+  and phone links hand off in place, links within the document scroll to their
+  page, and any other scheme is ignored (`lib/pdf-links.ts`). an address that is
+  only printed text, with no annotation, is not clickable
+
+Both are laid out once on the unturned page. Zoom changes `--scale-factor` and
+rotation is a CSS transform, so neither rebuilds them. Documents of up to 50
+pages load all their text at once so find covers every page; longer ones load
+text as pages come near the screen. Scanned PDFs have no text to select, and
+their pages are still announced as pictures.
+
+### Inspector and image controls
+
+The title bar's Info button opens an inspector for images and PDFs (name, kind,
+size, pixel dimensions for images, containing folder). Size comes from a `HEAD`
+request made when the inspector opens, and reads "Unavailable" when the host
+does not expose `content-length`. Images also get Flip Horizontal next to
+Rotate Left. Case studies have no inspector: they are bundled content, not
+files. The formatting helpers are in `lib/preview-inspector.ts`.
 
 Bytes still flow through the `/api/preview/pdf` proxy, which keeps the existing
 same-origin path allowlist and remote-host restrictions.

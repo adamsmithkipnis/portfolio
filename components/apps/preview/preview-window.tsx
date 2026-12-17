@@ -1,10 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useEffect, useLayoutEffect, useState, useCallback } from "react";
+import { useRef, useEffect, useId, useLayoutEffect, useState, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { WindowControls } from "@/components/window-controls";
-import { RotateCcwSquare } from "lucide-react";
+import { FileImage, FileText, FlipHorizontal2, Info, RotateCcwSquare } from "lucide-react";
 import {
   useWindowBehavior,
   Position,
@@ -18,6 +18,13 @@ import { MAXIMIZED_Z_INDEX, useWindowManager } from "@/lib/window-context";
 import { PdfViewer } from "@/components/apps/preview/pdf-viewer";
 import { ContentDetail } from "@/components/content/content-detail";
 import { getContentNode } from "@/lib/content-files";
+import { useClickOutside } from "@/lib/hooks/use-click-outside";
+import {
+  formatPreviewDimensions,
+  formatPreviewFileSize,
+  getPreviewFileKind,
+  getPreviewFileLocation,
+} from "@/lib/preview-inspector";
 
 export type PreviewFileType = "image" | "pdf" | "case-study";
 
@@ -66,6 +73,8 @@ export function PreviewWindow({
 }: PreviewWindowProps) {
   const windowRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const inspectorRef = useRef<HTMLDivElement>(null);
+  const inspectorId = useId();
   // Case studies title the window with their display name ("Approach"), not the
   // path segment ("02-approach") that carries the ordering prefix.
   const contentNode = getContentNode(filePath);
@@ -73,15 +82,52 @@ export function PreviewWindow({
   const { isMenuOpenRef } = useWindowManager();
   const [zoom, setZoom] = useState(initialZoom);
   const [rotation, setRotation] = useState(0);
+  const [isFlipped, setIsFlipped] = useState(false);
   const [imageError, setImageError] = useState<"network" | "unknown" | null>(null);
   const [naturalSize, setNaturalSize] = useState<{ width: number; height: number } | null>(null);
   const [containerSize, setContainerSize] = useState<{ width: number; height: number } | null>(null);
   const [isPanning, setIsPanning] = useState(false);
   const [isScrollRestored, setIsScrollRestored] = useState(false);
+  const [isInspectorOpen, setIsInspectorOpen] = useState(false);
+  const [fileSize, setFileSize] = useState<number | null>(null);
+  const [isFileSizeLoading, setIsFileSizeLoading] = useState(false);
   const panStartRef = useRef<{ x: number; y: number; scrollLeft: number; scrollTop: number } | null>(null);
   const pendingScrollRef = useRef<{ left: number; top: number } | null>(
     initialZoom > 1 ? { left: initialScrollLeft, top: initialScrollTop } : null
   );
+
+  const closeInspector = useCallback(() => setIsInspectorOpen(false), []);
+  useClickOutside(inspectorRef, closeInspector, isInspectorOpen);
+
+  // The inspector asks for the file size only once it is opened
+  useEffect(() => {
+    if (!isInspectorOpen) return;
+
+    const controller = new AbortController();
+    setFileSize(null);
+    setIsFileSizeLoading(true);
+
+    fetch(fileUrl, { method: "HEAD", signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error("Preview file size unavailable");
+        const contentLength = response.headers.get("content-length");
+        const parsed = contentLength ? Number.parseInt(contentLength, 10) : Number.NaN;
+        setFileSize(Number.isFinite(parsed) ? parsed : null);
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        setFileSize(null);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsFileSizeLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [fileUrl, isInspectorOpen]);
+
+  useEffect(() => {
+    setIsInspectorOpen(false);
+  }, [filePath]);
 
   const { isInteracting, handleDragStart, handleResizeStart } = useWindowBehavior({
     position,
@@ -213,6 +259,13 @@ export function PreviewWindow({
     }, 0);
   }, []);
 
+  const flipHorizontal = useCallback(() => {
+    // Reflect the current view horizontally, including after a quarter-turn.
+    // Negating rotation keeps Rotate Left working in the viewer's coordinates.
+    setRotation((currentRotation) => -currentRotation);
+    setIsFlipped((flipped) => !flipped);
+  }, []);
+
   // Pan handlers for drag-to-scroll when zoomed in
   const handlePanStart = useCallback((e: React.MouseEvent) => {
     const fitSize = getFitSize();
@@ -249,6 +302,7 @@ export function PreviewWindow({
       if (!isFocused) return;
 
       if (e.key === "Escape") {
+        setIsInspectorOpen(false);
         (document.activeElement as HTMLElement)?.blur();
         return;
       }
@@ -264,7 +318,7 @@ export function PreviewWindow({
         return;
       }
 
-      if (e.metaKey || e.ctrlKey) {
+      if (fileType === "image" && (e.metaKey || e.ctrlKey)) {
         if (e.key === "=" || e.key === "+") {
           e.preventDefault();
           zoomIn();
@@ -280,14 +334,18 @@ export function PreviewWindow({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isFocused, onClose, zoomIn, zoomOut, resetZoom]);
+  }, [isFocused, fileType, onClose, zoomIn, zoomOut, resetZoom]);
 
   // Reset error/size/loading state when file changes (zoom is initialized from prop)
   useEffect(() => {
     setImageError(null);
     setNaturalSize(null);
     setRotation(0);
+    setIsFlipped(false);
   }, [filePath, fileUrl, fileType]);
+
+  // Case studies are bundled content rather than files, so they have no inspector
+  const inspectorFileType = fileType === "case-study" ? null : fileType;
 
   const windowStyle: React.CSSProperties = isMaximized
     ? { top: MENU_BAR_HEIGHT, left: 0, right: 0, bottom: DOCK_HEIGHT, width: "auto", height: "auto", zIndex: MAXIMIZED_Z_INDEX }
@@ -325,6 +383,7 @@ export function PreviewWindow({
         <PdfViewer
           fileUrl={fileUrl}
           fileName={fileName}
+          shortcutsActive={isFocused}
           focusOverlayActive={!isFocused}
           onRequestFocus={onFocus}
         />
@@ -426,7 +485,9 @@ export function PreviewWindow({
               height: imageHeight,
               flexShrink: hasExplicitSize ? 0 : undefined,
               pointerEvents: "none",
-              transform: rotation ? `rotate(${rotation}deg)` : undefined,
+              transform: rotation || isFlipped
+                ? `rotate(${rotation}deg) scaleX(${isFlipped ? -1 : 1})`
+                : undefined,
               transition: hasExplicitSize
                 ? "width 0.15s ease-out, height 0.15s ease-out, transform 0.2s ease-out"
                 : undefined,
@@ -488,45 +549,151 @@ export function PreviewWindow({
           <div className="flex-1 min-w-0 px-2 text-center">
             <span className="block truncate text-zinc-600 dark:text-zinc-400 text-sm">{fileName}</span>
           </div>
-          {/* Image controls - stopPropagation prevents window drag */}
-          {fileType === "image" && (
-            <div className="flex shrink-0 items-center gap-1" onMouseDown={(e) => e.stopPropagation()}>
-              <button
-                onClick={rotateLeft}
-                className="p-1 rounded text-zinc-600 dark:text-zinc-400 transition-colors can-hover:hover:bg-zinc-300 can-hover:dark:hover:bg-zinc-700 can-hover:hover:text-zinc-800 can-hover:dark:hover:text-zinc-200"
-                aria-label="Rotate left"
-                title="Rotate Left"
-              >
-                <RotateCcwSquare
-                  aria-hidden="true"
-                  className="h-4 w-4"
-                  strokeWidth={2}
-                />
-              </button>
-              <button
-                onClick={zoomOut}
-                className="p-1 rounded hover:bg-zinc-300 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors"
-                title="Zoom out (Cmd -)"
-              >
-                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="11" cy="11" r="8" />
-                  <path d="M21 21l-4.35-4.35M8 11h6" />
-                </svg>
-              </button>
-              <span className="text-zinc-600 dark:text-zinc-400 text-xs w-12 text-center">{Math.round(zoom * 100)}%</span>
-              <button
-                onClick={zoomIn}
-                className="p-1 rounded hover:bg-zinc-300 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors"
-                title="Zoom in (Cmd +)"
-              >
-                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="11" cy="11" r="8" />
-                  <path d="M21 21l-4.35-4.35M11 8v6M8 11h6" />
-                </svg>
-              </button>
-            </div>
-          )}
-          {fileType === "pdf" && <div className="w-[68px] shrink-0" />}
+          {/* Document controls - stopPropagation prevents window drag */}
+          <div
+            className={cn(
+              "flex shrink-0 items-center justify-end gap-1",
+              fileType !== "image" && "w-[68px]"
+            )}
+            onMouseDown={(e) => e.stopPropagation()}
+          >
+            {inspectorFileType && (
+              <div ref={inspectorRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setIsInspectorOpen((open) => !open)}
+                  aria-label={isInspectorOpen ? "Hide document information" : "Show document information"}
+                  aria-expanded={isInspectorOpen}
+                  aria-controls={inspectorId}
+                  className={cn(
+                    "rounded p-1 text-zinc-600 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-zinc-400",
+                    isInspectorOpen
+                      ? "bg-zinc-300 text-zinc-800 dark:bg-zinc-700 dark:text-zinc-200"
+                      : "can-hover:hover:bg-zinc-300 can-hover:hover:text-zinc-800 can-hover:dark:hover:bg-zinc-700 can-hover:dark:hover:text-zinc-200"
+                  )}
+                  title="Show Inspector"
+                >
+                  <Info aria-hidden="true" className="h-4 w-4" />
+                </button>
+
+                {isInspectorOpen && (
+                  <aside
+                    id={inspectorId}
+                    aria-label="Document information"
+                    className="absolute right-0 top-[calc(100%+12px)] z-30 w-[min(320px,calc(100vw-24px))] cursor-default overflow-hidden rounded-xl border border-black/10 bg-zinc-100/95 text-left text-zinc-900 shadow-2xl backdrop-blur-2xl dark:border-white/15 dark:bg-zinc-800/95 dark:text-zinc-100"
+                  >
+                    <div className="relative flex h-8 items-center justify-center border-b border-black/10 px-3 dark:border-white/10">
+                      <div className="group absolute left-3 flex gap-1.5">
+                        <button
+                          type="button"
+                          aria-label="Close document information"
+                          onClick={closeInspector}
+                          className="relative flex h-2.5 w-2.5 items-center justify-center rounded-full bg-zinc-400/70 transition-colors can-hover:group-hover:bg-red-500 focus-visible:bg-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-zinc-500/80"
+                        >
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 10 10"
+                            className="h-2 w-2 text-black/55 opacity-0 transition-opacity can-hover:group-hover:opacity-100 group-focus-within:opacity-100"
+                            fill="currentColor"
+                          >
+                            <path d="M2.2 1.4 5 4.2l2.8-2.8.8.8L5.8 5l2.8 2.8-.8.8L5 5.8 2.2 8.6l-.8-.8L4.2 5 1.4 2.2z" />
+                          </svg>
+                        </button>
+                        <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-zinc-400/70 dark:bg-zinc-500/80" />
+                        <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-zinc-400/70 dark:bg-zinc-500/80" />
+                      </div>
+                      <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Inspector</p>
+                    </div>
+
+                    <div className="flex items-center gap-3 px-4 py-4">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-white text-blue-500 shadow-sm ring-1 ring-black/10 dark:bg-zinc-700 dark:ring-white/10">
+                        {inspectorFileType === "image" ? (
+                          <FileImage aria-hidden="true" className="h-6 w-6" strokeWidth={1.6} />
+                        ) : (
+                          <FileText aria-hidden="true" className="h-6 w-6" strokeWidth={1.6} />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium" title={fileName}>{fileName}</p>
+                        <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                          {getPreviewFileKind(fileName, inspectorFileType)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <dl className="grid grid-cols-[76px_minmax(0,1fr)] gap-x-3 gap-y-2 border-t border-black/10 px-4 py-3 text-xs dark:border-white/10">
+                      <dt className="text-zinc-500 dark:text-zinc-400">Name</dt>
+                      <dd className="min-w-0 break-all">{fileName}</dd>
+                      <dt className="text-zinc-500 dark:text-zinc-400">Kind</dt>
+                      <dd>{getPreviewFileKind(fileName, inspectorFileType)}</dd>
+                      <dt className="text-zinc-500 dark:text-zinc-400">Size</dt>
+                      <dd aria-live="polite">
+                        {isFileSizeLoading ? "Calculating…" : formatPreviewFileSize(fileSize)}
+                      </dd>
+                      {inspectorFileType === "image" && naturalSize && (
+                        <>
+                          <dt className="text-zinc-500 dark:text-zinc-400">Dimensions</dt>
+                          <dd>{formatPreviewDimensions(naturalSize.width, naturalSize.height)}</dd>
+                        </>
+                      )}
+                      <dt className="text-zinc-500 dark:text-zinc-400">Where</dt>
+                      <dd className="min-w-0 break-all">{getPreviewFileLocation(filePath)}</dd>
+                    </dl>
+                  </aside>
+                )}
+              </div>
+            )}
+
+            {fileType === "image" && (
+              <>
+                <button
+                  type="button"
+                  onClick={flipHorizontal}
+                  disabled={!naturalSize || !!imageError}
+                  aria-label="Flip horizontal"
+                  aria-pressed={isFlipped}
+                  title="Flip Horizontal"
+                  className="rounded p-1 text-zinc-600 transition-colors can-hover:hover:bg-zinc-300 can-hover:hover:text-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-zinc-400 can-hover:dark:hover:bg-zinc-700 can-hover:dark:hover:text-zinc-200 disabled:pointer-events-none disabled:opacity-40"
+                >
+                  <FlipHorizontal2 aria-hidden="true" className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={rotateLeft}
+                  className="rounded p-1 text-zinc-600 transition-colors can-hover:hover:bg-zinc-300 can-hover:hover:text-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-zinc-400 can-hover:dark:hover:bg-zinc-700 can-hover:dark:hover:text-zinc-200"
+                  aria-label="Rotate left"
+                  title="Rotate Left"
+                >
+                  <RotateCcwSquare aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
+                </button>
+                <button
+                  type="button"
+                  onClick={zoomOut}
+                  className="rounded p-1 text-zinc-600 transition-colors can-hover:hover:bg-zinc-300 can-hover:hover:text-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-zinc-400 can-hover:dark:hover:bg-zinc-700 can-hover:dark:hover:text-zinc-200"
+                  aria-label="Zoom out"
+                  title="Zoom out (Cmd -)"
+                >
+                  <svg aria-hidden="true" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="M21 21l-4.35-4.35M8 11h6" />
+                  </svg>
+                </button>
+                <span className="text-zinc-600 dark:text-zinc-400 text-xs w-12 text-center">{Math.round(zoom * 100)}%</span>
+                <button
+                  type="button"
+                  onClick={zoomIn}
+                  className="rounded p-1 text-zinc-600 transition-colors can-hover:hover:bg-zinc-300 can-hover:hover:text-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-zinc-400 can-hover:dark:hover:bg-zinc-700 can-hover:dark:hover:text-zinc-200"
+                  aria-label="Zoom in"
+                  title="Zoom in (Cmd +)"
+                >
+                  <svg aria-hidden="true" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="M21 21l-4.35-4.35M11 8v6M8 11h6" />
+                  </svg>
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Content */}
