@@ -149,3 +149,59 @@
   --color-tertiary-system-background: #3A3A3C;
   --color-tertiary-system-grouped-background: #3A3A3C;
 }
+
+/* The site theme's variables, mapped onto the colours above for apps that
+ * still draw with them. Derived in build-tokens.mjs (THEME_BRIDGE). */
+
+[data-shell="ios"] {
+  --background: 0 0% 100%;
+  --foreground: 0 0% 0%;
+  --card: 0 0% 100%;
+  --card-foreground: 0 0% 0%;
+  --popover: 240 23.8% 95.9%;
+  --popover-foreground: 0 0% 0%;
+  --primary: 208 100% 50%;
+  --secondary: 240 23.8% 95.9%;
+  --secondary-foreground: 0 0% 0%;
+  --muted: 240 23.8% 95.9%;
+  --muted-foreground: 240 1.7% 54.9%;
+  --accent: 240 10.6% 90.8%;
+  --accent-foreground: 0 0% 0%;
+  --destructive: 358.8 100% 61%;
+  --border: 240 2.1% 90.8%;
+  --input: 240 2.1% 90.8%;
+  --ring: 208 100% 50%;
+  --primary-foreground: 0 0% 100%;
+  --destructive-foreground: 0 0% 100%;
+}
+
+.dark [data-shell="ios"] {
+  --background: 0 0% 0%;
+  --foreground: 0 0% 100%;
+  --card: 240 3.4% 11.4%;
+  --card-foreground: 0 0% 100%;
+  --popover: 240 3.4% 11.4%;
+  --popover-foreground: 0 0% 100%;
+  --primary: 205.9 100% 50%;
+  --secondary: 240 3.4% 11.4%;
+  --secondary-foreground: 0 0% 100%;
+  --muted: 240 3.4% 11.4%;
+  --muted-foreground: 240 2.7% 56.5%;
+  --accent: 240 2.2% 17.6%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 359 100% 62.9%;
+  --border: 240 2.3% 16.9%;
+  --input: 240 2.3% 16.9%;
+  --ring: 205.9 100% 50%;
+  --primary-foreground: 0 0% 100%;
+  --destructive-foreground: 0 0% 100%;
+}
+
+.dark [data-shell="ios"] [data-ios-level="elevated"] {
+  --background: 240 3.4% 11.4%;
+  --card: 240 2.2% 17.6%;
+  --popover: 240 2.2% 17.6%;
+  --secondary: 240 2.2% 17.6%;
+  --muted: 240 2.2% 17.6%;
+  --muted-foreground: 240 3.5% 61%;
+}

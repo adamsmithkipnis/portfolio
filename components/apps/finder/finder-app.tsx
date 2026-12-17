@@ -29,6 +29,7 @@ import {
 import { WorkLinkDetail } from "@/components/content/work-link-detail";
 import type { PreviewFileType } from "@/components/apps/preview";
 import type { IOSAppNavigation } from "@/types/ios";
+import { LargeTitle } from "@/system/ios/large-title";
 import { getFinderVisibleApps } from "@/lib/app-availability";
 import {
   getFileModifiedDate,
@@ -986,21 +987,21 @@ export function FinderApp({
 
   // Render mobile content nav (back button + title, like Settings Nav)
   const renderMobileContentNav = (title: string, backTitle: string) => (
-    <div className="flex items-center justify-between px-4 relative min-h-24 py-2 select-none bg-background">
+    <div className="flex items-center justify-between px-4 relative min-h-24 py-2 select-none bg-background ios:min-h-ios-navigation-bar-regular ios:bg-transparent ios:py-0">
       {/* Back button */}
       <div className="absolute left-2 top-1/2 -translate-y-1/2">
         <button
           onClick={navigation ? navigation.back : handleBack}
-          className="flex items-center gap-1 text-blue-500 hover:text-blue-600 transition-colors"
+          className="flex items-center gap-1 text-blue-500 hover:text-blue-600 transition-colors ios:min-h-11 ios:gap-0 ios:text-ios-system-blue"
         >
           <svg className="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M15 18l-6-6 6-6" />
           </svg>
-          <span className="text-base">{backTitle}</span>
+          <span className="text-base ios:text-ios-body">{backTitle}</span>
         </button>
       </div>
       {/* Centered title */}
-      <span className="text-base font-semibold w-full text-center">
+      <span className="text-base font-semibold w-full text-center ios:text-ios-headline ios:text-ios-label">
         {title}
       </span>
     </div>
@@ -1036,22 +1037,23 @@ export function FinderApp({
     // Mobile sidebar - iOS Files style with cards
     if (isMobile) {
       return (
-        <div className="flex-1 overflow-y-auto px-4 pt-6 pb-8 bg-background">
-          <div className="rounded-xl bg-white dark:bg-zinc-800 overflow-hidden">
+        <div className="flex-1 overflow-y-auto px-4 pt-6 pb-8 bg-background ios:bg-transparent ios:pt-2">
+          <LargeTitle className="hidden px-0 ios:block">Browse</LargeTitle>
+          <div className="rounded-xl bg-white dark:bg-zinc-800 overflow-hidden ios:rounded-[1.6rem] ios:bg-ios-secondary-system-grouped-background">
             {SIDEBAR_ITEMS.map((item, index) => (
               <button
                 key={item.id}
                 onClick={() => handleSidebarSelect(item.id)}
                 className={cn(
-                  "w-full flex items-center gap-3 px-3 py-3 text-base transition-colors can-hover:hover:bg-zinc-50 dark:can-hover:hover:bg-zinc-700",
-                  index < SIDEBAR_ITEMS.length - 1 && "border-b border-zinc-200 dark:border-zinc-700"
+                  "w-full flex items-center gap-3 px-3 py-3 text-base transition-colors can-hover:hover:bg-zinc-50 dark:can-hover:hover:bg-zinc-700 ios:min-h-11 ios:px-4 ios:text-ios-body",
+                  index < SIDEBAR_ITEMS.length - 1 && "border-b border-zinc-200 dark:border-zinc-700 ios:border-ios-separator"
                 )}
               >
-                <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-blue-500">
+                <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-blue-500 ios:bg-ios-system-blue">
                   <SidebarIcon icon={item.icon} className="w-5 h-5 text-white" />
                 </span>
-                <span className="flex-1 text-left text-zinc-900 dark:text-white">{item.label}</span>
-                <svg className="w-5 h-5 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <span className="flex-1 text-left text-zinc-900 dark:text-white ios:text-ios-label">{item.label}</span>
+                <svg className="w-5 h-5 text-zinc-400 ios:text-ios-tertiary-label" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M9 18l6-6-6-6" />
                 </svg>
               </button>
@@ -1476,7 +1478,7 @@ export function FinderApp({
   // Render file list (mobile)
   const renderFileList = () => (
     <div className="px-4 pt-2 pb-8">
-      <div className="rounded-xl bg-white dark:bg-zinc-800 overflow-hidden">
+      <div className="rounded-xl bg-white dark:bg-zinc-800 overflow-hidden ios:rounded-[1.6rem] ios:bg-ios-secondary-system-grouped-background">
         {files.map((file, index) => {
           const isNavigable = file.type === "dir" || file.type === "app" || file.type === "webloc";
           // A shell that can present documents opens files on a tap too.
@@ -1491,17 +1493,17 @@ export function FinderApp({
                 }
               }}
               className={cn(
-                "w-full flex items-center gap-3 px-3 py-3 text-left",
+                "w-full flex items-center gap-3 px-3 py-3 text-left ios:min-h-11 ios:px-4",
                 isNavigable && "transition-colors can-hover:hover:bg-zinc-50 dark:can-hover:hover:bg-zinc-700",
-                index < files.length - 1 && "border-b border-zinc-200 dark:border-zinc-700"
+                index < files.length - 1 && "border-b border-zinc-200 dark:border-zinc-700 ios:border-ios-separator"
               )}
             >
               <FileIcon type={file.type} name={file.name} icon={file.icon} className="w-10 h-10 flex-shrink-0" />
               <div className="flex-1 min-w-0">
-                <div className="text-base text-zinc-900 dark:text-white truncate">
+                <div className="text-base text-zinc-900 dark:text-white truncate ios:text-ios-body ios:text-ios-label">
                   {file.displayName || file.name}
                 </div>
-                <div className="text-sm text-zinc-500 dark:text-zinc-400">
+                <div className="text-sm text-zinc-500 dark:text-zinc-400 ios:text-ios-subheadline ios:text-ios-secondary-label">
                   {file.type === "dir"
                     ? "Folder"
                     : file.type === "app"
@@ -1512,7 +1514,7 @@ export function FinderApp({
                 </div>
               </div>
               {isNavigable && (
-                <svg className="w-5 h-5 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg className="w-5 h-5 text-zinc-400 ios:text-ios-tertiary-label" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M9 18l6-6-6-6" />
                 </svg>
               )}
@@ -1797,12 +1799,13 @@ export function FinderApp({
     return (
       <div
         ref={containerRef}
-        className="flex flex-col h-dvh w-full bg-background"
+        className="flex flex-col h-dvh w-full bg-background ios:bg-ios-system-grouped-background ios:font-ios"
         data-app="finder"
       >
         {showSidebar ? (
           <>
-            {renderMobileSidebarNav()}
+            {/* With no window controls to hold, the bar is an empty strip. */}
+            {hideWindowControls ? null : renderMobileSidebarNav()}
             {renderSidebar()}
           </>
         ) : (

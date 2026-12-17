@@ -207,6 +207,81 @@ function rule(selector, declarations) {
   return declarations ? `${selector} {\n${declarations}\n}\n\n` : "";
 }
 
+/* ------------------------------------------ iOS -> site theme bridge -- */
+
+/**
+ * The site's own theme variables (app/globals.css: --background, --muted, …),
+ * given iOS values inside the iOS shell. Apps not yet converted for iOS draw
+ * with those variables, so this hands them the iOS palette in one place.
+ *
+ * Derived, not extracted: which iOS colour stands in for which theme variable
+ * is a choice made here. The theme stores colours as opaque "H S% L%" triplets
+ * (Tailwind adds the alpha), so an iOS colour that is translucent is flattened
+ * over the system background first.
+ */
+const THEME_BRIDGE = {
+  background: "systemBackground",
+  foreground: "label",
+  card: "secondarySystemGroupedBackground",
+  "card-foreground": "label",
+  popover: "secondarySystemBackground",
+  "popover-foreground": "label",
+  primary: "systemBlue",
+  secondary: "secondarySystemBackground",
+  "secondary-foreground": "label",
+  muted: "secondarySystemBackground",
+  "muted-foreground": "secondaryLabel",
+  accent: "systemGray5",
+  "accent-foreground": "label",
+  destructive: "systemRed",
+  border: "opaqueSeparator",
+  input: "opaqueSeparator",
+  ring: "systemBlue",
+};
+/** Text on the tint and on red is white in both schemes. */
+const THEME_BRIDGE_FIXED = { "primary-foreground": "0 0% 100%", "destructive-foreground": "0 0% 100%" };
+
+function flatten(color, over) {
+  const a = color.a ?? 1;
+  const mix = (c, o) => Math.round(c * a + o * (1 - a));
+  return { r: mix(color.r, over.r), g: mix(color.g, over.g), b: mix(color.b, over.b) };
+}
+
+function hslTriplet({ r, g, b }) {
+  const [rn, gn, bn] = [r / 255, g / 255, b / 255];
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  const l = (max + min) / 2;
+  const d = max - min;
+  let h = 0;
+  let sat = 0;
+  if (d !== 0) {
+    sat = d / (1 - Math.abs(2 * l - 1));
+    if (max === rn) h = ((gn - bn) / d) % 6;
+    else if (max === gn) h = (bn - rn) / d + 2;
+    else h = (rn - gn) / d + 4;
+    h = (h * 60 + 360) % 360;
+  }
+  const round = (n) => Math.round(n * 10) / 10;
+  return `${round(h)} ${round(sat * 100)}% ${round(l * 100)}%`;
+}
+
+/** Theme variables for a scheme; with `base`, only those that differ from it. */
+function themeBridgeVars(scheme, base) {
+  const colors = tokens.colors[scheme];
+  const triplet = (from, name) => hslTriplet(flatten(from[name], from.systemBackground));
+  const lines = [];
+  for (const [variable, name] of Object.entries(THEME_BRIDGE)) {
+    const value = triplet(colors, name);
+    if (base && value === triplet(tokens.colors[base], name)) continue;
+    lines.push(`  --${variable}: ${value};`);
+  }
+  if (!base) {
+    for (const [variable, value] of Object.entries(THEME_BRIDGE_FIXED)) lines.push(`  --${variable}: ${value};`);
+  }
+  return lines.join("\n");
+}
+
 function iosCss() {
   const seed = Object.entries(IOS_SEED)
     .map(([name, value]) => `  ${name}: ${value};`)
@@ -241,6 +316,20 @@ ${colorVars("dark")}
 ${rule(`${scope} ${elevated}`, colorOverrides("lightElevated", "light"))}${rule(
     `.dark ${scope} ${elevated}`,
     colorOverrides("darkElevated", "dark")
+  )}/* The site theme's variables, mapped onto the colours above for apps that
+ * still draw with them. Derived in build-tokens.mjs (THEME_BRIDGE). */
+
+${scope} {
+${themeBridgeVars("light")}
+}
+
+.dark ${scope} {
+${themeBridgeVars("dark")}
+}
+
+${rule(`${scope} ${elevated}`, themeBridgeVars("lightElevated", "light"))}${rule(
+    `.dark ${scope} ${elevated}`,
+    themeBridgeVars("darkElevated", "dark")
   )}`;
 }
 

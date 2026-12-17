@@ -565,6 +565,7 @@ from `system/ios/`, not from the window components above:
 | `ToolbarButton` | an icon button in a bar, at the 44pt minimum target; takes a `label` |
 | `NavigationBar` | standard-height bar: centred title, leading and trailing slots |
 | `Sheet` | a full-height sheet with a Done button; `topInset` for one presented over the whole screen |
+| `LargeTitle` | the large title heading an app's root screen; in an app shared with the desktop, `className="hidden ios:block"` |
 
 - style iOS chrome with the extracted tokens, never the site theme or a literal:
   colours `bg-ios-system-background`, `text-ios-label`, `text-ios-secondary-label`,
@@ -578,6 +579,15 @@ from `system/ios/`, not from the window components above:
   which in dark mode gives it iOS's lighter backgrounds
 - glass blur, the icon size and radius, the frame and its chin are hand-seeded
   (`design-tokens/README.md`); never present them as measured
+- give a shared app its iOS layout in place with the `ios:` variant, which
+  applies only inside the shell and wins over `dark:` on the same element. the
+  pattern for a list: grouped background on the screen, then
+  `ios:rounded-[1.6rem] ios:bg-ios-secondary-system-grouped-background` on the
+  card, `ios:min-h-11 ios:px-4 ios:text-ios-body` on a row,
+  `ios:border-ios-separator` between rows (see `components/apps/finder/finder-app.tsx`)
+- the site theme's classes (`bg-background`, `text-muted-foreground`,
+  `bg-primary`) already resolve to iOS colours inside the shell, through the
+  theme bridge in `design-tokens/tokens.ios.css`
 - pad for `--ios-safe-top` and `--ios-safe-bottom`, never `env(safe-area-inset-*)`
 - no window controls, and no control that does nothing
 - an app with screens of its own takes an optional `navigation` prop

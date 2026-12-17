@@ -1140,8 +1140,14 @@ export default function App({
               />
             </Sidebar>
           </div>
+          {/*
+            The dark bubble images have the site's dark background painted into
+            their corners (public/messages/message-bubbles/*-dark.svg). Inside
+            the iOS shell the background is iOS's black, so a conversation
+            keeps the site's value: `dark:ios:[--background:…]` below.
+          */}
           <div
-            className={`flex-1 min-h-0 overflow-hidden relative ${
+            className={`flex-1 min-h-0 overflow-hidden relative dark:ios:[--background:0_0%_10%] ${
               isMobileView && !activeConversation && !isNewConversation
                 ? "hidden"
                 : "block"

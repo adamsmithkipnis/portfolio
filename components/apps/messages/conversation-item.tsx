@@ -126,7 +126,7 @@ export const ConversationItem = memo(function ConversationItem({
         .map((r) => r.name)
         .join(", ")}`}
       aria-current={activeConversation === conversation.id ? "true" : undefined}
-      className={`w-full h-[70px] py-2 text-left relative flex items-center ${
+      className={`w-full h-[70px] py-2 text-left relative flex items-center ios:h-[76px] ${
         activeConversation === conversation.id && !isMobileView
           ? "bg-[#0A7CFF] text-white rounded-md"
           : ""
@@ -138,10 +138,10 @@ export const ConversationItem = memo(function ConversationItem({
     >
       {conversation.unreadCount > 0 &&
         activeConversation !== conversation.id && (
-        <div className="absolute left-0.5 w-2.5 h-2.5 bg-[#0A7CFF] rounded-full flex-shrink-0" />
+        <div className="absolute left-0.5 w-2.5 h-2.5 bg-[#0A7CFF] rounded-full flex-shrink-0 ios:bg-ios-system-blue" />
       )}
       <div className="flex items-center gap-2 w-full px-4">
-        <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0 relative">
+        <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0 relative ios:h-11 ios:w-11">
           {conversation.recipients[0].avatar ? (
             <Image
               src={conversation.recipients[0].avatar}
@@ -161,12 +161,12 @@ export const ConversationItem = memo(function ConversationItem({
         </div>
         <div className="flex-1 min-w-0 py-2">
           <div className="flex justify-between items-baseline">
-            <span className="text-sm font-medium line-clamp-1 max-w-[70%]">
+            <span className="text-sm font-medium line-clamp-1 max-w-[70%] ios:text-ios-headline">
               {conversation.name || conversation.recipients.map((r) => r.name).join(", ")}
             </span>
             {conversation.lastMessageTime && (
               <span
-                className={`text-xs ml-2 flex-shrink-0 ${
+                className={`text-xs ml-2 flex-shrink-0 ios:text-ios-subheadline ${
                   activeConversation === conversation.id
                     ? "text-white/80"
                     : "text-muted-foreground"
@@ -177,7 +177,7 @@ export const ConversationItem = memo(function ConversationItem({
             )}
           </div>
           <div
-            className={`text-xs h-8 flex items-start justify-between ${
+            className={`text-xs h-8 flex items-start justify-between ios:h-10 ios:text-ios-subheadline ${
               activeConversation === conversation.id
                 ? "text-white/80"
                 : "text-muted-foreground"

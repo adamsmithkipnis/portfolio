@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Conversation } from "@/types/messages";
 import { SearchBar } from "./search-bar";
+import { LargeTitle } from "@/system/ios/large-title";
 import { format, isToday, isYesterday, isThisWeek, parseISO } from "date-fns";
 import { ConversationContextActions } from "./conversation-context-actions";
 import { ConversationItem } from "./conversation-item";
@@ -294,11 +295,12 @@ export function Sidebar({
   return (
     <div
       className={cn(
-        "flex flex-col h-full",
+        "flex flex-col h-full ios:font-ios",
         isMobileView ? "bg-background" : "bg-muted"
       )}
     >
       {children}
+      <LargeTitle className="hidden ios:block">Messages</LargeTitle>
       <div className="flex-1 min-h-0 overflow-hidden">
         <ScrollArea
           className="h-full"

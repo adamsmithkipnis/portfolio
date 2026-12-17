@@ -63,7 +63,7 @@ export function SearchBar({ value, onChange }: SearchBarProps) {
             }
           }}
           placeholder="Search"
-          className="w-full pl-8 pr-8 py-0.5 rounded-lg text-base desktop:text-sm placeholder:text-sm placeholder:text-muted-foreground focus:outline-none bg-[#E8E8E7] dark:bg-[#353533]"
+          className="w-full pl-8 pr-8 py-0.5 rounded-lg text-base desktop:text-sm placeholder:text-sm placeholder:text-muted-foreground focus:outline-none bg-[#E8E8E7] dark:bg-[#353533] ios:rounded-xl ios:bg-ios-tertiary-system-fill ios:py-1.5 ios:text-ios-body ios:placeholder:text-[length:var(--text-body-size)]"
         />
         {value && (
           <button

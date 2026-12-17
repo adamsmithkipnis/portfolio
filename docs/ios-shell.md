@@ -217,14 +217,30 @@ the push for a link inside the visitor's tap.
 | macOS | iOS | state |
 |---|---|---|
 | Safari | Safari | converted: `components/apps/safari/safari-ios.tsx`, a bottom bar around `BrowserFrame` |
-| Finder | Files | existing mobile layout, on `navigation`: folders are screens, files open in Quick Look |
-| Messages | Messages | existing mobile layout, on `navigation`: the list and a conversation are a screen each |
-| Notes | Notes | existing mobile layout, on `navigation`: the list and a note are a screen each, held in state, not the URL |
-| Claude, Settings, Calendar, Spotify | same | existing mobile layout; their inner screens are not in browser history yet |
+| Finder | Files | iOS layout (large title, grouped lists), on `navigation`: folders are screens, files open in Quick Look |
+| Messages | Messages | iOS list and type sizes, on `navigation`: the list and a conversation are a screen each |
+| Notes | Notes | iOS list, on `navigation`: the list and a note are a screen each, held in state, not the URL |
+| Settings | Settings | iOS root (large title, grouped lists). its panels still speak of the Mac ("your Mac", "macOS version") |
+| Claude, Calendar, Spotify | same | existing mobile layout with the iOS palette; their inner screens are not in browser history yet |
 | Weather | Weather | to enable on mobile |
 | Terminal, TextEdit, Preview | none | hidden on iOS; Preview and TextEdit back Quick Look |
 | Figma | deferred | no phone layout: fixed side panels and no pinch on the canvas |
 | Photos | deferred | hidden, as today |
+
+**how an app is given its iOS look.** the apps are shared with the desktop, so
+their iOS layout is added in place, not forked:
+
+- the `ios:` Tailwind variant applies a class only inside the shell
+  (`ios:rounded-[1.6rem] ios:bg-ios-secondary-system-grouped-background`). it
+  is registered after Tailwind's own variants, so it wins over a `dark:` class
+  on the same element.
+- a root screen gets `<LargeTitle className="hidden ios:block">`.
+- lists are inset grouped: a grouped background, rounded cells on the secondary
+  grouped background, rows at least 44pt, `text-ios-body`, separators in
+  `border-ios-separator`.
+- anything still drawn with the site theme (`bg-background`,
+  `text-muted-foreground`) takes iOS colours through the theme bridge
+  (`design-tokens/README.md`).
 
 an app joins the shell's history by taking an optional `navigation` prop
 (`IOSAppNavigation`). with it the app must not read or write the URL; without
@@ -259,6 +275,11 @@ take `hideWindowControls`, since nothing on a phone can act on them.
   and `system/ios/`. phase 1 did without.
 - Quick Look shows the file name twice, once in the sheet and once in
   `PreviewApp`'s own header.
+- the dark Messages bubble images have the site's dark background painted into
+  their corners, so a conversation keeps that background inside the shell
+  where iOS would use black. fixing it properly means new bubble artwork.
+- Settings' panels describe a Mac. what an iPhone's Settings should say here is
+  a content decision, not yet made.
 - deleting the open conversation in Messages returns to its list without a
   history step, so the next Back there does nothing.
 - Spotify's first pause of its opening track takes two taps of the embed's own

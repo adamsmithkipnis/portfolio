@@ -144,8 +144,19 @@ collide with the site's own theme: `bg-ios-system-background`,
 The values only exist inside `[data-shell="ios"]`. `lib/utils.ts` tells the
 class merger that `text-ios-<style>` is a type size, not a colour.
 
-The shell's own chrome, the `system/ios` primitives and Safari use them. Apps
-not yet converted for iOS still draw with the site's theme.
+The shell's own chrome, the `system/ios` primitives and Safari use them
+directly. Files, Messages, Notes and Settings use them for their iOS layout
+through the `ios:` variant.
+
+**The theme bridge.** `tokens.ios.css` also gives the site's own theme
+variables (`--background`, `--muted`, `--primary`, … from `app/globals.css`)
+iOS values inside the shell, so anything still drawn with `bg-background` or
+`text-muted-foreground` takes the iOS palette too. This part is *derived*, not
+extracted: which iOS colour stands in for which theme variable is a choice
+made in `THEME_BRIDGE` in `build-tokens.mjs`, and a translucent iOS colour is
+flattened over the system background, because the theme stores opaque
+triplets. `tests/ios-theme-bridge.test.ts` checks every theme colour is
+covered.
 
 ## Font licensing — important
 
