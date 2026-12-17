@@ -19,6 +19,7 @@ import {
   CONVERSATIONS_STORAGE_KEY,
   DELETED_INITIAL_CONVERSATIONS_KEY,
 } from "@/lib/messages/storage-keys";
+import { applySeedRenames } from "@/lib/messages/renamed-seeds";
 
 interface AppProps {
   isDesktop?: boolean;
@@ -289,7 +290,7 @@ export default function App({
 
         for (const savedConv of parsedConversations) {
           if (initialIds.has(savedConv.id)) {
-            modifiedInitialConversations.set(savedConv.id, savedConv);
+            modifiedInitialConversations.set(savedConv.id, applySeedRenames(savedConv));
           } else {
             userConversations.push(savedConv);
           }

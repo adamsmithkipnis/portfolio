@@ -9,7 +9,7 @@ I found the original version of this inspiring, so I personalized and extended i
 a macos sierra 10.12 themed desktop with:
 - **window management**: draggable, resizable windows with minimize, maximize, and close
 - **dock**: app launcher with hover tooltips
-- **menu bar**: functional apple menu, file menu, app menu, status menus (wifi, bluetooth, control center), and notification center with live widgets (calendar, messages, weather, photos)
+- **menu bar**: functional apple menu, file menu, app menu, status menus (wifi, bluetooth, control center), and notification center with live widgets (calendar, messages, weather, and photos when the Photos app is shown)
 - **system states**: lock screen, sleep mode, restart, and shutdown overlays
 
 ### apps

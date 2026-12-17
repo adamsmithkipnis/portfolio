@@ -467,7 +467,7 @@ export const initialConversations: Conversation[] = [
   },
   {
     id: "82d337cc-36a6-4a62-bd34-dd4b35c37141",
-    name: "The Demo",
+    name: "Xerox Parc Demo",
     recipients: [
       { id: "d64226eb-d9a4-4142-846f-fc62e3dbd8ba", name: "Adele Goldberg" },
       { id: "f1cc3477-fdd7-43b5-9127-d6850e0f1931", name: "Steve Jobs" },

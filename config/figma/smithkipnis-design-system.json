@@ -1,0 +1,172 @@
+{
+  "slug": "smithkipnis-design-system",
+  "title": "SmithKipnis.com — Style Guide & Design System",
+  "kind": "design",
+  "fileKey": "FGrqElAj4xKErA0zsN3OBa",
+  "edited": "2026-11",
+  "background": "#1e1e1e",
+  "pages": [
+    {
+      "id": "cover",
+      "name": "Cover",
+      "image": "/figma/smithkipnis-design-system/cover.png",
+      "w": 1600,
+      "h": 1000,
+      "layers": [
+        {
+          "name": "Project cover",
+          "x": 0,
+          "y": 0,
+          "w": 1600,
+          "h": 1000,
+          "note": "The macOS simulation on smithkipnis.com, documented as a system: one shared desktop language, app by app."
+        }
+      ]
+    },
+    {
+      "id": "style-guide",
+      "name": "Style guide",
+      "image": "/figma/smithkipnis-design-system/style-guide.png",
+      "w": 3280,
+      "h": 4460,
+      "layers": [
+        {
+          "name": "Foundations",
+          "x": 0,
+          "y": 0,
+          "w": 1600,
+          "h": 1480,
+          "note": "Core palette, app accents, type by context and spacing. Colors and type come from the live site, not a separate kit."
+        },
+        {
+          "name": "OS chrome",
+          "x": 1680,
+          "y": 0,
+          "w": 1600,
+          "h": 1100,
+          "note": "Menu bar, Dock and window controls: the layer around every app."
+        },
+        {
+          "name": "Apps — Workspace & communication",
+          "x": 0,
+          "y": 1560,
+          "w": 1600,
+          "h": 2900,
+          "note": "Finder, Notes, Messages, Claude and System Settings, each with its dimensions, type, anatomy and palette."
+        },
+        {
+          "name": "Apps — Work & play",
+          "x": 1680,
+          "y": 1560,
+          "w": 1600,
+          "h": 2900,
+          "note": "Safari, Figma, Calendar, iTerm and Spotify. Each keeps its own accent inside the shared surfaces."
+        }
+      ]
+    },
+    {
+      "id": "app-components",
+      "name": "App components",
+      "image": "/figma/smithkipnis-design-system/app-components.png",
+      "w": 6200,
+      "h": 12832,
+      "layers": [
+        {
+          "name": "Apps / Finder",
+          "x": 0,
+          "y": 0,
+          "w": 3000,
+          "h": 2720,
+          "note": "Every app window captured at six desktop widths, 390 to 1920 px, so responsive behavior is checked against the real build."
+        },
+        {
+          "name": "Apps / Notes",
+          "x": 3200,
+          "y": 0,
+          "w": 3000,
+          "h": 1392
+        },
+        {
+          "name": "Apps / Messages",
+          "x": 0,
+          "y": 2900,
+          "w": 3000,
+          "h": 1292
+        },
+        {
+          "name": "Apps / System Settings",
+          "x": 3200,
+          "y": 2900,
+          "w": 3000,
+          "h": 1392
+        },
+        {
+          "name": "Apps / Safari",
+          "x": 0,
+          "y": 5800,
+          "w": 3000,
+          "h": 2644
+        },
+        {
+          "name": "Apps / Figma",
+          "x": 3200,
+          "y": 5800,
+          "w": 3000,
+          "h": 2356
+        },
+        {
+          "name": "Apps / Calendar",
+          "x": 0,
+          "y": 8700,
+          "w": 3000,
+          "h": 1592
+        },
+        {
+          "name": "Apps / iTerm",
+          "x": 0,
+          "y": 11600,
+          "w": 3000,
+          "h": 1022
+        },
+        {
+          "name": "Apps / Spotify",
+          "x": 3200,
+          "y": 11600,
+          "w": 3000,
+          "h": 1232
+        }
+      ]
+    },
+    {
+      "id": "os-chrome",
+      "name": "OS chrome",
+      "image": "/figma/smithkipnis-design-system/os-chrome.png",
+      "w": 4300,
+      "h": 4148,
+      "layers": [
+        {
+          "name": "OS / Desktop and files",
+          "x": 0,
+          "y": 0,
+          "w": 4300,
+          "h": 2928,
+          "note": "The desktop at six capture sizes, from phone to 1920 px."
+        },
+        {
+          "name": "OS / Dock",
+          "x": 0,
+          "y": 3400,
+          "w": 4300,
+          "h": 205
+        },
+        {
+          "name": "OS / Menu bar",
+          "x": 0,
+          "y": 3900,
+          "w": 4300,
+          "h": 248
+        }
+      ]
+    }
+  ]
+}
