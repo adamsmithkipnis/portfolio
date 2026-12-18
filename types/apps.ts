@@ -23,6 +23,12 @@ export interface AppIOSPolicy {
    */
   darkChrome?: boolean;
   /**
+   * The app's content is light in both appearances (Safari's framed site):
+   * the shell paints white behind the status bar and draws its glyphs in
+   * black, as Safari takes its bars' colour from the page.
+   */
+  lightChrome?: boolean;
+  /**
    * The app draws to the screen's edges and pads itself by `--ios-safe-top`
    * and `--ios-safe-bottom` (Claude's cream, Weather's sky). Without it the
    * shell pads the app and paints the band behind the status bar. `"bottom"`

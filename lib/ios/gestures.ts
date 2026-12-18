@@ -34,7 +34,7 @@ export const GESTURE_TUNING = {
   /** Upward release speed that counts as a flick. */
   flickVelocityPxPerMs: 0.5,
   /** A flick goes Home only from this far up the screen; a shorter one opens the switcher. */
-  homeTravelFraction: 0.2,
+  homeTravelFraction: 0.35,
   /** Shorter drags than this snap back. */
   minTravelPx: 24,
   /** A finger held this still for this long, mid-drag, has asked for the switcher. */

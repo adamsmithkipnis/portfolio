@@ -148,7 +148,7 @@ export const APPS: AppConfig[] = [
   },
   {
     id: "safari",
-    ios: { placement: "dock", order: 1, edgeToEdge: "bottom" },
+    ios: { placement: "dock", order: 1, edgeToEdge: "bottom", lightChrome: true },
     name: "Safari",
     icon: "/safari.png",
     description: "Web browser",

@@ -125,7 +125,8 @@ the table is confirmed.
 - **a short swipe is the switcher, and the app follows the finger.** on the
   phone a fast swipe went Home with nothing seen to move, and on the iPad a
   swipe let go of early still lands in the switcher. a flick now goes Home only
-  from `homeTravelFraction` of the screen up; anything shorter opens the
+  from `homeTravelFraction` of the screen up (0.35, raised from 0.2 after
+  corner swipes meant for the switcher kept going Home; still a guess); anything shorter opens the
   switcher. the app in front tracks the drag (up, across and shrinking), snaps
   back on a cancel, shrinks away on Home and settles into its card from where
   the finger left it.
@@ -191,7 +192,9 @@ screen, Figma's Recents browser. the captures show a
 personal device and stay off the repo.
 
 an app that is dark in both appearances sets `ios.darkChrome` (Spotify): black
-behind the status bar, white glyphs.
+behind the status bar, white glyphs. one that is light in both sets
+`ios.lightChrome` (Safari, whose framed site is always light): white behind
+the status bar, black glyphs, so its switcher card has no dark band on top.
 
 **the band behind the status bar and home indicator.** the shell pads every app
 by `--ios-safe-top` and `--ios-safe-bottom` and paints that band in the system

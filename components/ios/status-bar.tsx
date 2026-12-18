@@ -49,6 +49,8 @@ function BatteryGlyph() {
 
 interface StatusBarProps {
   overWallpaper: boolean;
+  /** The app in front is light in both appearances: black glyphs. */
+  overLight?: boolean;
   /**
    * The app this one was opened from. iOS shows its name under the clock as a
    * way back; here it is that, and the tap equivalent of going back.
@@ -130,7 +132,7 @@ function PullStrip({ panel, onOpen }: { panel: TopEdgeTarget; onOpen: (panel: To
  * The simulated status bar: clock, signal, Wi-Fi and battery, and under them
  * the two strips that open Notification Center and Control Center.
  */
-export function StatusBar({ overWallpaper, returnTo = null, onOpenPanel }: StatusBarProps) {
+export function StatusBar({ overWallpaper, overLight = false, returnTo = null, onOpenPanel }: StatusBarProps) {
   const now = useClock();
   const { airplaneMode, wifiEnabled } = useSystemSettings();
 
@@ -138,7 +140,7 @@ export function StatusBar({ overWallpaper, returnTo = null, onOpenPanel }: Statu
     <div
       className={cn(
         "pointer-events-none absolute inset-x-0 top-0 z-30 flex select-none items-center justify-between px-11 font-ios",
-        overWallpaper ? "text-white" : "text-ios-label"
+        overWallpaper ? "text-white" : overLight ? "text-black" : "text-ios-label"
       )}
       style={{ height: "var(--ios-safe-top)" }}
     >

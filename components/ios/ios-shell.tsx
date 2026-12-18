@@ -392,6 +392,7 @@ function Shell() {
   const activeIsDark = Boolean(
     activeAppId && getAppConfigOrNull(activeAppId)?.ios?.darkChrome
   );
+  const activeIsLight = Boolean(activeAppId && getAppConfigOrNull(activeAppId)?.ios?.lightChrome);
   const returnApp =
     cameFrom && cameFrom.to === activeAppId && !quickLook ? getAppConfigOrNull(cameFrom.from) : null;
 
@@ -485,7 +486,7 @@ function Shell() {
               <div
                 key="scene"
                 className={cn(
-                  app?.ios?.darkChrome ? "bg-black" : "bg-ios-system-background",
+                  app?.ios?.darkChrome ? "bg-black" : app?.ios?.lightChrome ? "bg-white" : "bg-ios-system-background",
                   // A screen on the grouped background says so, and the band
                   // behind the status bar and home indicator follows it.
                   "has-[[data-ios-chrome=grouped]]:bg-ios-system-grouped-background",
@@ -625,6 +626,7 @@ function Shell() {
 
       <StatusBar
         overWallpaper={state.mode !== "app" || activeIsDark || state.overlay !== null}
+        overLight={activeIsLight && !quickLook}
         onOpenPanel={panelsAvailable ? openPanel : null}
         returnTo={
           returnApp && history.backAvailable

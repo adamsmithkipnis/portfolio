@@ -42,11 +42,13 @@ test("a long press without movement is not a tap", () => {
 });
 
 test("a fast upward flick from far enough up goes home", () => {
-  assert.equal(resolveHomeGesture(drag(790, 590, 150), VIEWPORT), "home");
+  assert.equal(resolveHomeGesture(drag(790, 450, 150), VIEWPORT), "home");
 });
 
 test("a short swipe let go of early opens the switcher, however fast", () => {
   assert.equal(resolveHomeGesture(drag(790, 690, 100), VIEWPORT), "switcher");
+  // A quarter of the screen went Home once; it was too easy to do by accident.
+  assert.equal(resolveHomeGesture(drag(790, 590, 100), VIEWPORT), "switcher");
   assert.equal(resolveHomeGesture(drag(790, 740, 40), VIEWPORT), "switcher");
 });
 
@@ -83,7 +85,7 @@ test("jitter within the slop does not reset a pause", () => {
 });
 
 test("a lift reported late does not turn a flick into a pause", () => {
-  const flick = drag(790, 590, 110);
+  const flick = drag(790, 450, 110);
   const end = flick[flick.length - 1];
   assert.equal(resolveHomeGesture([...flick, { ...end, t: end.t + 80 }], VIEWPORT), "home");
   assert.equal(resolveHomeGesture([...flick, { ...end, t: end.t + 200 }], VIEWPORT), "switcher");
