@@ -14,6 +14,8 @@ interface HomeScreenProps {
   onOpenToday: () => void;
   /** The Resume icon: a shortcut to the document, not an app. */
   onOpenResume: () => void;
+  /** Counts waiting per app id. */
+  badges: Record<string, number>;
 }
 
 /**
@@ -28,7 +30,7 @@ const RESUME_ICON = (
 );
 
 /** The Home Screen: the registry's apps in a four-column grid, and the dock. */
-export function HomeScreen({ onOpen, onOpenToday, onOpenResume }: HomeScreenProps) {
+export function HomeScreen({ onOpen, onOpenToday, onOpenResume, badges }: HomeScreenProps) {
   const swipe = usePageSwipe((result) => {
     if (result === "previous") onOpenToday();
   });
@@ -47,7 +49,7 @@ export function HomeScreen({ onOpen, onOpenToday, onOpenResume }: HomeScreenProp
         style={{ gridAutoRows: "var(--ios-home-row-pitch)" }}
       >
         {getIOSHomeApps().map((app) => (
-          <AppIcon key={app.id} app={app} onOpen={onOpen} />
+          <AppIcon key={app.id} app={app} badge={badges[app.id]} onOpen={onOpen} />
         ))}
         <HomeIcon id="resume" name={RESUME_FILE.title} icon={RESUME_ICON} onOpen={onOpenResume} />
       </div>
@@ -62,7 +64,7 @@ export function HomeScreen({ onOpen, onOpenToday, onOpenResume }: HomeScreenProp
         }}
       >
         {getIOSDockApps().map((app) => (
-          <AppIcon key={app.id} app={app} showLabel={false} onOpen={onOpen} />
+          <AppIcon key={app.id} app={app} showLabel={false} badge={badges[app.id]} onOpen={onOpen} />
         ))}
       </Glass>
     </div>

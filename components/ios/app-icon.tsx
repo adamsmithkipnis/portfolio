@@ -25,16 +25,19 @@ export interface IconOrigin {
 interface AppIconProps {
   app: AppConfig;
   showLabel?: boolean;
+  /** What is waiting in the app: the red count on its corner. */
+  badge?: number;
   onOpen: (appId: string, origin: IconOrigin) => void;
 }
 
-export function AppIcon({ app, showLabel = true, onOpen }: AppIconProps) {
+export function AppIcon({ app, showLabel = true, badge, onOpen }: AppIconProps) {
   return (
     <HomeIcon
       id={app.id}
       name={getIOSAppName(app)}
       icon={app.icon}
       showLabel={showLabel}
+      badge={badge}
       onOpen={(origin) => onOpen(app.id, origin)}
     />
   );
@@ -50,11 +53,12 @@ interface HomeIconProps {
    */
   icon: string | ReactNode;
   showLabel?: boolean;
+  badge?: number;
   onOpen: (origin: IconOrigin) => void;
 }
 
 /** One Home Screen icon. Most are apps (`AppIcon`); a shortcut can be anything. */
-export function HomeIcon({ id, name, icon, showLabel = true, onOpen }: HomeIconProps) {
+export function HomeIcon({ id, name, icon, showLabel = true, badge = 0, onOpen }: HomeIconProps) {
   const down = useRef<{ x: number; y: number } | null>(null);
   // Event time stamps count from page load, so "never" has to be before that:
   // starting at 0 would swallow a tap in the first moments of the page.
@@ -76,7 +80,7 @@ export function HomeIcon({ id, name, icon, showLabel = true, onOpen }: HomeIconP
   return (
     <button
       type="button"
-      aria-label={`Open ${name}`}
+      aria-label={badge > 0 ? `Open ${name}, ${badge} unread` : `Open ${name}`}
       data-testid={`ios-icon-${id}`}
       className="flex select-none flex-col items-center gap-1.5 outline-none"
       // Without this a finger that drifts a little turns the tap into a
@@ -101,8 +105,9 @@ export function HomeIcon({ id, name, icon, showLabel = true, onOpen }: HomeIconP
       // or a browser that delivered the tap this way only.
       onClick={(event) => open(event.currentTarget, event.timeStamp)}
     >
+      <span className="relative block transition-transform active:scale-90">
       <span
-        className="block overflow-hidden transition-transform active:scale-90"
+        className="block overflow-hidden"
         // Hand-seeded in build-tokens.mjs (`IOS_SEED`): UIKit does not report them.
         style={{ width: "var(--ios-icon-size)", height: "var(--ios-icon-size)", borderRadius: "var(--ios-icon-radius)" }}
       >
@@ -119,6 +124,15 @@ export function HomeIcon({ id, name, icon, showLabel = true, onOpen }: HomeIconP
         ) : (
           icon
         )}
+      </span>
+        {badge > 0 ? (
+          <span
+            data-testid={`ios-badge-${id}`}
+            className="absolute -right-2 -top-2 flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-ios-system-red px-1.5 text-ios-footnote font-medium text-white"
+          >
+            {badge > 99 ? "99+" : badge}
+          </span>
+        ) : null}
       </span>
       {showLabel ? (
         <span className="max-w-[5rem] truncate text-ios-caption1 font-medium text-white drop-shadow">{name}</span>

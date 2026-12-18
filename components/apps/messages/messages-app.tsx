@@ -18,6 +18,12 @@ interface MessagesAppProps {
    * the shell when it opens a conversation and pops back when the shell says so.
    */
   navigation?: IOSAppNavigation;
+  /**
+   * Under the iOS shell, whether Messages is the app on screen. Stands in for
+   * the desktop's window focus: a message that arrives behind another app is
+   * unread and is announced.
+   */
+  inFront?: boolean;
 }
 
 // Wrapper for Messages app in the desktop/mobile environment
@@ -30,6 +36,7 @@ export function MessagesApp({
   externalSelectConversationRequest,
   onExternalSelectRequestHandled,
   navigation,
+  inFront,
 }: MessagesAppProps) {
   return (
     // data-ph-mask keeps visitor-typed chat out of posthog session replay.
@@ -43,6 +50,7 @@ export function MessagesApp({
         externalSelectConversationRequest={externalSelectConversationRequest}
         onExternalSelectRequestHandled={onExternalSelectRequestHandled}
         navigation={navigation}
+        inFront={inFront}
       />
     </div>
   );

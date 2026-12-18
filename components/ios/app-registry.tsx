@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import type { ArchivePageRequest } from "@/components/apps/safari/use-archive-history";
 import type { PreviewFileType } from "@/components/apps/preview/preview-window";
 import { RESUME_FILE } from "@/lib/file-route-utils";
+import type { MessagesNotificationPayload } from "@/types/messages/notification";
 import type { IOSAppNavigation } from "@/types/ios";
 
 const SafariIOS = dynamic(() => import("@/components/apps/safari/safari-ios").then((mod) => mod.SafariIOS), {
@@ -47,6 +48,12 @@ export interface IOSAppContext {
   navigation: IOSAppNavigation;
   /** A Focus is on, which silences Messages. */
   focusModeActive: boolean;
+  /** Whether this app is the one on screen, rather than running behind another. */
+  inFront: boolean;
+  /** An app reporting how many things are waiting in it, for its icon. */
+  onBadge: (appId: string, count: number) => void;
+  /** A message that arrived while Messages was not in front. */
+  onMessagesNotification: (notification: MessagesNotificationPayload) => void;
   /** A page Safari was asked to show by another app. */
   safariPage?: ArchivePageRequest;
   onOpenApp: (appId: string, target?: string) => void;
@@ -93,6 +100,9 @@ export function renderIOSApp(appId: string, context: IOSAppContext): ReactNode {
           isMobile
           inShell={false}
           focusModeActive={context.focusModeActive}
+          inFront={context.inFront}
+          onUnreadBadgeCountChange={(count) => context.onBadge("messages", count)}
+          onNotification={context.onMessagesNotification}
           navigation={context.navigation}
         />
       );

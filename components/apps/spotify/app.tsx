@@ -307,9 +307,9 @@ export default function App({
                 type="button"
                 aria-label="Back"
                 onClick={navigation ? navigation.back : closeItem}
-                className="absolute left-3 top-3 z-10 grid h-11 w-11 place-items-center rounded-full bg-[color-mix(in_srgb,var(--spotify-base)_55%,transparent)] text-[var(--spotify-text)] backdrop-blur-md"
+                className="absolute left-2 top-2 z-10 grid h-11 w-11 place-items-center text-[var(--spotify-text)] drop-shadow"
               >
-                <ChevronLeft className="h-6 w-6" />
+                <ChevronLeft className="h-7 w-7" />
               </button>
             </>
           ) : iosTab === "home" ? (

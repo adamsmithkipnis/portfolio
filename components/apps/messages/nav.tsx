@@ -1,4 +1,5 @@
 import { Icons } from "./icons";
+import { IOS_GLASS_BUTTON } from "@/system/ios/list-classes";
 import { useEffect } from "react";
 import { WindowControls } from "@/components/window-controls";
 import { useWindowFocus } from "@/lib/window-focus-context";
@@ -75,7 +76,7 @@ export function Nav({ onNewChat, isMobileView, isScrolled, isDesktop = false, hi
         <button
           className={`desktop:p-2 hover:bg-muted-foreground/10 rounded-lg ${
             isMobileView ? "p-2" : ""
-          }`}
+          } ${IOS_GLASS_BUTTON}`}
           onClick={onNewChat}
           onMouseDown={(e) => e.stopPropagation()}
           aria-label="New conversation (n)"

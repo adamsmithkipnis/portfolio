@@ -31,6 +31,8 @@ interface AppProps {
   onExternalSelectRequestHandled?: (requestId: number) => void;
   /** Given by the iOS shell, which then owns the URL and browser history. */
   navigation?: IOSAppNavigation;
+  /** Under the iOS shell: whether this app is on screen (see MessagesApp). */
+  inFront?: boolean;
 }
 
 const STORAGE_KEY = CONVERSATIONS_STORAGE_KEY;
@@ -67,6 +69,7 @@ export default function App({
   externalSelectConversationRequest,
   onExternalSelectRequestHandled,
   navigation,
+  inFront,
 }: AppProps) {
   // Helper to conditionally update URL (skip in desktop mode or shell mode,
   // and under the iOS shell, which owns the URL)
@@ -121,7 +124,7 @@ export default function App({
   const focusModeRef = useRef(focusModeActive);
   const windowFocus = useWindowFocus();
   const fileMenu = useFileMenu();
-  const isWindowFocused = windowFocus?.isFocused ?? true;
+  const isWindowFocused = inFront ?? windowFocus?.isFocused ?? true;
   const windowFocusedRef = useRef(isWindowFocused);
 
   // Keep focusModeRef in sync with prop
@@ -1142,12 +1145,15 @@ export default function App({
           </div>
           {/*
             The dark bubble images have the site's dark background painted into
-            their corners (public/messages/message-bubbles/*-dark.svg). Inside
-            the iOS shell the background is iOS's black, so a conversation
-            keeps the site's value: `dark:ios:[--background:…]` below.
+            their corners (public/messages/message-bubbles/*-dark.svg), so on
+            iOS's black they show. Inside the iOS shell a conversation sits on
+            the elevated background instead, which is all but that colour, and
+            says so for the band behind the status bar and home indicator.
           */}
           <div
-            className={`flex-1 min-h-0 overflow-hidden relative dark:ios:[--background:0_0%_10%] ${
+            data-ios-level="elevated"
+            data-ios-chrome={isMobileView && (activeConversation || isNewConversation) ? "elevated" : undefined}
+            className={`flex-1 min-h-0 overflow-hidden relative ios:bg-background ${
               isMobileView && !activeConversation && !isNewConversation
                 ? "hidden"
                 : "block"

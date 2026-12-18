@@ -33,28 +33,33 @@ function thenHold(samples: GestureSample[], ms: number): GestureSample[] {
 }
 
 test("a touch that does not move is a tap", () => {
-  assert.equal(resolveHomeGesture([{ x: 200, y: 790, t: 0 }, { x: 201, y: 789, t: 80 }]), "tap");
+  assert.equal(resolveHomeGesture([{ x: 200, y: 790, t: 0 }, { x: 201, y: 789, t: 80 }], VIEWPORT), "tap");
   assert.equal(resolvePullDown([{ x: 20, y: 10, t: 0 }, { x: 20, y: 12, t: 90 }], VIEWPORT), "tap");
 });
 
 test("a long press without movement is not a tap", () => {
-  assert.equal(resolveHomeGesture([{ x: 200, y: 790, t: 0 }, { x: 200, y: 790, t: 900 }]), "cancel");
+  assert.equal(resolveHomeGesture([{ x: 200, y: 790, t: 0 }, { x: 200, y: 790, t: 900 }], VIEWPORT), "cancel");
 });
 
-test("a fast upward flick goes home even when short", () => {
-  assert.equal(resolveHomeGesture(drag(790, 690, 100)), "home");
+test("a fast upward flick from far enough up goes home", () => {
+  assert.equal(resolveHomeGesture(drag(790, 590, 150), VIEWPORT), "home");
+});
+
+test("a short swipe let go of early opens the switcher, however fast", () => {
+  assert.equal(resolveHomeGesture(drag(790, 690, 100), VIEWPORT), "switcher");
+  assert.equal(resolveHomeGesture(drag(790, 740, 40), VIEWPORT), "switcher");
 });
 
 test("a slow short drag that pauses opens the switcher", () => {
-  assert.equal(resolveHomeGesture(thenHold(drag(790, 600, 600), 200)), "switcher");
+  assert.equal(resolveHomeGesture(thenHold(drag(790, 600, 600), 200), VIEWPORT), "switcher");
 });
 
 test("a slow drag most of the way up still opens the switcher", () => {
-  assert.equal(resolveHomeGesture(thenHold(drag(790, 150, 1500), 200)), "switcher");
+  assert.equal(resolveHomeGesture(thenHold(drag(790, 150, 1500), 200), VIEWPORT), "switcher");
 });
 
 test("lifting without a pause while still moving up goes home", () => {
-  assert.equal(resolveHomeGesture(drag(790, 400, 500)), "home");
+  assert.equal(resolveHomeGesture(drag(790, 400, 500), VIEWPORT), "home");
 });
 
 test("a pause registers mid-drag once the finger has been still long enough", () => {
@@ -78,20 +83,20 @@ test("jitter within the slop does not reset a pause", () => {
 });
 
 test("a lift reported late does not turn a flick into a pause", () => {
-  const flick = drag(790, 630, 90);
+  const flick = drag(790, 590, 110);
   const end = flick[flick.length - 1];
-  assert.equal(resolveHomeGesture([...flick, { ...end, t: end.t + 80 }]), "home");
-  assert.equal(resolveHomeGesture([...flick, { ...end, t: end.t + 200 }]), "switcher");
+  assert.equal(resolveHomeGesture([...flick, { ...end, t: end.t + 80 }], VIEWPORT), "home");
+  assert.equal(resolveHomeGesture([...flick, { ...end, t: end.t + 200 }], VIEWPORT), "switcher");
 });
 
 test("a drag too short to mean anything snaps back", () => {
-  assert.equal(resolveHomeGesture(thenHold(drag(790, 775, 400), 200)), "cancel");
+  assert.equal(resolveHomeGesture(thenHold(drag(790, 775, 400), 200), VIEWPORT), "cancel");
 });
 
 test("dragging up then flicking back down cancels", () => {
   const up = drag(790, 500, 400);
   const down = drag(500, 620, 100).map((s) => ({ ...s, t: s.t + 400 }));
-  assert.equal(resolveHomeGesture([...up, ...down.slice(1)]), "cancel");
+  assert.equal(resolveHomeGesture([...up, ...down.slice(1)], VIEWPORT), "cancel");
 });
 
 test("release velocity only looks at the end of the drag", () => {

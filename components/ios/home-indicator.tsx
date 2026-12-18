@@ -5,18 +5,25 @@ import { createPortal } from "react-dom";
 import {
   type GestureSample,
   type HomeGestureResult,
-  homeGestureProgress,
   isHomeGesturePaused,
   resolveHomeGesture,
 } from "@/lib/ios/gestures";
 import { cn } from "@/lib/utils";
 
+/** A drag from the indicator, in pixels from where it began. */
+export interface HomeDrag {
+  up: number;
+  across: number;
+  /** The simulated screen's height, which the drag is measured against. */
+  height: number;
+}
+
 interface HomeIndicatorProps {
   /** Whether the indicator has anything to act on: an app in front, or apps to switch between. */
   active: boolean;
   overWallpaper: boolean;
-  /** 0 at rest to 1 at the top of the screen, while a drag is in progress. */
-  onProgress: (progress: number) => void;
+  /** Where the finger is while a drag is in progress; null once it ends. */
+  onDrag: (drag: HomeDrag | null) => void;
   onResult: (result: HomeGestureResult) => void;
 }
 
@@ -25,7 +32,7 @@ interface HomeIndicatorProps {
  * It sits well above the real bottom edge (see DeviceFrame), so a swipe that
  * starts here is ours and one from the glass edge is still the visitor's OS's.
  */
-export function HomeIndicator({ active, overWallpaper, onProgress, onResult }: HomeIndicatorProps) {
+export function HomeIndicator({ active, overWallpaper, onDrag, onResult }: HomeIndicatorProps) {
   const samples = useRef<GestureSample[]>([]);
   const [dragging, setDragging] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -51,7 +58,7 @@ export function HomeIndicator({ active, overWallpaper, onProgress, onResult }: H
     samples.current = [];
     setDragging(false);
     setPaused(false);
-    onProgress(0);
+    onDrag(null);
   };
 
   const track = (event: React.PointerEvent) => {
@@ -70,14 +77,16 @@ export function HomeIndicator({ active, overWallpaper, onProgress, onResult }: H
     onPointerMove: (event: React.PointerEvent<HTMLElement>) => {
       if (!dragging || event.buttons === 0) return;
       track(event);
-      const height = event.currentTarget.parentElement?.clientHeight ?? window.innerHeight;
-      onProgress(homeGestureProgress(samples.current, height));
+      const height = strip.current?.parentElement?.clientHeight ?? window.innerHeight;
+      const first = samples.current[0];
+      onDrag({ up: Math.max(0, first.y - event.clientY), across: event.clientX - first.x, height });
     },
     onPointerUp: (event: React.PointerEvent<HTMLElement>) => {
       if (!dragging) return;
       const wasPaused = isHomeGesturePaused(samples.current, event.timeStamp);
       track(event);
-      const raw = resolveHomeGesture(samples.current);
+      const height = strip.current?.parentElement?.clientHeight ?? window.innerHeight;
+      const raw = resolveHomeGesture(samples.current, height);
       const inChin = event.currentTarget !== strip.current;
       reset();
       // A touch on the bare chin is not a tap on the indicator.

@@ -33,3 +33,14 @@ export const IOS_LIST_ICON =
 
 /** The disclosure chevron at the end of a row. */
 export const IOS_LIST_CHEVRON = "ios:h-4 ios:w-4 ios:text-ios-tertiary-label";
+
+/**
+ * Regular glass (see glass.tsx) as classes, for a control an app shares with
+ * the desktop: a round toolbar button, a capsule field. The tint, blur and
+ * shadow are the same hand-seeded values `Glass` uses.
+ */
+export const IOS_GLASS =
+  "ios:border ios:border-ios-separator ios:bg-[color-mix(in_srgb,var(--color-system-background)_var(--ios-glass-tint),transparent)] ios:shadow-[0_2px_12px_rgb(0_0_0/0.08)] ios:backdrop-blur-[var(--ios-glass-blur)]";
+
+/** A round glass toolbar button, 44pt across. */
+export const IOS_GLASS_BUTTON = `${IOS_GLASS} ios:grid ios:h-11 ios:w-11 ios:place-items-center ios:rounded-full ios:p-0 ios:text-ios-label`;

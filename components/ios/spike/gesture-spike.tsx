@@ -394,7 +394,7 @@ export function GestureSpike() {
   const endHome = (event: React.PointerEvent) => {
     const wasPaused = isHomeGesturePaused(samples.current, event.timeStamp);
     track(event);
-    const raw = resolveHomeGesture(samples.current);
+    const raw = resolveHomeGesture(samples.current, window.innerHeight);
     // Once the card has said "Let go", lifting cannot turn into a flick.
     const result = wasPaused && raw === "home" ? "switcher" : raw;
     const fromBottom = Math.round(window.innerHeight - samples.current[0].y);

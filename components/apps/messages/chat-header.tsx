@@ -9,6 +9,7 @@ import { isOwnerSearch } from "@/lib/messages/recipient-search";
 import { siteConfig } from "@/config/site";
 import { ContactDrawer } from "./contact-drawer";
 import { getInitials } from "@/lib/messages/initials";
+import { IOS_GLASS } from "@/system/ios/list-classes";
 
 // Helper to check if we can add more recipients
 const hasReachedMaxRecipients = (recipients: string) => {
@@ -157,7 +158,9 @@ function RecipientSearch({
   return (
     <div
       ref={searchRef}
-      className={cn("relative", isMobileView ? "w-full" : "min-w-[250px] flex-1")}
+      // Under iOS the suggestions are rows across the screen, placed against
+      // the header rather than this field.
+      className={cn("relative ios:static", isMobileView ? "w-full" : "min-w-[250px] flex-1")}
       data-chat-header="true"
     >
       <div className="flex items-center w-full">
@@ -176,14 +179,14 @@ function RecipientSearch({
             }
           }}
           placeholder="Type to add recipients..."
-          className="flex-1 bg-transparent outline-none text-base desktop:text-sm min-w-[120px] w-full select-text"
+          className="flex-1 bg-transparent outline-none text-base desktop:text-sm min-w-[120px] w-full select-text ios:text-ios-body ios:placeholder:text-transparent"
           data-chat-header="true"
         />
       </div>
 
       {showResults && displayPeople.length === 0 && (showNoMatch || offerEmail) && (
         <div
-          className="absolute left-0 min-w-[250px] max-w-[300px] top-full mt-1 rounded-md border border-input bg-background shadow-lg z-50"
+          className="absolute left-0 min-w-[250px] max-w-[300px] top-full mt-1 rounded-md border border-input bg-background shadow-lg z-50 ios:hidden"
           data-dropdown="true"
           onMouseDown={(e) => e.preventDefault()}
         >
@@ -208,7 +211,7 @@ function RecipientSearch({
       {showResults && displayPeople.length > 0 && (
         <div
           ref={dropdownRef}
-          className="absolute left-0 min-w-[250px] max-w-[300px] top-full mt-1 bg-background rounded-lg shadow-lg z-50"
+          className="absolute left-0 min-w-[250px] max-w-[300px] top-full mt-1 bg-background rounded-lg shadow-lg z-50 ios:hidden"
           data-dropdown="true"
           tabIndex={-1}
           onMouseDown={(e) => e.preventDefault()}
@@ -258,7 +261,67 @@ function RecipientSearch({
           </ScrollArea>
         </div>
       )}
+
+      {/* iOS: contacts as rows down the screen, matched letters in bold. */}
+      {showResults && (displayPeople.length > 0 || showNoMatch || offerEmail) && (
+        <div
+          className="absolute inset-x-0 top-full z-50 hidden max-h-[55vh] overflow-y-auto bg-background ios:block"
+          data-dropdown="true"
+          data-testid="messages-ios-suggestions"
+          onMouseDown={(e) => e.preventDefault()}
+        >
+          {displayPeople.map((person) => (
+            <button
+              type="button"
+              key={person.name}
+              className="relative flex w-full items-center gap-3 px-4 py-2.5 text-left after:absolute after:bottom-0 after:left-[4.25rem] after:right-0 after:h-px after:bg-ios-separator"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                handlePersonSelect(person);
+              }}
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#9BA1AA] to-[#7D828A] text-base font-medium text-white">
+                {getInitials(person.name)}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-ios-body text-ios-label">
+                  <MatchedName name={person.name} query={query} />
+                </span>
+                {person.title ? (
+                  <span className="block truncate text-ios-subheadline text-ios-secondary-label">{person.title}</span>
+                ) : null}
+              </span>
+            </button>
+          ))}
+          {displayPeople.length === 0 && offerEmail ? (
+            <a href={`mailto:${siteConfig.email}`} className="block px-4 py-3">
+              <span className="block text-ios-body text-ios-system-blue">Email {siteConfig.name}</span>
+              <span className="block text-ios-subheadline text-ios-secondary-label">
+                {siteConfig.email} · not an AI chat
+              </span>
+            </a>
+          ) : null}
+          {displayPeople.length === 0 && !offerEmail ? (
+            <p className="px-4 py-3 text-ios-body text-ios-secondary-label" role="status">
+              No contact found
+            </p>
+          ) : null}
+        </div>
+      )}
     </div>
+  );
+}
+
+/** A contact's name with the part that matches what was typed in bold. */
+function MatchedName({ name, query }: { name: string; query: string }) {
+  const at = query ? name.toLowerCase().indexOf(query.toLowerCase()) : -1;
+  if (at < 0) return <>{name}</>;
+  return (
+    <>
+      {name.slice(0, at)}
+      <span className="font-semibold">{name.slice(at, at + query.length)}</span>
+      {name.slice(at + query.length)}
+    </>
   );
 }
 
@@ -614,7 +677,16 @@ export function ChatHeader({
   };
 
   return (
-    <div className="z-10 flex flex-col w-full bg-background/50 backdrop-blur-md border-b select-none">
+    <div
+      className={cn(
+        "z-10 flex flex-col w-full bg-background/50 backdrop-blur-md border-b select-none",
+        // iOS has no bar here: the buttons and the name float, and the
+        // conversation fades out under them.
+        "ios:border-b-0 ios:backdrop-blur-none ios:[background:linear-gradient(to_bottom,hsl(var(--background))_55%,transparent)]",
+        // New Message is a screen of its own, opaque to the bottom of its field.
+        isMobileView && isNewChat && "ios:[background:hsl(var(--background))]"
+      )}
+    >
       {/* Mobile view */}
       {isMobileView ? (
         <div
@@ -624,7 +696,7 @@ export function ChatHeader({
         >
           {/* Back button and unread count */}
           <div className="flex items-center gap-2 flex-1">
-            <div className="absolute left-2 top-8 w-12">
+            <div className="absolute left-2 top-8 w-12 ios:left-3 ios:top-6 ios:w-auto">
               <button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -635,12 +707,17 @@ export function ChatHeader({
                   }
                   onBack?.();
                 }}
-                className="rounded-sm relative flex items-center gap-2"
+                className={cn(
+                  "rounded-sm relative flex items-center gap-2",
+                  // A glass capsule: the chevron, and the unread count when there is one.
+                  "ios:h-11 ios:min-w-11 ios:justify-center ios:gap-0 ios:rounded-full ios:px-1.5 ios:text-ios-label ios:[&_svg]:h-6 ios:[&_svg]:w-6",
+                  IOS_GLASS
+                )}
                 aria-label="Back to conversations"
               >
                 <Icons.back size={32} />
                 {unreadCount ? (
-                  <div className="bg-[#0A7CFF] text-white rounded-full min-w-[20px] h-5 px-1.5 flex items-center justify-center text-xs font-medium -ml-4">
+                  <div className="bg-[#0A7CFF] text-white rounded-full min-w-[20px] h-5 px-1.5 flex items-center justify-center text-xs font-medium -ml-4 ios:ml-0 ios:mr-1.5 ios:bg-transparent ios:px-0 ios:text-ios-body ios:font-normal ios:text-ios-label">
                     {unreadCount}
                   </div>
                 ) : null}
@@ -649,16 +726,23 @@ export function ChatHeader({
             {/* Mobile new chat or edit view */}
             {(isNewChat && !showCompactNewChat) || isEditMode ? (
               <div
-                className="flex-1 pl-16"
+                className="flex-1 pl-16 ios:pl-[4.25rem]"
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="flex items-center gap-1 flex-wrap py-6">
-                  <div className="absolute left-16 top-9">
+                <div
+                  className={cn(
+                    "flex items-center gap-1 flex-wrap py-6",
+                    // Not glass: a backdrop filter would make this capsule the
+                    // box the suggestion rows are placed against.
+                    "ios:my-4 ios:min-h-11 ios:rounded-[1.375rem] ios:border ios:border-ios-separator ios:bg-ios-tertiary-system-background ios:py-1.5 ios:pl-3.5 ios:pr-3"
+                  )}
+                >
+                  <div className="absolute left-16 top-9 ios:static">
                     <span className="text-base desktop:text-sm text-muted-foreground">
                       To:
                     </span>
                   </div>
-                  <div className="flex flex-wrap gap-1 flex-1 items-center pl-4">
+                  <div className="flex flex-wrap gap-1 flex-1 items-center pl-4 ios:pl-1">
                     {renderRecipients()}
                     {recipientInput.split(",").filter((r) => r.trim()).length <
                       4 && (

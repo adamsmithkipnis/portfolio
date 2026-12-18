@@ -31,8 +31,10 @@ export const GESTURE_TUNING = {
   tapMaxMs: 300,
   /** Samples older than this are ignored when measuring release velocity. */
   velocityWindowMs: 100,
-  /** Upward release speed that sends the app home whatever the distance. */
+  /** Upward release speed that counts as a flick. */
   flickVelocityPxPerMs: 0.5,
+  /** A flick goes Home only from this far up the screen; a shorter one opens the switcher. */
+  homeTravelFraction: 0.2,
   /** Shorter drags than this snap back. */
   minTravelPx: 24,
   /** A finger held this still for this long, mid-drag, has asked for the switcher. */
@@ -97,12 +99,16 @@ function isTap(samples: readonly GestureSample[]): boolean {
 /**
  * What a drag that began on the home indicator means once the finger lifts.
  *
- * Speed at release decides, not distance: lifting while still moving up goes
- * home, and slowing to a stop first opens the App Switcher, however far the
- * finger travelled. Anything short, or moving back down at release, snaps back
- * to the app.
+ * A flick that is still moving up at release, from far enough up the screen,
+ * goes home. Slowing to a stop first opens the App Switcher, however far the
+ * finger travelled, and so does a short swipe let go of early, however fast.
+ * Anything under the minimum, or moving back down at release, snaps back to
+ * the app.
  */
-export function resolveHomeGesture(samples: readonly GestureSample[]): HomeGestureResult {
+export function resolveHomeGesture(
+  samples: readonly GestureSample[],
+  viewportHeight: number
+): HomeGestureResult {
   if (samples.length === 0) return "cancel";
   if (isTap(samples)) return "tap";
 
@@ -111,7 +117,8 @@ export function resolveHomeGesture(samples: readonly GestureSample[]): HomeGestu
 
   if (velocityUp <= -GESTURE_TUNING.flickVelocityPxPerMs) return "cancel";
   if (travelUp < GESTURE_TUNING.minTravelPx) return "cancel";
-  return velocityUp >= GESTURE_TUNING.flickVelocityPxPerMs ? "home" : "switcher";
+  const farEnough = travelUp >= viewportHeight * GESTURE_TUNING.homeTravelFraction;
+  return velocityUp >= GESTURE_TUNING.flickVelocityPxPerMs && farEnough ? "home" : "switcher";
 }
 
 /**

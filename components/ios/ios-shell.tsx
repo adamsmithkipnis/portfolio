@@ -1,12 +1,20 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
 import type { ArchivePageRequest } from "@/components/apps/safari/use-archive-history";
 import type { HomeGestureResult } from "@/lib/ios/gestures";
 import type { IOSOverlay } from "@/lib/ios/scene-state";
 import { getAppConfigOrNull, getIOSAppName } from "@/lib/app-availability";
 import { getActiveAppId } from "@/lib/ios/scene-state";
 import { RESUME_FILE } from "@/lib/file-route-utils";
+import {
+  FIRST_VISIT_DELAY_MS,
+  buildFirstVisitNotification,
+  markFirstVisitNudgeShown,
+  shouldShowFirstVisitNudge,
+} from "@/lib/messages/first-visit";
+import { getStoredUnreadCount } from "@/lib/messages/unread-count";
+import type { MessagesNotificationPayload } from "@/types/messages/notification";
 import { clearAppState } from "@/lib/sidebar-persistence";
 import { useSystemSettings } from "@/lib/system-settings-context";
 import { RecentsProvider } from "@/lib/recents-context";
@@ -14,12 +22,13 @@ import { cn } from "@/lib/utils";
 import { AppBoundary } from "./app-boundary";
 import { type IconOrigin } from "./app-icon";
 import { ControlCenter } from "./control-center";
+import { type IOSBanner, NotificationBanner } from "./notification-banner";
 import { NotificationCenter } from "./notification-center";
 import { TodayView } from "./today-view";
 import { renderIOSApp } from "./app-registry";
 import { DeviceFrame } from "./device-frame";
 import { EdgeBack } from "./edge-back";
-import { HomeIndicator } from "./home-indicator";
+import { type HomeDrag, HomeIndicator } from "./home-indicator";
 import { HomeScreen } from "./home-screen";
 import { QuickLookSheet, type QuickLookItem } from "./quick-look-sheet";
 import { IOSSceneProvider, useIOSScene } from "./scene-provider";
@@ -40,6 +49,21 @@ const SCREEN_CENTRE: IconOrigin = { x: 50, y: 50 };
  * finger. A click this soon after a card opened is that click, not a tap.
  */
 const CARD_OPEN_CLICK_MS = 400;
+
+/** How long the app takes to settle after the home gesture lets go of it. */
+const SETTLE_MS = 300;
+
+/**
+ * Where the app in front sits while the home gesture drags it: its bottom edge
+ * rises with the finger and it shrinks towards a card. Hand-tuned by feel.
+ */
+function dragScale(drag: HomeDrag): number {
+  return Math.max(0.5, 1 - (drag.up / drag.height) * 0.9);
+}
+const DRAG_RISE = 0.6;
+function dragTransform(drag: HomeDrag): string {
+  return `translate(${drag.across * 0.3}px, ${-drag.up * DRAG_RISE}px) scale(${dragScale(drag)})`;
+}
 
 /**
  * The iOS shell: what a phone shows in place of the macOS desktop. See
@@ -77,7 +101,22 @@ function Shell() {
     origin: SCREEN_CENTRE,
     animate: false,
   });
-  const [dragProgress, setDragProgress] = useState(0);
+  const [drag, setDrag] = useState<HomeDrag | null>(null);
+  // The last place the finger was, kept past the lift for what follows it.
+  const lastDrag = useRef<HomeDrag | null>(null);
+  // What the app in front does once the gesture lets go: slide back into
+  // place, shrink away to Home, or settle into its switcher card.
+  const [settle, setSettle] = useState<
+    | { kind: "back" }
+    | { kind: "home"; appId: string; transform: string | undefined }
+    | { kind: "card"; appId: string; scale: number; offsetY: number }
+    | null
+  >(null);
+  useEffect(() => {
+    if (!settle) return;
+    const timer = window.setTimeout(() => setSettle(null), SETTLE_MS + 50);
+    return () => window.clearTimeout(timer);
+  }, [settle]);
   const [cardDrag, setCardDrag] = useState<{
     appId: string;
     offsetY: number;
@@ -100,6 +139,56 @@ function Shell() {
   if (activeAppId && !mounted.includes(activeAppId)) {
     setMounted([...mounted, activeAppId]);
   }
+
+  // What is waiting in each app, shown on its icon. Messages counts for itself
+  // once it is running; until then the count is read from what it has stored.
+  const [badges, setBadges] = useState<Record<string, number>>({});
+  useEffect(() => {
+    const count = getStoredUnreadCount();
+    setBadges((current) => (current.messages === undefined ? { ...current, messages: count } : current));
+  }, []);
+  const onBadge = useCallback((appId: string, count: number) => {
+    const safe = Math.max(0, Math.floor(count));
+    setBadges((current) => (current[appId] === safe ? current : { ...current, [appId]: safe }));
+  }, []);
+
+  const [banner, setBanner] = useState<IOSBanner | null>(null);
+  const dismissBanner = useCallback(() => setBanner(null), []);
+  const focusOn = focusMode !== "off";
+  // As in Notification Center, a banner says that there is a message and
+  // from which thread, never what it says: the threads are AI personas, and
+  // their words stay beside the disclosure Messages shows.
+  const showMessagesBanner = useCallback(
+    (notification: MessagesNotificationPayload, body = "New message") => {
+      const messages = getAppConfigOrNull("messages");
+      if (!messages || focusOn) return;
+      setBanner({
+        id: notification.id,
+        appId: "messages",
+        appIcon: messages.icon,
+        title: notification.title,
+        body,
+        durationMs: notification.durationMs,
+      });
+    },
+    [focusOn],
+  );
+  // The first visit's nudge, as on the desktop: a while in, a notification
+  // says what is in Messages. Once per browser, and not to someone already there.
+  const nudge = useRef({ show: showMessagesBanner, messagesInFront: false });
+  nudge.current = { show: showMessagesBanner, messagesInFront: state.mode === "app" && activeAppId === "messages" };
+  useEffect(() => {
+    if (!shouldShowFirstVisitNudge(window.localStorage)) return;
+    const notification = buildFirstVisitNotification();
+    if (!notification) return;
+    const timer = window.setTimeout(() => {
+      markFirstVisitNudgeShown(window.localStorage);
+      if (nudge.current.messagesInFront) return;
+      const unread = getStoredUnreadCount();
+      if (unread > 0) nudge.current.show(notification, unread === 1 ? "1 unread message" : `${unread} unread messages`);
+    }, FIRST_VISIT_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const history = useIOSHistory({
     // Read once, on mount: the scene the tab was restored to.
@@ -199,7 +288,13 @@ function Shell() {
     presentQuickLook({ kind: "preview", path: RESUME_FILE.path, url: RESUME_FILE.url, fileType: "pdf" });
 
   const onHomeGesture = (result: HomeGestureResult) => {
-    if (result === "cancel") return;
+    const from = lastDrag.current;
+    lastDrag.current = null;
+    const fromApp = state.mode === "app" && !state.overlay && !quickLook ? activeAppId : null;
+    if (result === "cancel") {
+      if (from && fromApp) setSettle({ kind: "back" });
+      return;
+    }
     // A document opened from the Home Screen has no app under it to leave.
     if (atHome && quickLook) {
       history.closeOverlay();
@@ -212,8 +307,22 @@ function Shell() {
     }
     if (state.mode === "app") {
       // A flick goes Home; a pause, or a tap on the indicator, opens the switcher.
-      if (result === "home") goHome();
-      else openSwitcher();
+      if (result === "home") {
+        if (fromApp) setSettle({ kind: "home", appId: fromApp, transform: from ? dragTransform(from) : undefined });
+        goHome();
+      } else {
+        if (fromApp) {
+          const scale = from ? dragScale(from) : 1;
+          setSettle({
+            kind: "card",
+            appId: fromApp,
+            scale: scale / SWITCHER_CARD_SCALE,
+            // From where the dragged app's centre was to where the card's is.
+            offsetY: from ? (from.height * (1 - scale)) / 2 - from.up * DRAG_RISE : 0,
+          });
+        }
+        openSwitcher();
+      }
     } else if (inSwitcher) {
       goHome();
     } else if (result !== "home") {
@@ -221,7 +330,8 @@ function Shell() {
     }
   };
 
-  const dragging = state.mode === "app" && !state.overlay && dragProgress > 0;
+  const dragging = state.mode === "app" && !state.overlay && drag !== null && drag.up > 0;
+  const leavingId = settle?.kind === "home" && atHome ? settle.appId : null;
   // An app that is dark in both appearances takes white status bar glyphs.
   const activeIsDark = Boolean(
     activeAppId && getAppConfigOrNull(activeAppId)?.ios?.darkChrome
@@ -233,7 +343,7 @@ function Shell() {
     <DeviceFrame onGutterChange={setHasGutter}>
       <Wallpaper priority />
 
-      {atHome ? <HomeScreen onOpen={openFromIcon} onOpenToday={() => openPanel("today")} onOpenResume={openResume} /> : null}
+      {atHome ? <HomeScreen onOpen={openFromIcon} onOpenToday={() => openPanel("today")} onOpenResume={openResume} badges={badges} /> : null}
 
       {/*
         Every open app stays mounted, so returning to one finds it as it was.
@@ -268,6 +378,8 @@ function Shell() {
           const app = getAppConfigOrNull(appId);
           if (!app) return null;
           const isActive = appId === activeAppId;
+          const isLeaving = appId === leavingId;
+          const settlesIntoCard = inSwitcher && settle?.kind === "card";
           const isMounted = mounted.includes(appId);
           const cardOffset = cardDrag?.appId === appId ? cardDrag.offsetY : 0;
           return (
@@ -276,10 +388,17 @@ function Shell() {
               data-testid={`ios-app-${appId}`}
               className={cn(
                 inSwitcher
-                  ? "relative shrink-0 snap-center"
+                  ? cn(
+                      "relative shrink-0 snap-center",
+                      // The app the gesture let go of settles from where the
+                      // finger left it; the others arrive around it.
+                      settlesIntoCard && "ease-out animate-in",
+                      settlesIntoCard && settle.appId !== appId && "fade-in",
+                    )
                   : cn(
-                      "pointer-events-auto absolute inset-0",
-                      !isActive && "hidden",
+                      "absolute inset-0",
+                      isLeaving ? "pointer-events-none" : "pointer-events-auto",
+                      !isActive && !isLeaving && "hidden",
                     ),
               )}
               style={
@@ -290,6 +409,13 @@ function Shell() {
                       // screen's proportions.
                       width: "100%",
                       height: `${SWITCHER_CARD_SCALE * 100}%`,
+                      animationDuration: `${SETTLE_MS}ms`,
+                      ...(settlesIntoCard && settle.appId === appId
+                        ? ({
+                            "--tw-enter-scale": settle.scale,
+                            "--tw-enter-translate-y": `${settle.offsetY}px`,
+                          } as CSSProperties)
+                        : null),
                       transform: cardOffset
                         ? `translateY(${cardOffset}px)`
                         : undefined,
@@ -307,6 +433,7 @@ function Shell() {
                   // A screen on the grouped background says so, and the band
                   // behind the status bar and home indicator follows it.
                   "has-[[data-ios-chrome=grouped]]:bg-ios-system-grouped-background",
+                  "dark:has-[[data-ios-chrome=elevated]]:bg-ios-secondary-system-background",
                   inSwitcher
                     ? "pointer-events-none absolute left-0 top-0 origin-top-left overflow-hidden rounded-[2.5rem] shadow-2xl"
                     : "h-full w-full",
@@ -315,7 +442,9 @@ function Shell() {
                     launch.animate &&
                     !dragging &&
                     "duration-300 animate-in fade-in zoom-in-50",
-                  dragging && isActive && "overflow-hidden",
+                  (dragging || settle?.kind === "back") && isActive && "overflow-hidden",
+                  !inSwitcher && isActive && settle?.kind === "back" && "transition-[transform,border-radius] ease-out",
+                  isLeaving && "overflow-hidden ease-in animate-out fade-out fill-mode-forwards",
                 )}
                 // Once it has played, the launch animation must not replay when
                 // a cancelled drag hands the class back.
@@ -334,24 +463,34 @@ function Shell() {
                         height: `${100 / SWITCHER_CARD_SCALE}%`,
                         transform: `scale(${SWITCHER_CARD_SCALE})`,
                       }
-                    : {
-                        transformOrigin: dragging
-                          ? "50% 100%"
-                          : `${launch.origin.x}% ${launch.origin.y}%`,
-                        transform:
-                          dragging && isActive
-                            ? `scale(${1 - dragProgress * 0.5})`
-                            : undefined,
-                        borderRadius:
-                          dragging && isActive ? "2.5rem" : undefined,
-                      }),
+                    : isLeaving
+                      ? ({
+                          transformOrigin: "50% 100%",
+                          transform: settle?.kind === "home" ? settle.transform : undefined,
+                          borderRadius: "2.5rem",
+                          animationDuration: `${SETTLE_MS}ms`,
+                          "--tw-exit-scale": 0.2,
+                          "--tw-exit-translate-y": "-40%",
+                        } as CSSProperties)
+                      : {
+                          transformOrigin:
+                            dragging || settle?.kind === "back"
+                              ? "50% 100%"
+                              : `${launch.origin.x}% ${launch.origin.y}%`,
+                          transform: dragging && isActive && drag ? dragTransform(drag) : undefined,
+                          borderRadius: dragging && isActive ? "2.5rem" : undefined,
+                          transitionDuration: `${SETTLE_MS}ms`,
+                        }),
                 }}
               >
                 {isMounted ? (
                   <AppBoundary appName={getIOSAppName(app)}>
                     {renderIOSApp(appId, {
                       navigation: history.navigationFor(appId),
-                      focusModeActive: focusMode !== "off",
+                      focusModeActive: focusOn,
+                      inFront: isActive && state.mode === "app",
+                      onBadge,
+                      onMessagesNotification: (notification) => showMessagesBanner(notification),
                       safariPage,
                       onOpenApp: openFromApp,
                       onOpenPreviewFile: (path, url, fileType) =>
@@ -407,6 +546,18 @@ function Shell() {
       ) : null}
       {state.overlay === "today" ? <TodayView onDismiss={history.closeOverlay} onOpenApp={openFromApp} /> : null}
 
+      {banner ? (
+        <NotificationBanner
+          banner={banner}
+          onDismiss={dismissBanner}
+          onOpen={(opened) => {
+            setBanner(null);
+            setQuickLook(null);
+            if (!(state.mode === "app" && activeAppId === opened.appId)) openFromApp(opened.appId);
+          }}
+        />
+      ) : null}
+
       <StatusBar
         overWallpaper={state.mode !== "app" || activeIsDark || state.overlay !== null}
         onOpenPanel={panelsAvailable ? openPanel : null}
@@ -422,7 +573,10 @@ function Shell() {
       <HomeIndicator
         active={state.overlay !== null || quickLook !== null || state.mode === "app" || inSwitcher || state.stack.length > 0}
         overWallpaper={state.mode !== "app" || activeIsDark || state.overlay !== null}
-        onProgress={state.mode === "app" && !state.overlay ? setDragProgress : noProgress}
+        onDrag={(next) => {
+          if (next) lastDrag.current = next;
+          setDrag(next);
+        }}
         onResult={onHomeGesture}
       />
       {/* Brightness dims the simulated screen, status bar and all. */}
@@ -437,5 +591,3 @@ function Shell() {
     </DeviceFrame>
   );
 }
-
-function noProgress() {}

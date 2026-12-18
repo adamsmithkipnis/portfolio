@@ -122,6 +122,13 @@ the table is confirmed.
   release speed alone, and `isHomeGesturePaused` lets the shell show the card
   settle ("Let go") before the finger lifts. once that has shown, lifting
   cannot turn into a flick.
+- **a short swipe is the switcher, and the app follows the finger.** on the
+  phone a fast swipe went Home with nothing seen to move, and on the iPad a
+  swipe let go of early still lands in the switcher. a flick now goes Home only
+  from `homeTravelFraction` of the screen up; anything shorter opens the
+  switcher. the app in front tracks the drag (up, across and shrinking), snaps
+  back on a cancel, shrinks away on Home and settles into its card from where
+  the finger left it.
 - **a tap right after a flick loses its `click`.** in Chromium touch emulation
   a tap within roughly 400ms of a flick gets `pointerdown` and `pointerup` but
   no `click`. not yet confirmed on a real device. if it holds, Home Screen
@@ -346,6 +353,7 @@ real thing (iPadOS 27.3 screenshots from the owner's iPad were the reference):
 | panel | has | left out, because it would do nothing |
 |---|---|---|
 | Control Center | three pages, chosen from the heart, note and antenna marks on the right edge. everything: Airplane Mode, AirDrop, Wi-Fi, Bluetooth and Focus (the shared `useSystemSettings` values the Settings app shows), a Now Playing tile that opens Spotify, brightness (dims the simulated screen, `ios-dim` in the shell), volume (the site's sounds), Dark Mode, a Notes shortcut. Now Playing: volume and a button into Spotify. connectivity: the same toggles as labelled tiles. Airplane Mode swaps the status bar's signal bars for an aeroplane; Wi-Fi off removes its glyph | cellular, hotspot, VPN, flashlight, camera, rotation lock, mirroring, transport controls (Spotify is an embed the shell cannot drive), the edit and power buttons |
+| badges and banners | the Messages icon carries its unread count (`getStoredUnreadCount` until the app runs, then the app's own count). a banner drops in under the clock (`notification-banner.tsx`) when a reply arrives while Messages is behind another app, and once per browser, 30 seconds into a first visit, with the unread count (`lib/messages/first-visit.ts`, the flag the desktop's nudge shares). a tap opens Messages. a Focus silences both | message text, for the reason below; swiping a banner away (it leaves by itself); opening the conversation itself (a history entry may only be pushed by the app's own tap) |
 | Notification Center | the Lock Screen's date and clock over the wallpaper, and one notification: the unread Messages count (`getStoredUnreadCount`), which opens Messages. clearing it lasts the tab | message text (the threads are AI personas; their words stay beside the disclosure Messages shows), notification grouping and options |
 | Today View | Calendar (today's date) and Weather (current conditions for the Weather app's first city; no numbers when the forecast fails) widgets that open their apps, and a Tips card on the shell's gestures | News, Maps, Screen Time, widget editing |
 
@@ -368,11 +376,11 @@ screen sharp under the dim.
 |---|---|---|
 | Safari | Safari | converted: `components/apps/safari/safari-ios.tsx`, a bottom bar around `BrowserFrame` |
 | Finder | Files | iOS layout (large title, grouped lists), on `navigation`: folders are screens, files open in Quick Look |
-| Messages | Messages | iOS list and type sizes, on `navigation`: the list and a conversation are a screen each; the message field is a glass capsule with no bar behind it (iOS 27.2 simulator), without the "+" and dictation buttons, which would do nothing here. New Message is still a screen, not the sheet iOS presents |
+| Messages | Messages | iOS list and type sizes, on `navigation`: the list and a conversation are a screen each; the message field is a glass capsule with no bar behind it (iOS 27.2 simulator), without the "+" and dictation buttons, which would do nothing here. a conversation has no bar either (iPadOS 27.3): a glass back capsule with the unread count, the avatars, and the name in a glass capsule that opens the details, with the messages fading out under them. New Message has its "To:" field in a capsule and its contacts as rows across the screen with the typed letters in bold; it is still a screen, not the sheet iOS presents. a conversation sits on the elevated background in dark mode (`data-ios-level`), and tells the shell so (`data-ios-chrome="elevated"`). Messages is told when it is in front (`inFront`), reports its unread count for its icon's badge, and hands messages that arrive behind another app to the shell as a banner |
 | Notes | Notes | iOS list, on `navigation`: the list and a note are a screen each, held in state, not the URL |
 | Settings | Settings | iOS root (large title, grouped lists). its panels still speak of the Mac ("your Mac", "macOS version"). on `IOSAppNavigation`: each screen under the list is a history entry, so Back (the app's or the visitor's) goes up one screen |
 | Calendar | Calendar | iOS header after iPadOS 27 (`IOSNav`): glass add button, Day/Week/Month/Year capsule, month title, red Today. the two chevrons stand in for the real app's page swipe |
-| Spotify | Spotify | phone layout (`iosLayout`): filter chips, Home / Search / Your Library tabs, Spotify's own embed as the player above them. a playlist is a screen in history. no "Create" tab: it would do nothing |
+| Spotify | Spotify | phone layout (`iosLayout`): filter chips, Home / Search / Your Library tabs, Spotify's own embed as the player above them. a playlist is a screen in history, laid out as the phone app's: the cover centred on the colour wash, the name, owner and length left-aligned, shuffle and play at the right of the action row, rows of cover, title and artist. download, add and edit are left out, and so is "Create": they would do nothing |
 | Weather | Weather | on the Home Screen with its existing mobile layout. `ios` alone places an app; `mobile.supported` is the old mobile shell's |
 | Claude | Claude | after Claude on iPadOS: the conversation is the root, spark over the greeting, composer at the bottom; the chat list opens from a round button as a screen in history, with a floating compose button. the real composer's attach, dictate and voice buttons are left out |
 | Terminal, TextEdit, Preview | none | hidden on iOS, and Files' Applications list leaves them out there (the `ios` context in `lib/app-availability.ts`); Preview and TextEdit back Quick Look |
@@ -444,8 +452,9 @@ take `hideWindowControls`, since nothing on a phone can act on them.
 - Quick Look shows the file name twice, once in the sheet and once in
   `PreviewApp`'s own header.
 - the dark Messages bubble images have the site's dark background painted into
-  their corners, so a conversation keeps that background inside the shell
-  where iOS would use black. fixing it properly means new bubble artwork.
+  their corners, so a conversation sits on the elevated background inside the
+  shell (two levels off that colour) where iOS would use black. fixing it
+  properly means new bubble artwork.
 - Settings' panels describe a Mac. what an iPhone's Settings should say here is
   a content decision, not yet made.
 - deleting the open conversation in Messages returns to its list without a
