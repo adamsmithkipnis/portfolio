@@ -1,8 +1,23 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import type { PDFDocumentProxy } from "pdfjs-dist";
+import { Download, PanelLeft, Printer, RotateCcwSquare, Share, ZoomIn, ZoomOut } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getPdfProxyUrl } from "@/lib/preview-utils";
+import { getPdfSourceUrl } from "@/lib/preview-utils";
+import { useClickOutside } from "@/lib/hooks/use-click-outside";
+import { PdfThumbnails } from "@/components/apps/preview/pdf-thumbnails";
+import { PdfPageLayers, usePdfTextSelection } from "@/components/apps/preview/pdf-page-layers";
+import {
+  PDF_MAX_ZOOM,
+  PDF_MIN_ZOOM,
+  PDF_VIEWER_PADDING,
+  type PdfFitMode,
+  clampPdfZoom,
+  getPdfFitZoom,
+  getPdfZoomStep,
+} from "@/lib/pdf-zoom";
 
 interface PdfViewerProps {
   fileUrl: string;
@@ -10,6 +25,18 @@ interface PdfViewerProps {
   focusOverlayActive?: boolean;
   onRequestFocus?: () => void;
   errorContentClassName?: string;
+  /** Cmd/Ctrl +, -, 0 and 9 zoom the document while this is true. */
+  shortcutsActive?: boolean;
+  /**
+   * Places in the window's title bar for the sidebar button and the document
+   * controls, as real Preview has them. Pass both (null until mounted) from a
+   * window that has a title bar; leave them out, as the mobile shell does, and
+   * the controls sit in a strip above the document with no sidebar.
+   */
+  leadingSlot?: HTMLElement | null;
+  controlsSlot?: HTMLElement | null;
+  /** Reports the page in view, for the title bar's "Page 1 of 2" line. */
+  onPageChange?: (page: number, pageCount: number) => void;
 }
 
 // Rendered with pdf.js rather than an <iframe>, because inline PDF display via
@@ -17,7 +44,181 @@ interface PdfViewerProps {
 // nothing, and browsers set to "download PDFs instead of opening them" show an
 // empty pane. Canvas rendering behaves identically everywhere.
 const PDF_WORKER_SRC = "/pdf.worker.min.mjs";
-const RENDER_SCALE = 1.5; // crisp at typical window widths without ballooning memory
+// PDF units are 1/72in and CSS pixels 1/96in, so 100% zoom is this many CSS
+// pixels per PDF unit.
+const CSS_UNITS = 96 / 72;
+const MAX_PIXEL_RATIO = 2;
+// Keeps one page's bitmap within what browsers will allocate at high zoom.
+const MAX_CANVAS_PIXELS = 16_000_000;
+const PRINT_SCALE = 2;
+const PAGE_GAP = 16;
+// Documents up to this length load every page's text at once, so the browser's
+// find reaches pages that haven't been drawn. Longer ones load it as you scroll.
+const MAX_PAGES_WITH_ALL_TEXT = 50;
+
+interface PageSize {
+  width: number;
+  height: number;
+}
+
+// Matches the title bar buttons in preview-window.tsx
+const toolbarButtonClass =
+  "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-zinc-600 transition-colors can-hover:hover:bg-zinc-300 can-hover:hover:text-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 dark:text-zinc-400 can-hover:dark:hover:bg-zinc-700 can-hover:dark:hover:text-zinc-200";
+
+function isCancelled(error: unknown): boolean {
+  return error instanceof Error && error.name === "RenderingCancelledException";
+}
+
+interface PdfPageProps {
+  pdf: PDFDocumentProxy;
+  pageNumber: number;
+  pageCount: number;
+  fileName: string;
+  /** Zoom the page is laid out at; follows the controls immediately. */
+  zoom: number;
+  /** Zoom the bitmap is drawn at; trails `zoom` so dragging stays smooth. */
+  renderZoom: number;
+  rotation: number;
+  /** Unrotated size to hold in the layout until this page's own is known. */
+  fallbackSize: PageSize;
+  scrollRoot: HTMLDivElement | null;
+  registerElement: (pageNumber: number, element: HTMLDivElement | null) => void;
+  onGoToPage: (pageNumber: number) => void;
+}
+
+function PdfPage({
+  pdf,
+  pageNumber,
+  pageCount,
+  fileName,
+  zoom,
+  renderZoom,
+  rotation,
+  fallbackSize,
+  scrollRoot,
+  registerElement,
+  onGoToPage,
+}: PdfPageProps) {
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [size, setSize] = useState<PageSize | null>(null);
+  const [isNear, setIsNear] = useState(pageNumber === 1);
+  const [hasText, setHasText] = useState(false);
+
+  const setWrapper = useCallback(
+    (element: HTMLDivElement | null) => {
+      wrapperRef.current = element;
+      registerElement(pageNumber, element);
+    },
+    [pageNumber, registerElement]
+  );
+
+  // Only draw pages on or near the screen, so long documents open quickly and
+  // a zoom change doesn't redraw every page at once.
+  useEffect(() => {
+    const element = wrapperRef.current;
+    if (!element || !scrollRoot) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsNear(entry.isIntersecting),
+      { root: scrollRoot, rootMargin: "100% 0px" }
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [scrollRoot]);
+
+  useEffect(() => {
+    if (!isNear) return;
+    let cancelled = false;
+    let renderTask: { cancel: () => void; promise: Promise<unknown> } | null = null;
+
+    (async () => {
+      try {
+        const page = await pdf.getPage(pageNumber);
+        if (cancelled) return;
+
+        const pageRotation = (((page.rotate + rotation) % 360) + 360) % 360;
+        // Kept unrotated so pages that haven't been drawn yet can still turn
+        const unrotated = page.getViewport({ scale: CSS_UNITS, rotation: page.rotate });
+        setSize({ width: unrotated.width, height: unrotated.height });
+        const base = page.getViewport({ scale: CSS_UNITS, rotation: pageRotation });
+
+        const pixelRatio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+        let scale = CSS_UNITS * renderZoom * pixelRatio;
+        const pixels = (base.width / CSS_UNITS) * (base.height / CSS_UNITS) * scale * scale;
+        if (pixels > MAX_CANVAS_PIXELS) scale *= Math.sqrt(MAX_CANVAS_PIXELS / pixels);
+        const viewport = page.getViewport({ scale, rotation: pageRotation });
+
+        // Draw off screen and swap in when finished, so the previous bitmap
+        // stays visible instead of flashing blank during a redraw.
+        const buffer = document.createElement("canvas");
+        buffer.width = Math.max(1, Math.floor(viewport.width));
+        buffer.height = Math.max(1, Math.floor(viewport.height));
+        const bufferContext = buffer.getContext("2d");
+        if (!bufferContext) return;
+
+        renderTask = page.render({ canvasContext: bufferContext, viewport });
+        await renderTask.promise;
+        if (cancelled) return;
+
+        const canvas = canvasRef.current;
+        const context = canvas?.getContext("2d");
+        if (!canvas || !context) return;
+        canvas.width = buffer.width;
+        canvas.height = buffer.height;
+        context.drawImage(buffer, 0, 0);
+      } catch (error) {
+        // A superseded draw is expected; a page that fails to draw is left blank
+        // rather than taking the whole document down.
+        if (!cancelled && !isCancelled(error)) console.error("Preview could not draw a PDF page", error);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      renderTask?.cancel();
+    };
+  }, [pdf, pageNumber, renderZoom, rotation, isNear]);
+
+  const unrotatedSize = size ?? fallbackSize;
+  const layout =
+    rotation % 180 !== 0
+      ? { width: unrotatedSize.height, height: unrotatedSize.width }
+      : unrotatedSize;
+
+  return (
+    <div
+      ref={setWrapper}
+      data-page-number={pageNumber}
+      role="group"
+      aria-label={`Page ${pageNumber} of ${pageCount}`}
+      className="relative mx-auto shrink-0 overflow-hidden rounded bg-white shadow-sm"
+      style={{
+        width: layout.width * zoom,
+        height: layout.height * zoom,
+        marginBottom: pageNumber === pageCount ? 0 : PAGE_GAP,
+      }}
+    >
+      {/* A page with no text of its own, such as a scan, is announced as a picture */}
+      <canvas
+        ref={canvasRef}
+        role="img"
+        aria-hidden={hasText}
+        aria-label={`${fileName}, page ${pageNumber} of ${pageCount}`}
+        className="block h-full w-full"
+      />
+      {(isNear || pageCount <= MAX_PAGES_WITH_ALL_TEXT) && (
+        <PdfPageLayers
+          pdf={pdf}
+          pageNumber={pageNumber}
+          scale={CSS_UNITS * zoom}
+          rotation={rotation}
+          onGoToPage={onGoToPage}
+          onHasTextChange={setHasText}
+        />
+      )}
+    </div>
+  );
+}
 
 export function PdfViewer({
   fileUrl,
@@ -25,23 +226,51 @@ export function PdfViewer({
   focusOverlayActive = false,
   onRequestFocus,
   errorContentClassName,
+  shortcutsActive = false,
+  leadingSlot,
+  controlsSlot,
+  onPageChange,
 }: PdfViewerProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
+  const inTitleBar = controlsSlot !== undefined;
+  const [scrollRoot, setScrollRoot] = useState<HTMLDivElement | null>(null);
+  const pageElementsRef = useRef(new Map<number, HTMLDivElement>());
+  const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
+  const [firstPageSize, setFirstPageSize] = useState<PageSize | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [pageCount, setPageCount] = useState(0);
+  const [viewerSize, setViewerSize] = useState<PageSize | null>(null);
+  const [fitMode, setFitMode] = useState<PdfFitMode | null>("auto");
+  const [manualZoom, setManualZoom] = useState(1);
+  const [rotation, setRotation] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [printing, setPrinting] = useState(false);
+  // null follows the default: open for documents with more than one page
+  const [sidebarChoice, setSidebarChoice] = useState<boolean | null>(null);
+  const [isShareOpen, setIsShareOpen] = useState(false);
+  const shareRef = useRef<HTMLDivElement>(null);
+  const shareMenuId = useId();
+  const closeShare = useCallback(() => setIsShareOpen(false), []);
+  useClickOutside(shareRef, closeShare, isShareOpen);
 
-  const proxyUrl = getPdfProxyUrl(fileUrl);
+  const sourceUrl = getPdfSourceUrl(fileUrl);
+  const pageCount = pdf?.numPages ?? 0;
 
+  // Load the document
   useEffect(() => {
     let cancelled = false;
-    const container = containerRef.current;
-    if (!container) return;
+    let loadingTask: { destroy: () => Promise<void> } | null = null;
 
     setLoading(true);
     setFailed(false);
-    container.replaceChildren();
+    setPdf(null);
+    setFirstPageSize(null);
+    setCurrentPage(1);
+    setRotation(0);
+    setSidebarChoice(null);
+    setIsShareOpen(false);
+    setFitMode("auto");
+    pageElementsRef.current.clear();
 
     (async () => {
       try {
@@ -49,30 +278,17 @@ export function PdfViewer({
         const pdfjs = await import("pdfjs-dist");
         pdfjs.GlobalWorkerOptions.workerSrc = PDF_WORKER_SRC;
 
-        const document = await pdfjs.getDocument({ url: proxyUrl }).promise;
+        const task = pdfjs.getDocument({ url: sourceUrl });
+        loadingTask = task;
+        const document = await task.promise;
         if (cancelled) return;
-        setPageCount(document.numPages);
 
-        for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
-          const page = await document.getPage(pageNumber);
-          if (cancelled) return;
+        const firstPage = await document.getPage(1);
+        if (cancelled) return;
+        const viewport = firstPage.getViewport({ scale: CSS_UNITS, rotation: firstPage.rotate });
 
-          const viewport = page.getViewport({ scale: RENDER_SCALE });
-          const canvas = window.document.createElement("canvas");
-          const context = canvas.getContext("2d");
-          if (!context) continue;
-
-          canvas.width = viewport.width;
-          canvas.height = viewport.height;
-          canvas.className = "mx-auto mb-4 block h-auto w-full max-w-3xl rounded shadow-sm";
-          canvas.setAttribute("role", "img");
-          canvas.setAttribute("aria-label", `${fileName}, page ${pageNumber} of ${document.numPages}`);
-          container.appendChild(canvas);
-
-          await page.render({ canvasContext: context, viewport }).promise;
-          if (cancelled) return;
-        }
-
+        setFirstPageSize({ width: viewport.width, height: viewport.height });
+        setPdf(document);
         setLoading(false);
       } catch {
         if (cancelled) return;
@@ -83,8 +299,196 @@ export function PdfViewer({
 
     return () => {
       cancelled = true;
+      void loadingTask?.destroy();
     };
-  }, [proxyUrl, fileName, attempt]);
+  }, [sourceUrl, attempt]);
+
+  // Track the scroll area so the fit modes follow the window as it resizes
+  useEffect(() => {
+    if (!scrollRoot) return;
+    const update = () => setViewerSize({ width: scrollRoot.clientWidth, height: scrollRoot.clientHeight });
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(scrollRoot);
+    return () => observer.disconnect();
+  }, [scrollRoot]);
+
+  const isQuarterTurn = rotation % 180 !== 0;
+  const fitPageSize =
+    firstPageSize && isQuarterTurn
+      ? { width: firstPageSize.height, height: firstPageSize.width }
+      : firstPageSize;
+
+  const zoom =
+    fitMode && fitPageSize && viewerSize
+      ? getPdfFitZoom(fitMode, fitPageSize, viewerSize)
+      : clampPdfZoom(manualZoom);
+
+  // Redraw bitmaps shortly after the zoom settles rather than on every step of
+  // a window resize.
+  const [renderZoom, setRenderZoom] = useState(zoom);
+  useEffect(() => {
+    const timeoutId = setTimeout(() => setRenderZoom(zoom), 150);
+    return () => clearTimeout(timeoutId);
+  }, [zoom]);
+
+  const zoomIn = useCallback(() => {
+    setManualZoom(getPdfZoomStep(zoom, 1));
+    setFitMode(null);
+  }, [zoom]);
+
+  const zoomOut = useCallback(() => {
+    setManualZoom(getPdfZoomStep(zoom, -1));
+    setFitMode(null);
+  }, [zoom]);
+
+  const resetZoom = useCallback(() => {
+    setManualZoom(1);
+    setFitMode(null);
+  }, []);
+
+  const zoomToFit = useCallback(() => setFitMode("page"), []);
+
+  const rotateLeft = useCallback(() => {
+    setRotation((current) => (current + 270) % 360);
+  }, []);
+
+  const registerElement = useCallback((pageNumber: number, element: HTMLDivElement | null) => {
+    if (element) pageElementsRef.current.set(pageNumber, element);
+    else pageElementsRef.current.delete(pageNumber);
+  }, []);
+
+  const goToPage = useCallback(
+    (pageNumber: number) => {
+      const element = pageElementsRef.current.get(pageNumber);
+      if (!element || !scrollRoot) return;
+      scrollRoot.scrollTop = element.offsetTop - PDF_VIEWER_PADDING;
+      setCurrentPage(pageNumber);
+    },
+    [scrollRoot]
+  );
+
+  usePdfTextSelection(scrollRoot);
+
+  // The current page is the one crossing the middle of the scroll area
+  useEffect(() => {
+    if (!scrollRoot || pageCount === 0) return;
+    let frame = 0;
+
+    const update = () => {
+      frame = 0;
+      const middle = scrollRoot.scrollTop + scrollRoot.clientHeight / 2;
+      let page = 1;
+      for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
+        const element = pageElementsRef.current.get(pageNumber);
+        if (!element || element.offsetTop > middle) break;
+        page = pageNumber;
+      }
+      setCurrentPage(page);
+    };
+
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+
+    scrollRoot.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      scrollRoot.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [scrollRoot, pageCount]);
+
+  useEffect(() => {
+    if (pageCount > 0) onPageChange?.(currentPage, pageCount);
+  }, [currentPage, pageCount, onPageChange]);
+
+  // Zoom shortcuts, as in Preview's View menu: 0 is Actual Size, 9 Zoom to Fit
+  useEffect(() => {
+    if (!shortcutsActive) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey)) return;
+      if (event.key === "=" || event.key === "+") {
+        event.preventDefault();
+        zoomIn();
+      } else if (event.key === "-") {
+        event.preventDefault();
+        zoomOut();
+      } else if (event.key === "0") {
+        event.preventDefault();
+        resetZoom();
+      } else if (event.key === "9") {
+        event.preventDefault();
+        zoomToFit();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [shortcutsActive, zoomIn, zoomOut, resetZoom, zoomToFit]);
+
+  useEffect(() => {
+    if (!isShareOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsShareOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isShareOpen]);
+
+  // Printing draws every page to an image inside a hidden frame and prints
+  // that, so it doesn't depend on the browser's own PDF plugin either.
+  const print = useCallback(async () => {
+    if (!pdf || printing) return;
+    setPrinting(true);
+
+    try {
+      const images: string[] = [];
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+        const page = await pdf.getPage(pageNumber);
+        const viewport = page.getViewport({ scale: PRINT_SCALE, rotation: (page.rotate + rotation) % 360 });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.floor(viewport.width);
+        canvas.height = Math.floor(viewport.height);
+        const context = canvas.getContext("2d");
+        if (!context) continue;
+        await page.render({ canvasContext: context, viewport }).promise;
+        images.push(canvas.toDataURL("image/jpeg", 0.92));
+      }
+
+      const frame = document.createElement("iframe");
+      frame.setAttribute("aria-hidden", "true");
+      frame.tabIndex = -1;
+      frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
+
+      const printDocument = document.implementation.createHTMLDocument(fileName);
+      const style = printDocument.createElement("style");
+      style.textContent =
+        "@page{margin:0}html,body{margin:0}img{display:block;width:100%;break-after:page}img:last-child{break-after:auto}";
+      printDocument.head.appendChild(style);
+      for (const source of images) {
+        const image = printDocument.createElement("img");
+        image.src = source;
+        image.alt = "";
+        printDocument.body.appendChild(image);
+      }
+
+      const remove = () => frame.remove();
+      frame.addEventListener("load", () => {
+        const frameWindow = frame.contentWindow;
+        if (!frameWindow) return remove();
+        frameWindow.addEventListener("afterprint", remove);
+        frameWindow.focus();
+        frameWindow.print();
+      });
+      frame.srcdoc = `<!doctype html>${printDocument.documentElement.outerHTML}`;
+      document.body.appendChild(frame);
+    } catch (error) {
+      console.error("Preview could not print the PDF", error);
+    } finally {
+      setPrinting(false);
+    }
+  }, [pdf, printing, rotation, fileName]);
 
   const retry = useCallback(() => {
     setFailed(false);
@@ -112,7 +516,7 @@ export function PdfViewer({
               Retry
             </button>
             <a
-              href={proxyUrl}
+              href={sourceUrl}
               download={fileName}
               className="inline-flex items-center gap-2 px-4 py-2 bg-zinc-200 dark:bg-zinc-700 rounded-lg hover:bg-zinc-300 dark:hover:bg-zinc-600 transition-colors"
             >
@@ -137,8 +541,111 @@ export function PdfViewer({
     );
   }
 
+  const ready = !!pdf && !!firstPageSize;
+  const sidebarOpen = inTitleBar && ready && (sidebarChoice ?? pageCount > 1);
+  const menuItemClass =
+    "flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[13px] can-hover:hover:bg-blue-500 can-hover:hover:text-white focus-visible:bg-blue-500 focus-visible:text-white focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40";
+
+  const sidebarButton = (
+    <button
+      type="button"
+      onClick={() => setSidebarChoice(!sidebarOpen)}
+      disabled={!ready}
+      aria-label={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
+      aria-pressed={sidebarOpen}
+      title={sidebarOpen ? "Hide Sidebar" : "Show Sidebar"}
+      className={toolbarButtonClass}
+    >
+      <PanelLeft aria-hidden="true" className="h-4 w-4" />
+    </button>
+  );
+
+  const controls = (
+    <>
+      <button
+        type="button"
+        onClick={zoomOut}
+        disabled={!ready || zoom <= PDF_MIN_ZOOM}
+        aria-label="Zoom out"
+        title="Zoom Out (Cmd -)"
+        className={toolbarButtonClass}
+      >
+        <ZoomOut aria-hidden="true" className="h-4 w-4" />
+      </button>
+      <button
+        type="button"
+        onClick={zoomIn}
+        disabled={!ready || zoom >= PDF_MAX_ZOOM}
+        aria-label="Zoom in"
+        title="Zoom In (Cmd +)"
+        className={toolbarButtonClass}
+      >
+        <ZoomIn aria-hidden="true" className="h-4 w-4" />
+      </button>
+      <div ref={shareRef} className="relative flex">
+        <button
+          type="button"
+          onClick={() => setIsShareOpen((open) => !open)}
+          aria-label="Share"
+          aria-haspopup="menu"
+          aria-expanded={isShareOpen}
+          aria-controls={shareMenuId}
+          title="Share"
+          className={cn(
+            toolbarButtonClass,
+            isShareOpen && "bg-zinc-300 text-zinc-800 dark:bg-zinc-700 dark:text-zinc-200"
+          )}
+        >
+          <Share aria-hidden="true" className="h-4 w-4" />
+        </button>
+        {isShareOpen && (
+          <div
+            id={shareMenuId}
+            role="menu"
+            aria-label="Share"
+            className="absolute right-0 top-[calc(100%+12px)] z-30 w-40 cursor-default rounded-xl border border-black/10 bg-zinc-100/95 p-1 text-zinc-900 shadow-2xl backdrop-blur-2xl dark:border-white/15 dark:bg-zinc-800/95 dark:text-zinc-100"
+          >
+            <a
+              role="menuitem"
+              href={sourceUrl}
+              download={fileName}
+              onClick={closeShare}
+              className={menuItemClass}
+            >
+              <Download aria-hidden="true" className="h-3.5 w-3.5" />
+              Download
+            </a>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                closeShare();
+                void print();
+              }}
+              disabled={!ready || printing}
+              className={menuItemClass}
+            >
+              <Printer aria-hidden="true" className="h-3.5 w-3.5" />
+              Print…
+            </button>
+          </div>
+        )}
+      </div>
+      <button
+        type="button"
+        onClick={rotateLeft}
+        disabled={!ready}
+        aria-label="Rotate left"
+        title="Rotate Left"
+        className={toolbarButtonClass}
+      >
+        <RotateCcwSquare aria-hidden="true" className="h-4 w-4" />
+      </button>
+    </>
+  );
+
   return (
-    <div className="relative h-full w-full bg-zinc-100 dark:bg-zinc-900">
+    <div className="relative flex h-full w-full flex-col bg-zinc-100 dark:bg-zinc-900">
       {focusOverlayActive && onRequestFocus && (
         <div
           className="absolute inset-0 z-10"
@@ -152,22 +659,77 @@ export function PdfViewer({
           }}
         />
       )}
-      {loading && (
-        <div className="absolute inset-0 z-[1] flex items-center justify-center bg-zinc-100 dark:bg-zinc-900">
-          <div className="flex flex-col items-center gap-2 text-zinc-500 dark:text-zinc-400">
-            <svg className="w-8 h-8 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="10" strokeOpacity="0.25" />
-              <path d="M12 2a10 10 0 0 1 10 10" strokeLinecap="round" />
-            </svg>
-            <span className="text-sm">Loading PDF...</span>
-          </div>
+
+      {inTitleBar ? (
+        <>
+          {leadingSlot && createPortal(sidebarButton, leadingSlot)}
+          {controlsSlot && createPortal(controls, controlsSlot)}
+        </>
+      ) : (
+        <div
+          role="toolbar"
+          aria-label="PDF controls"
+          className="flex h-9 shrink-0 select-none items-center justify-between gap-2 border-b border-zinc-300 bg-zinc-200/70 px-2 text-xs text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-400"
+        >
+          <span className="whitespace-nowrap tabular-nums">
+            {ready ? `Page ${currentPage} of ${pageCount}` : ""}
+          </span>
+          <div className="flex items-center gap-1">{controls}</div>
         </div>
       )}
-      <div
-        ref={containerRef}
-        data-page-count={pageCount}
-        className="h-full w-full overflow-auto p-4"
-      />
+
+      <div className="flex min-h-0 flex-1">
+        {sidebarOpen && pdf && firstPageSize && (
+          <PdfThumbnails
+            pdf={pdf}
+            currentPage={currentPage}
+            rotation={rotation}
+            fallbackSize={firstPageSize}
+            onSelect={goToPage}
+          />
+        )}
+      <div className="relative min-h-0 min-w-0 flex-1">
+        {loading && (
+          <div className="absolute inset-0 z-[1] flex items-center justify-center bg-zinc-100 dark:bg-zinc-900">
+            <div className="flex flex-col items-center gap-2 text-zinc-500 dark:text-zinc-400">
+              <svg className="w-8 h-8 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="10" strokeOpacity="0.25" />
+                <path d="M12 2a10 10 0 0 1 10 10" strokeLinecap="round" />
+              </svg>
+              <span className="text-sm">Loading PDF...</span>
+            </div>
+          </div>
+        )}
+        <div
+          ref={setScrollRoot}
+          data-page-count={pageCount}
+          className="relative h-full w-full overflow-auto"
+          style={{ padding: PDF_VIEWER_PADDING }}
+        >
+          {/* min-w-max lets a page wider than the window scroll sideways from its left edge */}
+          <div className="flex min-w-max flex-col">
+            {pdf &&
+              firstPageSize &&
+              Array.from({ length: pdf.numPages }, (_, index) => (
+                <PdfPage
+                  key={index + 1}
+                  pdf={pdf}
+                  pageNumber={index + 1}
+                  pageCount={pdf.numPages}
+                  fileName={fileName}
+                  zoom={zoom}
+                  renderZoom={renderZoom}
+                  rotation={rotation}
+                  fallbackSize={firstPageSize}
+                  scrollRoot={scrollRoot}
+                  registerElement={registerElement}
+                  onGoToPage={goToPage}
+                />
+              ))}
+          </div>
+        </div>
+      </div>
+      </div>
     </div>
   );
 }

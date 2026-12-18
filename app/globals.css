@@ -519,3 +519,64 @@ html, body {
 
   color-scheme: dark;
 }
+
+/*
+ * Preview's PDF text layer: pdf.js positions one transparent span per run of
+ * text over the drawn page, sized by --scale-factor. Based on pdfjs-dist's
+ * web/pdf_viewer.css; compare the two when upgrading pdfjs-dist.
+ */
+.pdf-text-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: clip;
+  line-height: 1;
+  letter-spacing: normal;
+  text-align: initial;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+}
+
+.pdf-text-layer :is(span, br) {
+  position: absolute;
+  z-index: 1;
+  color: transparent;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+
+.pdf-text-layer span.markedContent {
+  top: 0;
+  height: 0;
+}
+
+.pdf-text-layer ::selection {
+  color: transparent;
+  background: color-mix(in srgb, Highlight 70%, transparent);
+}
+
+.pdf-text-layer br::selection {
+  background: transparent;
+}
+
+.pdf-text-end {
+  position: absolute;
+  inset: 100% 0 0;
+  z-index: 0;
+  display: block;
+  cursor: default;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.pdf-text-layer.selecting .pdf-text-end {
+  top: 0;
+}
+
+/* pdf.js measures fonts on a canvas it appends to <body> */
+.hiddenCanvasElement {
+  display: none;
+}

@@ -2,8 +2,16 @@ import { getLocalPreviewAssetUrl, PROJECTS_DIR } from "@/lib/file-route-utils";
 
 export const PREVIEW_TITLE_BAR_HEIGHT = 44;
 
-export function getPdfProxyUrl(fileUrl: string): string {
-  if (fileUrl.startsWith("/api/preview/pdf?")) {
+/**
+ * Where the PDF viewer loads a file from. Files on this site are fetched
+ * directly: the proxy re-fetches them server-side without the visitor's
+ * cookies, which fails on a password-protected deployment. Only files on
+ * another host go through the proxy, because the browser cannot read those
+ * cross-origin.
+ */
+export function getPdfSourceUrl(fileUrl: string): string {
+  const isOnThisSite = fileUrl.startsWith("/") && !fileUrl.startsWith("//");
+  if (isOnThisSite) {
     return fileUrl;
   }
   return `/api/preview/pdf?url=${encodeURIComponent(fileUrl)}`;
