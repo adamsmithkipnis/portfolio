@@ -313,13 +313,14 @@ export function AppearancePanel({ isMobile = false, scrollToOSVersion, onScrollC
           </div>
         </div>
 
-        {/* macOS Version section */}
-        <div ref={osVersionRef} className="pt-4">
+        {/* macOS Version section. It picks the desktop's wallpaper, which the
+            iOS shell does not show, so the shell leaves it out. */}
+        <div ref={osVersionRef} className="pt-4 ios:hidden">
           <p className="text-sm text-muted-foreground uppercase tracking-wide px-2">
             macOS Version
           </p>
         </div>
-        <div className="rounded-xl bg-background p-4">
+        <div className="rounded-xl bg-background p-4 ios:hidden">
           <div className="grid grid-cols-3 gap-2">
             {OS_VERSIONS.map((os) => (
               <OSVersionCard

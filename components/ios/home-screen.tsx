@@ -35,8 +35,9 @@ export function HomeScreen({ onOpen, onOpenToday }: HomeScreenProps) {
           <AppIcon key={app.id} app={app} onOpen={onOpen} />
         ))}
       </div>
-      <PageDots current="home" onSwitch={onOpenToday} />
+      <PageDots onOpenToday={onOpenToday} />
       <Glass
+        variant="clear"
         className="flex items-center justify-evenly px-2 py-4"
         style={{
           marginInline: "var(--ios-dock-inset)",

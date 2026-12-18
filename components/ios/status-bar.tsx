@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { type GestureSample, type TopEdgeTarget, GESTURE_TUNING, resolvePullDown } from "@/lib/ios/gestures";
+import { useSystemSettings } from "@/lib/system-settings-context";
 import { cn } from "@/lib/utils";
 import { formatClockTime, useClock } from "./use-clock";
 
@@ -23,6 +24,15 @@ function WifiGlyph() {
       <path d="M1.2 4.3a10.4 10.4 0 0 1 14.6 0" strokeWidth="2.1" />
       <path d="M3.9 7a6.6 6.6 0 0 1 9.2 0" strokeWidth="2.1" />
       <circle cx="8.5" cy="10.2" r="1.6" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+/** Airplane Mode: the aeroplane stands where the signal bars were. */
+function AirplaneGlyph() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden data-testid="ios-status-airplane">
+      <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5Z" />
     </svg>
   );
 }
@@ -122,6 +132,7 @@ function PullStrip({ panel, onOpen }: { panel: TopEdgeTarget; onOpen: (panel: To
  */
 export function StatusBar({ overWallpaper, returnTo = null, onOpenPanel }: StatusBarProps) {
   const now = useClock();
+  const { airplaneMode, wifiEnabled } = useSystemSettings();
 
   return (
     <div
@@ -151,8 +162,8 @@ export function StatusBar({ overWallpaper, returnTo = null, onOpenPanel }: Statu
         ) : null}
       </span>
       <span className="relative flex items-center gap-1.5" aria-hidden>
-        <SignalGlyph />
-        <WifiGlyph />
+        {airplaneMode ? <AirplaneGlyph /> : <SignalGlyph />}
+        {wifiEnabled ? <WifiGlyph /> : null}
         <BatteryGlyph />
       </span>
     </div>

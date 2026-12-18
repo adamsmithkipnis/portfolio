@@ -370,7 +370,7 @@ export function FinderApp({
   }, []);
 
   const canGoForward = historyIndex < pathHistory.length - 1;
-  const finderContext = isMobile ? "mobile" : "desktop";
+  const finderContext = navigation ? "ios" : isMobile ? "mobile" : "desktop";
   const finderVisibleApps = useMemo(
     () => getFinderVisibleApps(finderContext),
     [finderContext]

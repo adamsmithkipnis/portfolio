@@ -61,6 +61,12 @@
   --ios-glass-blur: 20px;
   --ios-glass-tint: 82%;
   --ios-glass-saturate: 180%;
+  --ios-glass-clear-fill: rgb(255 255 255 / 0.16);
+  --ios-glass-rim: rgb(255 255 255 / 0.42);
+  --ios-glass-rim-soft: rgb(255 255 255 / 0.14);
+  --ios-cc-unit: 72px;
+  --ios-cc-gap: 12px;
+  --ios-cc-radius: 33px;
   --ios-icon-radius: 23.5%;
   --ios-list-radius: 26px;
   --ios-dock-radius: 38px;

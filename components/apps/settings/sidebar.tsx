@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { Settings, Paintbrush, Search, X, ChevronRight, Plane, Wifi, Bluetooth, Radio, Link2, Battery, Moon, PanelTop } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useSystemSettings } from "@/lib/system-settings-context";
 import { SettingsSwitch } from "./settings-switch";
 import { SettingsCategory, SettingsPanel } from "./settings-app";
 import { SidebarNav } from "./sidebar-nav";
@@ -98,7 +99,7 @@ export function Sidebar({
 }: SidebarProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [isScrolled, setIsScrolled] = useState(false);
-  const [airplaneMode, setAirplaneMode] = useState(false);
+  const { airplaneMode, setAirplaneMode } = useSystemSettings();
 
   const query = searchQuery.toLowerCase();
 

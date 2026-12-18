@@ -12,11 +12,15 @@ interface AppBoundaryProps {
  * app takes the whole simulated phone down with it; with it the app's screen
  * says so, and the Home Screen and every other app carry on.
  */
-export class AppBoundary extends Component<AppBoundaryProps, { failed: boolean }> {
-  state = { failed: false };
+export class AppBoundary extends Component<AppBoundaryProps, { failed: boolean; reason: string }> {
+  state = { failed: false, reason: "" };
 
-  static getDerivedStateFromError() {
-    return { failed: true };
+  static getDerivedStateFromError(error: unknown) {
+    return { failed: true, reason: error instanceof Error ? error.message : String(error) };
+  }
+
+  componentDidCatch(error: unknown) {
+    console.error(`[ios] ${this.props.appName} failed`, error);
   }
 
   render() {
@@ -32,10 +36,16 @@ export class AppBoundary extends Component<AppBoundaryProps, { failed: boolean }
         <button
           type="button"
           className="min-h-11 rounded-full bg-ios-secondary-system-fill px-5 text-ios-headline text-ios-system-blue"
-          onClick={() => this.setState({ failed: false })}
+          onClick={() => this.setState({ failed: false, reason: "" })}
         >
           Try Again
         </button>
+        {/* What failed, small: a crash seen on a phone has no console to read. */}
+        {this.state.reason ? (
+          <p className="max-w-full break-words text-ios-caption2 text-ios-tertiary-label" data-testid="ios-app-failed-reason">
+            {this.state.reason}
+          </p>
+        ) : null}
       </div>
     );
   }

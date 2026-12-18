@@ -1,7 +1,8 @@
 import { APPS } from "@/lib/app-config";
 import type { AppConfig } from "@/types/apps";
 
-export type AvailabilityContext = "desktop" | "mobile";
+/** `ios` is the iOS shell, which can open only the apps it has a place for. */
+export type AvailabilityContext = "desktop" | "mobile" | "ios";
 
 const DEFAULT_MOBILE_FALLBACK_APP_ID = "notes";
 const DEFAULT_MOBILE_ROUTE_REDIRECT = "/";
@@ -31,6 +32,7 @@ export function isAppVisibleInFinderApplications(app: AppConfig, context: Availa
   if (app.id === "finder") return false;
   if (app.showInFinderApplications === false) return false;
   if (context === "mobile" && app.mobile?.showInFinderApplications === false) return false;
+  if (context === "ios") return app.ios !== undefined && app.ios.placement !== "hidden";
   return true;
 }
 

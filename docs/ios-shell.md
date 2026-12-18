@@ -24,7 +24,7 @@ intercept a swipe that starts there, and should not try. so:
 | edge swipe back | Safari / Android back | **align, don't block.** every app open and in-app push writes a history entry (`pushUrl` in `lib/set-url.ts`), inside the tap that causes it, so the visitor's real back swipe *is* the simulated back. a transition caused by `popstate` is instant, because the browser already animated it; a tap on the back chevron animates |
 | pull down from the top (Notification Center, Control Center) | pull-to-refresh, the real status bar | the start zone is our simulated status bar, inside the viewport. the body never scrolls (`h-dvh`, `overscroll-behavior: none`) |
 | pull down on Home (Spotlight) | pull-to-refresh | as above, plus the Search pill above the dock as a tap target |
-| swipe right on Home (Today View) | Safari / Android back, which start at the screen edge | the swipe is read on the Home Screen page itself, inside the frame (`resolvePageSwipe`); the page dots above the dock are the tap equivalent |
+| swipe right on Home (Today View) | Safari / Android back, which start at the screen edge | the swipe is read on the Home Screen page itself, inside the frame (`resolvePageSwipe`); the Today mark beside the page dot above the dock is the tap equivalent |
 | pinch, double-tap, long-press | page zoom, the text callout | `touch-action: pan-x pan-y` on the shell root (not `manipulation`, which still allows pinch-zoom); `-webkit-touch-callout: none` and `select-none` on chrome |
 | any gesture over Safari's iframe | the iframe swallows touches | gesture strips are shell-owned and sit outside the iframe |
 
@@ -32,7 +32,7 @@ rules that follow from it:
 
 - **every gesture has a tap equivalent.** tap the home indicator for the
   switcher, the status bar clock for Notification Center, its right cluster for
-  Control Center, a page dot for Today View, a card to open it. this is also
+  Control Center, the Today mark for Today View, a card to open it. this is also
   the accessibility path.
 - **the landing teaches the model.** a visitor with no deep link arrives in the
   App Switcher with Safari centred (`createInitialSceneState`).
@@ -301,10 +301,12 @@ status bar and home indicator.
   the clock's two thirds open Notification Center and the right third Control
   Center (`GESTURE_TUNING.controlCenterFraction`), by a pull down
   (`resolvePullDown`) or a tap. Today View opens from the Home Screen by a
-  swipe right or its page dot. the panels do not follow the finger yet: they
+  swipe right or the Today mark beside Home's page dot. the panels do not follow the finger yet: they
   open when it lifts
 - **closing.** the home indicator (swipe or tap), a tap on empty space, Escape,
-  and Back. Today View also closes by a swipe left and its other page dot
+  and Back. Today View also closes by a swipe left. it is an overlay, so it has no
+  page dots of its own. a dismiss within 350ms of opening is ignored: it is
+  the click that trails the opening tap, landing on the new panel's empty space
 - **history.** a panel is an entry (`overlay` on `IOSHistoryEntry`), so Back
   closes it and Forward shows it again (the `panel` pop effect). an app opened
   *from* a panel (a widget, a notification) replaces the panel's entry, so Back
@@ -316,9 +318,18 @@ real thing (iPadOS 27.3 screenshots from the owner's iPad were the reference):
 
 | panel | has | left out, because it would do nothing |
 |---|---|---|
-| Control Center | Wi-Fi, Bluetooth, AirDrop and Focus (the shared `useSystemSettings` values the Settings app shows), brightness (dims the simulated screen, `ios-dim` in the shell), volume (the site's sounds), Dark Mode, a Notes shortcut | Airplane Mode, cellular, hotspot, flashlight, camera, rotation lock, mirroring, Now Playing (Spotify is an embed the shell cannot drive), the edit and power buttons |
+| Control Center | three pages, chosen from the heart, note and antenna marks on the right edge. everything: Airplane Mode, AirDrop, Wi-Fi, Bluetooth and Focus (the shared `useSystemSettings` values the Settings app shows), a Now Playing tile that opens Spotify, brightness (dims the simulated screen, `ios-dim` in the shell), volume (the site's sounds), Dark Mode, a Notes shortcut. Now Playing: volume and a button into Spotify. connectivity: the same toggles as labelled tiles. Airplane Mode swaps the status bar's signal bars for an aeroplane; Wi-Fi off removes its glyph | cellular, hotspot, VPN, flashlight, camera, rotation lock, mirroring, transport controls (Spotify is an embed the shell cannot drive), the edit and power buttons |
 | Notification Center | the Lock Screen's date and clock over the wallpaper, and one notification: the unread Messages count (`getStoredUnreadCount`), which opens Messages. clearing it lasts the tab | message text (the threads are AI personas; their words stay beside the disclosure Messages shows), notification grouping and options |
 | Today View | Calendar (today's date) and Weather (current conditions for the Weather app's first city; no numbers when the forecast fails) widgets that open their apps, and a Tips card on the shell's gestures | News, Maps, Screen Time, widget editing |
+
+modules, widgets and the dock are clear glass (`CLEAR_GLASS_STYLE` in
+`system/ios/glass.tsx`): a faint fill, the backdrop blur, a bright rim along
+the top inner edge and a soft one around the rest. the fill and rim
+(`--ios-glass-clear-fill`, `--ios-glass-rim`, `--ios-glass-rim-soft`) and the
+Control Center grid (`--ios-cc-unit` 72, `--ios-cc-gap` 12, `--ios-cc-radius`
+33) are hand-seeded in `build-tokens.mjs`. the grid keeps the proportions read
+from the iPad's screenshots (button 115 : gap 18 : large corner 52), scaled to
+the phone frame; none of it is measured from UIKit.
 
 the panels' glass (dark tint, blur) is hand-tuned by eye, not measured. the
 backdrop blur is `xl` (24px) on purpose: at 40px Chromium left parts of the
@@ -337,7 +348,7 @@ screen sharp under the dim.
 | Spotify | Spotify | phone layout (`iosLayout`): filter chips, Home / Search / Your Library tabs, Spotify's own embed as the player above them. a playlist is a screen in history. no "Create" tab: it would do nothing |
 | Weather | Weather | on the Home Screen with its existing mobile layout. `ios` alone places an app; `mobile.supported` is the old mobile shell's |
 | Claude | Claude | after Claude on iPadOS: the conversation is the root, spark over the greeting, composer at the bottom; the chat list opens from a round button as a screen in history, with a floating compose button. the real composer's attach, dictate and voice buttons are left out |
-| Terminal, TextEdit, Preview | none | hidden on iOS; Preview and TextEdit back Quick Look |
+| Terminal, TextEdit, Preview | none | hidden on iOS, and Files' Applications list leaves them out there (the `ios` context in `lib/app-availability.ts`); Preview and TextEdit back Quick Look |
 | Figma | Figma | phone layout (`navigation`): Recents is the root, a file is a screen in history shown as a canvas alone with glass back, title, zoom and page controls. drag pans; the zoom buttons stand in for pinch, which the shell locks. no Search, Activity or Mirror tabs |
 | Photos | deferred | hidden, as today |
 
@@ -380,6 +391,10 @@ take `hideWindowControls`, since nothing on a phone can act on them.
 - the system panels have not been tried on a real device: the pull-down from
   the status bar, the Home Screen swipe, and how the blur renders there
 - the panels open on release rather than tracking the finger
+- the wallpaper is still the macOS Tahoe image (`WALLPAPER` in
+  `ios-shell.tsx`); the repo has no iOS wallpaper. until one is supplied the
+  shell's Settings hides the macOS version picker and offers no wallpaper
+  choice
 - the Calendar widget shows the date only. showing today's events would mean
   the shell reading the Calendar app's event code, which the layer rule forbids;
   it needs that code moved to `lib/` first

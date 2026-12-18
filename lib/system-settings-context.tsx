@@ -15,6 +15,9 @@ interface SystemSettingsContextValue {
   setVolume: (value: number) => void;
   wifiEnabled: boolean;
   setWifiEnabled: (enabled: boolean) => void;
+  /** Kept for the page only: a reload lands with the radios back on, as nothing here is really offline. */
+  airplaneMode: boolean;
+  setAirplaneMode: (enabled: boolean) => void;
   bluetoothEnabled: boolean;
   setBluetoothEnabled: (enabled: boolean) => void;
   airdropMode: AirdropMode;
@@ -126,6 +129,7 @@ export function SystemSettingsProvider({ children }: { children: React.ReactNode
   const [brightness, setBrightnessState] = useState(initial.brightness);
   const [volume, setVolumeState] = useState(50);
   const [wifiEnabled, setWifiEnabledState] = useState(initial.wifiEnabled);
+  const [airplaneMode, setAirplaneMode] = useState(false);
   const [bluetoothEnabled, setBluetoothEnabledState] = useState(initial.bluetoothEnabled);
   const [airdropMode, setAirdropModeState] = useState<AirdropMode>(initial.airdropMode);
   const [focusMode, setFocusModeState] = useState<FocusMode>(initial.focusMode);
@@ -296,7 +300,7 @@ export function SystemSettingsProvider({ children }: { children: React.ReactNode
   const currentOS = useMemo(() => getOSVersion(osVersionId), [osVersionId]);
 
   return (
-    <SystemSettingsContext.Provider value={{ brightness, setBrightness, volume, setVolume, wifiEnabled, setWifiEnabled, bluetoothEnabled, setBluetoothEnabled, airdropMode, setAirdropMode, focusMode, setFocusMode, focusEndsAt, scheduleFocusEnd, menuBarBackground, setMenuBarBackground, clockShowDate, setClockShowDate, clockShowDayOfWeek, setClockShowDayOfWeek, clockStyle, setClockStyle, clockShowAmPm, setClockShowAmPm, clockFlashSeparators, setClockFlashSeparators, clockShowSeconds, setClockShowSeconds, osVersionId, setOSVersionId, currentOS }}>
+    <SystemSettingsContext.Provider value={{ brightness, setBrightness, volume, setVolume, wifiEnabled, setWifiEnabled, airplaneMode, setAirplaneMode, bluetoothEnabled, setBluetoothEnabled, airdropMode, setAirdropMode, focusMode, setFocusMode, focusEndsAt, scheduleFocusEnd, menuBarBackground, setMenuBarBackground, clockShowDate, setClockShowDate, clockShowDayOfWeek, setClockShowDayOfWeek, clockStyle, setClockStyle, clockShowAmPm, setClockShowAmPm, clockFlashSeparators, setClockFlashSeparators, clockShowSeconds, setClockShowSeconds, osVersionId, setOSVersionId, currentOS }}>
       {children}
       {/* Brightness overlay - dims everything below system overlays */}
       {brightness < 100 && (
@@ -325,6 +329,8 @@ const defaultSettings: SystemSettingsContextValue = {
   setVolume: () => {},
   wifiEnabled: true,
   setWifiEnabled: () => {},
+  airplaneMode: false,
+  setAirplaneMode: () => {},
   bluetoothEnabled: true,
   setBluetoothEnabled: () => {},
   airdropMode: "contacts",

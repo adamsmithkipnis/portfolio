@@ -102,7 +102,11 @@ export function NotificationCenter({ wallpaper, onDismiss, onOpenApp }: Notifica
             type="button"
             data-testid="ios-nc-messages"
             className="mt-3 flex w-full items-center gap-3 rounded-[1.5rem] border border-ios-separator p-3.5 text-left text-ios-label"
-            style={GLASS_STYLE}
+            // Thinner than a bar's glass: a notification lets the wallpaper through.
+            style={{
+              ...GLASS_STYLE,
+              backgroundColor: "color-mix(in srgb, var(--color-system-background) 55%, transparent)",
+            }}
             onClick={() => onOpenApp("messages")}
           >
             <span className="block h-10 w-10 shrink-0 overflow-hidden" style={{ borderRadius: "var(--ios-icon-radius)" }}>

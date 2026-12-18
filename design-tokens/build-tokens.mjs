@@ -78,6 +78,18 @@ const IOS_SEED = {
   "--ios-glass-blur": "20px",
   "--ios-glass-tint": "82%",
   "--ios-glass-saturate": "180%",
+  // Clear glass, for surfaces straight over the wallpaper or a dimmed screen
+  // (the dock, Control Center's modules): a faint white fill, and the light
+  // the rim catches, brighter along the top edge than around the rest.
+  "--ios-glass-clear-fill": "rgb(255 255 255 / 0.16)",
+  "--ios-glass-rim": "rgb(255 255 255 / 0.42)",
+  "--ios-glass-rim-soft": "rgb(255 255 255 / 0.14)",
+  // Control Center: one module's side, the gap between modules, and the
+  // corner of a module two units square. Ratios read off iPadOS 27.3
+  // screenshots (115 : 18 : 52), scaled to the phone frame.
+  "--ios-cc-unit": "72px",
+  "--ios-cc-gap": "12px",
+  "--ios-cc-radius": "33px",
   "--ios-icon-radius": "23.5%",
   "--ios-list-radius": "26px",
   "--ios-dock-radius": "38px",

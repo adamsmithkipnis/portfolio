@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { WeatherSceneEffects } from "@/components/apps/weather/weather-scene-effects";
 import { buildOpenMeteoForecastUrl, getWeatherDescription, getWeatherScene } from "@/lib/weather";
 import { cn } from "@/lib/utils";
-import { PageDots } from "./page-dots";
+import { CLEAR_GLASS_STYLE } from "@/system/ios/glass";
 import { SystemPanel } from "./system-panel";
 import { useClock } from "./use-clock";
 import { usePageSwipe } from "./use-page-swipe";
@@ -14,9 +14,7 @@ interface TodayViewProps {
   onOpenApp: (appId: string) => void;
 }
 
-/** The widgets' glass over the blurred Home Screen. Hand-tuned by eye. */
 const WIDGET = "overflow-hidden rounded-[1.75rem] text-left";
-const WIDGET_GLASS = "border border-white/10 bg-black/30 backdrop-blur-xl";
 
 /** The Weather app's first city, and the one the desktop's widget shows. */
 const CITY = { name: "Seattle", latitude: 47.61, longitude: -122.33 };
@@ -96,7 +94,8 @@ export function TodayView({ onDismiss, onOpenApp }: TodayViewProps) {
           type="button"
           data-testid="ios-widget-calendar"
           aria-label="Open Calendar"
-          className={cn(WIDGET, WIDGET_GLASS, "flex aspect-square flex-col p-4")}
+          className={cn(WIDGET, "flex aspect-square flex-col p-4")}
+          style={CLEAR_GLASS_STYLE}
           onClick={() => onOpenApp("calendar")}
         >
           <span className="text-ios-caption1 font-semibold uppercase text-ios-system-red">
@@ -112,8 +111,8 @@ export function TodayView({ onDismiss, onOpenApp }: TodayViewProps) {
           type="button"
           data-testid="ios-widget-weather"
           aria-label="Open Weather"
-          className={cn(WIDGET, !scene && WIDGET_GLASS, "relative flex aspect-square flex-col p-4")}
-          style={scene ? { background: scene.background } : undefined}
+          className={cn(WIDGET, "relative flex aspect-square flex-col p-4")}
+          style={scene ? { background: scene.background } : CLEAR_GLASS_STYLE}
           onClick={() => onOpenApp("weather")}
         >
           {scene ? <WeatherSceneEffects scene={scene} surface="preview" /> : null}
@@ -144,10 +143,6 @@ export function TodayView({ onDismiss, onOpenApp }: TodayViewProps) {
             <li>Your browser&rsquo;s Back goes back inside the phone.</li>
           </ul>
         </div>
-      </div>
-
-      <div className="absolute inset-x-0" style={{ bottom: "calc(var(--ios-safe-bottom) + 0.25rem)" }}>
-        <PageDots current="today" onSwitch={onDismiss} />
       </div>
     </SystemPanel>
   );

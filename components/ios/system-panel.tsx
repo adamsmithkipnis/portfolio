@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useRef, type HTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 interface SystemPanelProps {
@@ -18,12 +18,24 @@ interface SystemPanelProps {
 }
 
 /**
+ * The tap that opens a panel acts on its pointerup; the click that follows
+ * lands on whatever is under the finger by then, which can be the new panel's
+ * empty space. A dismiss this soon after opening is that click, not a tap.
+ */
+const OPENING_TAP_MS = 350;
+
+/**
  * The layer a system panel (Control Center, Notification Center, Today View)
  * is drawn on: over the app or Home Screen, under the status bar and the home
  * indicator, which stay live. A tap on empty space dismisses it, as does
  * Escape; the shell also dismisses it from the home indicator and from Back.
  */
 export function SystemPanel({ name, testId, onDismiss, children, className, backdrop, rootProps }: SystemPanelProps) {
+  const openedAt = useRef<number | null>(null);
+  useEffect(() => {
+    openedAt.current = performance.now();
+  }, []);
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onDismiss();
@@ -51,7 +63,10 @@ export function SystemPanel({ name, testId, onDismiss, children, className, back
         aria-label={`Close ${name}`}
         data-testid={`${testId}-dismiss`}
         className="absolute inset-0 h-full w-full cursor-default"
-        onClick={onDismiss}
+        onClick={(event) => {
+          if (openedAt.current === null || event.timeStamp - openedAt.current < OPENING_TAP_MS) return;
+          onDismiss();
+        }}
       />
       {/* The content takes taps only where it has something to tap. */}
       <div className={cn("pointer-events-none absolute inset-0 duration-300 animate-in fade-in [&>*]:pointer-events-auto", className)}>

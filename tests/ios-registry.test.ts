@@ -7,6 +7,7 @@ import {
   getIOSAppName,
   getIOSDockApps,
   getIOSHomeApps,
+  isAppVisibleInFinderApplications,
   isAppSupportedOnMobile,
 } from "../lib/app-availability";
 
@@ -50,4 +51,14 @@ test("dock and Home Screen positions are unique", () => {
     const orders = apps.map((app) => app.ios?.order);
     assert.equal(new Set(orders).size, orders.length);
   }
+});
+
+test("inside the iOS shell, Files lists only apps the shell can open", () => {
+  const placed = new Set(getIOSAppIds());
+  for (const app of APPS) {
+    if (isAppVisibleInFinderApplications(app, "ios")) assert.ok(placed.has(app.id), app.id);
+  }
+  const terminal = APPS.find((app) => app.id === "iterm");
+  assert.ok(terminal);
+  assert.equal(isAppVisibleInFinderApplications(terminal, "ios"), false);
 });
