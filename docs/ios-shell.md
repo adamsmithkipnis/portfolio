@@ -276,15 +276,17 @@ that scrolls sideways.
   `element.animate` in a layout effect). a class-driven animation drew a frame
   in the screen's corner first. the browser's Back out of the switcher takes
   the same path (`rememberCard` in `onScene`).
-- while the home gesture drags the app, the transform is written straight to
-  the element on each pointer event. React is told when the drag starts and
-  ends only: rendering the shell and every open app per event made the app
-  trail the finger. for as long as it moves the scene is its own layer
-  (`will-change: transform`), the glass inside it stops blurring, the framed
-  page takes no pointer events and the home indicator stops blending
-  (`MOVING_SCENE`): a backdrop blur or a blend over a framed page is redone at
-  every step of a scale. `DRAG_RISE` is 0.85, so the app's bottom edge stays
-  near the finger. none of this has been measured on a phone.
+- while the home gesture drags the app, nothing is rendered: the shell sets
+  `data-ios-moving` and `--ios-drag` straight on the scene at each pointer
+  event, from the touch itself, and the rule in `app/globals.css` does the rest
+  (own layer, no blur in the glass inside, no events to a framed page; the home
+  indicator stops blending). React hears of the drag in a transition, so that
+  render gives way to the finger, and the attribute comes off in a layout
+  effect once what follows the lift has rendered. rendering the shell and every
+  open app at the start of the drag held the first frames up. a browser cannot
+  take a picture of a framed page, so there is no snapshot to swap in; this is
+  the nearest thing. `DRAG_RISE` is 0.85, so the app's bottom edge stays near
+  the finger. none of this has been measured on a phone.
 - a card opens on `pointerup`, and the same tap's `click` arrives afterwards.
   a shield covers the screen for `CARD_OPEN_CLICK_MS` so that click cannot land
   on the app just opened. it has to be an element: a click that reaches
@@ -420,7 +422,7 @@ real thing (iPadOS 27.3 screenshots from the owner's iPad were the reference):
 | panel | has | left out, because it would do nothing |
 |---|---|---|
 | Control Center | three pages, chosen from the heart, note and antenna marks on the right edge. everything: Airplane Mode, AirDrop, Wi-Fi, Bluetooth and Focus (the shared `useSystemSettings` values the Settings app shows), a Now Playing tile that opens Spotify, brightness (dims the simulated screen, `ios-dim` in the shell), volume (the site's sounds), Dark Mode, a Notes shortcut. Now Playing: volume and a button into Spotify. connectivity: the same toggles as labelled tiles. Airplane Mode swaps the status bar's signal bars for an aeroplane; Wi-Fi off removes its glyph | cellular, hotspot, VPN, flashlight, camera, rotation lock, mirroring, transport controls (Spotify is an embed the shell cannot drive), the edit and power buttons |
-| badges and banners | the Messages icon carries its unread count (`getStoredUnreadCount` until the app runs, then the app's own count). a banner drops in under the clock (`notification-banner.tsx`) when a reply arrives while Messages is behind another app, and once per browser, 30 seconds into a first visit, with the unread count (`lib/messages/first-visit.ts`, the flag the desktop's nudge shares). a tap opens Messages. a Focus silences both | message text, for the reason below; swiping a banner away (it leaves by itself); opening the conversation itself (a history entry may only be pushed by the app's own tap) |
+| badges and banners | the Messages icon carries its unread count (`getStoredUnreadCount` until the app runs, then the app's own count). a banner drops in under the clock (`notification-banner.tsx`) when a reply arrives while Messages is behind another app, and once per browser, 30 seconds into a first visit, with the unread count (`lib/messages/first-visit.ts`, the flag the desktop's nudge shares). a tap opens Messages on that conversation: the shell makes the conversation's history entry in the same tap (the list stays one Back behind it) and hands Messages the id (`messagesSelect`), which opens it without pushing again. a Focus silences both | message text, for the reason below; swiping a banner away (it leaves by itself) |
 | Notification Center | the Lock Screen's date and clock over the wallpaper, and one notification: the unread Messages count (`getStoredUnreadCount`), which opens Messages. clearing it lasts the tab | message text (the threads are AI personas; their words stay beside the disclosure Messages shows), notification grouping and options |
 | Today View | Calendar (today's date) and Weather (current conditions for the Weather app's first city; no numbers when the forecast fails) widgets that open their apps, and a Tips card on the shell's gestures, ending in a link out to the regular website | News, Maps, Screen Time, widget editing |
 

@@ -73,6 +73,8 @@ export function HomeIndicator({ active, overWallpaper, onDrag, onResult }: HomeI
       samples.current = [];
       track(event);
       setDragging(true);
+      // Before any movement, so the shell can ready the app for it.
+      onDrag({ up: 0, across: 0, height: strip.current?.parentElement?.clientHeight ?? window.innerHeight });
     },
     onPointerMove: (event: React.PointerEvent<HTMLElement>) => {
       if (!dragging || event.buttons === 0) return;

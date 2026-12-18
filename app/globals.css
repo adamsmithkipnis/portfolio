@@ -529,3 +529,25 @@ html, body {
 [data-shell="ios"] .h-dvh {
   height: 100%;
 }
+
+/*
+ * The app under the home gesture. The shell sets the attribute and
+ * `--ios-drag` straight on the element at each pointer event (ios-shell.tsx),
+ * so following the finger costs no render. `!important` because the element's
+ * inline styles are React's. The glass inside stops blurring and a framed page
+ * stops taking events: both are redone at every step of a scale otherwise.
+ */
+[data-shell="ios"] [data-ios-moving] {
+  transform: var(--ios-drag) !important;
+  transform-origin: 50% 100% !important;
+  border-radius: 2.5rem !important;
+  overflow: hidden !important;
+  will-change: transform;
+}
+[data-shell="ios"] [data-ios-moving] * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+[data-shell="ios"] [data-ios-moving] iframe {
+  pointer-events: none;
+}

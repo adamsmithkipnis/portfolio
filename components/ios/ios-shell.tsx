@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, startTransition, useLayoutEffect, useRef, useState } from "react";
 import type { ArchivePageRequest } from "@/components/apps/safari/use-archive-history";
 import type { HomeGestureResult } from "@/lib/ios/gestures";
 import type { IOSOverlay } from "@/lib/ios/scene-state";
@@ -16,6 +16,7 @@ import {
 } from "@/lib/messages/first-visit";
 import { getStoredUnreadCount } from "@/lib/messages/unread-count";
 import type { MessagesNotificationPayload } from "@/types/messages/notification";
+import type { MessagesConversationSelectRequest } from "@/types/messages/selection";
 import { clearAppState } from "@/lib/sidebar-persistence";
 import { useSystemSettings } from "@/lib/system-settings-context";
 import { RecentsProvider } from "@/lib/recents-context";
@@ -132,6 +133,20 @@ function Shell() {
     return true;
   }, []);
   const [drag, setDrag] = useState<HomeDrag | null>(null);
+  // The scene the finger is moving, which follows it through `--ios-drag`
+  // (globals.css) with no render in between.
+  const movingScene = useRef<HTMLElement | null>(null);
+  const dragKnown = useRef(false);
+  const [dragEnds, setDragEnds] = useState(0);
+  // Let go of only once what follows the lift has been rendered, so a snap
+  // back starts from where the finger left the app.
+  useLayoutEffect(() => {
+    const scene = movingScene.current;
+    if (!scene) return;
+    movingScene.current = null;
+    delete scene.dataset.iosMoving;
+    scene.style.removeProperty("--ios-drag");
+  }, [dragEnds]);
   // The last place the finger was, kept past the lift for what follows it.
   const lastDrag = useRef<HomeDrag | null>(null);
   // What the app in front does once the gesture lets go: slide back into
@@ -183,6 +198,7 @@ function Shell() {
   }, []);
 
   const [banner, setBanner] = useState<IOSBanner | null>(null);
+  const [messagesSelect, setMessagesSelect] = useState<MessagesConversationSelectRequest | null>(null);
   const dismissBanner = useCallback(() => setBanner(null), []);
   const focusOn = focusMode !== "off";
   // As in Notification Center, a banner says that there is a message and
@@ -198,6 +214,7 @@ function Shell() {
         appIcon: messages.icon,
         title: notification.title,
         body,
+        target: notification.conversationId,
         durationMs: notification.durationMs,
       });
     },
@@ -516,7 +533,7 @@ function Shell() {
                     !dragging &&
                     "duration-300 animate-in fade-in zoom-in-50",
                   !inSwitcher && isActive && launch.fromCard && "overflow-hidden rounded-[2.5rem]",
-                  (dragging || settle?.kind === "back") && isActive && cn("overflow-hidden", MOVING_SCENE),
+                  settle?.kind === "back" && isActive && cn("overflow-hidden", MOVING_SCENE),
                   !inSwitcher && isActive && settle?.kind === "back" && "transition-[transform,border-radius] ease-out",
                   isLeaving && MOVING_SCENE,
                   isLeaving && "overflow-hidden ease-in animate-out fade-out fill-mode-forwards",
@@ -554,8 +571,7 @@ function Shell() {
                             dragging || settle?.kind === "back"
                               ? "50% 100%"
                               : `${launch.origin.x}% ${launch.origin.y}%`,
-                          transform: dragging && isActive && drag ? dragTransform(drag) : undefined,
-                          borderRadius: dragging && isActive ? "2.5rem" : undefined,
+                          // The drag itself is `[data-ios-moving]` in globals.css.
                           transitionDuration: `${SETTLE_MS}ms`,
                         }),
                 }}
@@ -569,6 +585,7 @@ function Shell() {
                       onBadge,
                       onMessagesNotification: (notification) => showMessagesBanner(notification),
                       safariPage,
+                      messagesSelect,
                       onOpenApp: openFromApp,
                       onOpenPreviewFile: (path, url, fileType) =>
                         presentQuickLook({
@@ -637,6 +654,12 @@ function Shell() {
             setBanner(null);
             setQuickLook(null);
             if (!(state.mode === "app" && activeAppId === opened.appId)) openFromApp(opened.appId);
+            // A message's banner opens its conversation. The list stays one
+            // Back behind it, so this same tap makes that entry too.
+            if (opened.appId === "messages" && opened.target) {
+              setMessagesSelect({ conversationId: opened.target, requestId: Date.now() });
+              if (history.depthIn("messages") === 0) history.navigationFor("messages").push();
+            }
           }}
         />
       ) : null}
@@ -658,15 +681,31 @@ function Shell() {
         active={state.overlay !== null || quickLook !== null || state.mode === "app" || inSwitcher || state.stack.length > 0}
         overWallpaper={state.mode !== "app" || activeIsDark || state.overlay !== null}
         onDrag={(next) => {
-          if (!next) return setDrag(null);
+          if (!next) {
+            dragKnown.current = false;
+            setDrag(null);
+            setDragEnds((count) => count + 1);
+            return;
+          }
           lastDrag.current = next;
           // The finger is followed by hand, straight onto the element: a
           // render of the shell and every open app per pointer event made
           // the app trail the finger. React hears of the drag once, when it
           // starts, and again when it ends.
           const scene = state.mode === "app" && !state.overlay && activeAppId ? sceneOf(activeAppId) : null;
-          if (scene && next.up > 0) scene.style.transform = dragTransform(next);
-          setDrag((current) => (current && current.up > 0 ? current : next));
+          if (scene) {
+            // From the touch itself, before the finger moves: the cost of
+            // making the layer is paid then, not in the drag's first frames.
+            scene.style.setProperty("--ios-drag", dragTransform(next));
+            scene.dataset.iosMoving = "";
+            movingScene.current = scene;
+          }
+          // Told as a transition: the render it causes (the shell and every
+          // open app) gives way to the finger instead of holding it up.
+          if (next.up > 0 && !dragKnown.current) {
+            dragKnown.current = true;
+            startTransition(() => setDrag(next));
+          }
         }}
         onResult={onHomeGesture}
       />

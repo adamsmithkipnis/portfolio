@@ -372,6 +372,9 @@ export default function App({
     if (!conversations.some((c) => c.id === conversationId)) return;
 
     if (activeConversation !== conversationId) {
+      // Under the iOS shell the tap on the notification already made this
+      // screen's history entry; opening it here must not make another.
+      if (navigation) detailOpenRef.current = true;
       selectConversation(conversationId);
       resetUnreadCount(conversationId);
     }
@@ -385,6 +388,7 @@ export default function App({
     selectConversation,
     resetUnreadCount,
     onExternalSelectRequestHandled,
+    navigation,
   ]);
 
   // Keep MessageQueue's internal state in sync with React's activeConversation state

@@ -184,6 +184,9 @@ export function useIOSHistory({ initialAppId, initialSwitcher = false, onScene, 
     else callbacks.current.onCloseOverlay();
   }, [write]);
 
+  /** How many screens deep the entry we are on has this app. */
+  const depthIn = useCallback((appId: string) => depthOf(currentEntry(mirror.current), appId), []);
+
   /** Browser back, but never past the shell's own first entry. */
   const back = useCallback(() => {
     if (canGoBack(mirror.current)) window.history.back();
@@ -256,7 +259,8 @@ export function useIOSHistory({ initialAppId, initialSwitcher = false, onScene, 
       back,
       backAvailable,
       navigationFor,
+      depthIn,
     }),
-    [openApp, goHome, openOverlay, openPanel, closeOverlay, openSwitcher, forgetApp, back, backAvailable, navigationFor]
+    [depthIn, openApp, goHome, openOverlay, openPanel, closeOverlay, openSwitcher, forgetApp, back, backAvailable, navigationFor]
   );
 }

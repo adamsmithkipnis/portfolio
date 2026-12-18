@@ -11,6 +11,8 @@ export interface IOSBanner {
   appIcon: string;
   title: string;
   body: string;
+  /** What inside the app it is about (a conversation's id), for the app to open. */
+  target?: string;
   durationMs?: number;
 }
 
