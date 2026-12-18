@@ -268,8 +268,10 @@ that scrolls sideways.
 - the scene inside a card is sized in pixels from the screen itself
   (`--ios-screen-width` / `--ios-screen-height`, set by `DeviceFrame`), so a
   card lays its app out at exactly the full-screen size and text does not
-  rewrap on the way to full screen. opening a card grows the app from the
-  card's scale (`fromCard`) instead of swapping it in.
+  rewrap on the way to full screen. opening a card is one transform on that
+  element, from where the card sat to nothing (`cardFlip`, run with
+  `element.animate` in a layout effect). a class-driven animation drew a frame
+  in the screen's corner first.
 - a card opens on `pointerup`, and the same tap's `click` arrives afterwards.
   a shield covers the screen for `CARD_OPEN_CLICK_MS` so that click cannot land
   on the app just opened. it has to be an element: a click that reaches
@@ -285,6 +287,17 @@ that scrolls sideways.
   not its icon. apps restored by a reload are still mounted only when shown.
 - a reload comes back to the app in front or to Home, never to the landing,
   and the hint line shows only until the landing is left.
+
+### landscape
+
+a phone held on its side gets the simulated phone on its side: the `ios-wide`
+Tailwind variant (`orientation: landscape` and at most 500px tall, which is
+what tells a phone from a desktop window). under it the frame takes the full
+width, the safe areas shrink (30px top, 20px bottom), the Home Screen is one
+row of eight above a centred dock, system panels scroll, and the landing hint
+is dropped (the chin keeps the way out). apps are given the wide, short screen
+and nothing more: none has a landscape layout of its own yet. the values are
+set by eye in an emulated 844 × 340 viewport, not on a device.
 
 ### leaving the phone
 
@@ -312,6 +325,11 @@ one document is offered in three places, all opening it in Quick Look
   a document opened this way
 - a **Resume row in Safari's Favorites**, after the site's pages
 - a **pinned row at the top of Files' Browse**, as well as its place on Desktop
+
+a PDF in Quick Look zooms as it does on iOS: pinch, or double-tap a spot to
+zoom in on it and again to zoom out (`touchZoom` on `PdfViewer`). zoom is the
+width of the pages inside their scroller, so one finger still pans. the
+browser's own zoom stays off.
 
 a PDF that lives on this origin is fetched directly (`getPdfProxyUrl` in
 `lib/preview-utils.ts`). the proxy route fetches the file again from the

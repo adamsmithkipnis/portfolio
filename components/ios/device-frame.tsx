@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { cn } from "@/lib/utils";
 import { ARCHIVE_ROOT } from "@/lib/archive-site";
 import { blockPinchGesture } from "@/lib/ios/zoom-guard";
 
@@ -14,11 +15,14 @@ import { blockPinchGesture } from "@/lib/ios/zoom-guard";
  * Safari and on Android with gesture navigation (docs/ios-shell.md).
  */
 export const IOS_FRAME = {
+  /** Mirrored by `max-w-[430px]` on the frame and the chin below. */
   maxWidthPx: 430,
   /** The frame needs this much room beside it before it gets its own back swipe. */
   edgeBackMinGutterPx: 40,
   // The real status bar area is 62pt on the phone the references came from; the
   // simulated screen is shorter than that phone, so it gets a little less.
+  // Set as `--ios-safe-top` / `--ios-safe-bottom` in the frame's classes, which
+  // is where landscape gives them smaller values.
   safeTop: "54px",
   safeBottom: "28px",
 } as const;
@@ -67,14 +71,14 @@ export function DeviceFrame({ children, onGutterChange }: DeviceFrameProps) {
       <div
         ref={frame}
         role="main"
-        className="relative mx-auto h-full overflow-hidden rounded-[2.5rem] bg-ios-system-background font-ios text-ios-label"
-        style={
-          {
-            maxWidth: IOS_FRAME.maxWidthPx,
-            "--ios-safe-top": IOS_FRAME.safeTop,
-            "--ios-safe-bottom": IOS_FRAME.safeBottom,
-          } as CSSProperties
-        }
+        className={cn(
+          "relative mx-auto h-full overflow-hidden rounded-[2.5rem] bg-ios-system-background font-ios text-ios-label",
+          "max-w-[430px] [--ios-safe-bottom:28px] [--ios-safe-top:54px]",
+          // On its side the screen takes the width it is given, and the bars
+          // give back what height they can: there is little of it.
+          "ios-wide:max-w-none ios-wide:rounded-[2rem] ios-wide:[--ios-safe-bottom:20px] ios-wide:[--ios-safe-top:30px]",
+          "ios-wide:[--ios-home-row-pitch:88px] ios-wide:[--ios-home-top:0.25rem]",
+        )}
       >
         {children}
       </div>
@@ -87,8 +91,7 @@ export function DeviceFrame({ children, onGutterChange }: DeviceFrameProps) {
       */}
       <div
         data-ios-chin
-        className="absolute inset-x-0 bottom-6 mx-auto h-8"
-        style={{ maxWidth: IOS_FRAME.maxWidthPx }}
+        className="absolute inset-x-0 bottom-6 mx-auto h-8 max-w-[430px] ios-wide:max-w-none"
       />
       {/*
         The way out, for a visitor who would sooner read the site than use a

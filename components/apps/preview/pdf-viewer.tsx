@@ -10,6 +10,12 @@ interface PdfViewerProps {
   focusOverlayActive?: boolean;
   onRequestFocus?: () => void;
   errorContentClassName?: string;
+  /**
+   * Zoom by touch, as Quick Look does on a phone: pinch, or double-tap to zoom
+   * in on a spot and again to zoom back out. For where the browser's own zoom
+   * is switched off (the iOS shell).
+   */
+  touchZoom?: boolean;
 }
 
 // Rendered with pdf.js rather than an <iframe>, because inline PDF display via
@@ -18,6 +24,11 @@ interface PdfViewerProps {
 // empty pane. Canvas rendering behaves identically everywhere.
 const PDF_WORKER_SRC = "/pdf.worker.min.mjs";
 const RENDER_SCALE = 1.5; // crisp at typical window widths without ballooning memory
+const ZOOM_RENDER_SCALE = 2.5; // enough pixels to stay legible zoomed in on a phone
+const MAX_ZOOM = 4;
+const DOUBLE_TAP_ZOOM = 2.5;
+const DOUBLE_TAP_MS = 320;
+const DOUBLE_TAP_SLOP_PX = 30;
 
 export function PdfViewer({
   fileUrl,
@@ -25,8 +36,10 @@ export function PdfViewer({
   focusOverlayActive = false,
   onRequestFocus,
   errorContentClassName,
+  touchZoom = false,
 }: PdfViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -57,14 +70,16 @@ export function PdfViewer({
           const page = await document.getPage(pageNumber);
           if (cancelled) return;
 
-          const viewport = page.getViewport({ scale: RENDER_SCALE });
+          const viewport = page.getViewport({ scale: touchZoom ? ZOOM_RENDER_SCALE : RENDER_SCALE });
           const canvas = window.document.createElement("canvas");
           const context = canvas.getContext("2d");
           if (!context) continue;
 
           canvas.width = viewport.width;
           canvas.height = viewport.height;
-          canvas.className = "mx-auto mb-4 block h-auto w-full max-w-3xl rounded shadow-sm";
+          canvas.className = touchZoom
+            ? "mb-4 block h-auto w-full rounded shadow-sm"
+            : "mx-auto mb-4 block h-auto w-full max-w-3xl rounded shadow-sm";
           canvas.setAttribute("role", "img");
           canvas.setAttribute("aria-label", `${fileName}, page ${pageNumber} of ${document.numPages}`);
           container.appendChild(canvas);
@@ -84,7 +99,90 @@ export function PdfViewer({
     return () => {
       cancelled = true;
     };
-  }, [proxyUrl, fileName, attempt]);
+  }, [proxyUrl, fileName, attempt, touchZoom]);
+
+  // Zoom is the width of the pages inside a scroller, set straight on the
+  // element so a pinch does not render React on every move. The point under
+  // the fingers stays under them.
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    const pages = containerRef.current;
+    if (!touchZoom || !scroller || !pages) return;
+
+    let zoom = 1;
+    const setZoom = (next: number, focusX: number, focusY: number) => {
+      const clamped = Math.min(MAX_ZOOM, Math.max(1, next));
+      if (clamped === zoom) return;
+      const box = scroller.getBoundingClientRect();
+      const x = focusX - box.left;
+      const y = focusY - box.top;
+      const ratio = clamped / zoom;
+      const left = (scroller.scrollLeft + x) * ratio - x;
+      const top = (scroller.scrollTop + y) * ratio - y;
+      zoom = clamped;
+      pages.style.width = `${clamped * 100}%`;
+      pages.dataset.zoom = String(Math.round(clamped * 100) / 100);
+      scroller.scrollLeft = left;
+      scroller.scrollTop = top;
+    };
+
+    const spread = (touches: TouchList) =>
+      Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
+    let pinch: { spread: number; zoom: number } | null = null;
+    let lastTap = { time: 0, x: 0, y: 0 };
+    let moved = false;
+
+    const onStart = (event: TouchEvent) => {
+      moved = false;
+      if (event.touches.length === 2) pinch = { spread: spread(event.touches), zoom };
+    };
+    const onMove = (event: TouchEvent) => {
+      moved = true;
+      if (!pinch || event.touches.length !== 2) return;
+      event.preventDefault();
+      const [a, b] = [event.touches[0], event.touches[1]];
+      setZoom(
+        (pinch.zoom * spread(event.touches)) / pinch.spread,
+        (a.clientX + b.clientX) / 2,
+        (a.clientY + b.clientY) / 2,
+      );
+    };
+    const onEnd = (event: TouchEvent) => {
+      if (pinch) {
+        if (event.touches.length < 2) pinch = null;
+        lastTap = { time: 0, x: 0, y: 0 };
+        return;
+      }
+      const touch = event.changedTouches[0];
+      if (!touch || event.touches.length > 0 || moved) return;
+      const isSecond =
+        event.timeStamp - lastTap.time < DOUBLE_TAP_MS &&
+        Math.hypot(touch.clientX - lastTap.x, touch.clientY - lastTap.y) < DOUBLE_TAP_SLOP_PX;
+      if (isSecond) {
+        event.preventDefault();
+        setZoom(zoom > 1 ? 1 : DOUBLE_TAP_ZOOM, touch.clientX, touch.clientY);
+        lastTap = { time: 0, x: 0, y: 0 };
+      } else {
+        lastTap = { time: event.timeStamp, x: touch.clientX, y: touch.clientY };
+      }
+    };
+    // The same double tap, for a mouse.
+    const onDoubleClick = (event: MouseEvent) => setZoom(zoom > 1 ? 1 : DOUBLE_TAP_ZOOM, event.clientX, event.clientY);
+
+    scroller.addEventListener("touchstart", onStart, { passive: true });
+    scroller.addEventListener("touchmove", onMove, { passive: false });
+    scroller.addEventListener("touchend", onEnd, { passive: false });
+    scroller.addEventListener("touchcancel", onEnd, { passive: false });
+    scroller.addEventListener("dblclick", onDoubleClick);
+    return () => {
+      scroller.removeEventListener("touchstart", onStart);
+      scroller.removeEventListener("touchmove", onMove);
+      scroller.removeEventListener("touchend", onEnd);
+      scroller.removeEventListener("touchcancel", onEnd);
+      scroller.removeEventListener("dblclick", onDoubleClick);
+      pages.style.width = "";
+    };
+  }, [touchZoom, failed]);
 
   const retry = useCallback(() => {
     setFailed(false);
@@ -163,11 +261,9 @@ export function PdfViewer({
           </div>
         </div>
       )}
-      <div
-        ref={containerRef}
-        data-page-count={pageCount}
-        className="h-full w-full overflow-auto p-4"
-      />
+      <div ref={scrollerRef} className="h-full w-full overflow-auto" data-testid="pdf-scroller">
+        <div ref={containerRef} data-page-count={pageCount} className="min-w-full p-4" />
+      </div>
     </div>
   );
 }

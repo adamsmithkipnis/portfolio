@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ArchivePageRequest } from "@/components/apps/safari/use-archive-history";
 import type { HomeGestureResult } from "@/lib/ios/gestures";
 import type { IOSOverlay } from "@/lib/ios/scene-state";
@@ -43,6 +43,11 @@ import { useIOSHistory } from "./use-ios-history";
 import { Wallpaper } from "./wallpaper";
 
 const SCREEN_CENTRE: IconOrigin = { x: 50, y: 50 };
+
+/** The element that is an app's card in the switcher and its screen out of it. */
+function sceneOf(appId: string): HTMLElement | null {
+  return document.querySelector<HTMLElement>(`[data-testid="ios-app-${appId}"] > div`);
+}
 
 /**
  * A card opens on `pointerup`, so the app is full screen before that tap's
@@ -249,14 +254,48 @@ function Shell() {
     return () => window.clearTimeout(timer);
   }, [cardShield]);
 
+  // Where on the screen the card being opened sat, so the app can grow out of
+  // exactly that place.
+  const cardFlip = useRef<{ appId: string; x: number; y: number } | null>(null);
+
   const openFromCard = (appId: string) => {
     cardOpenedAt.current = performance.now();
     setCardShield(true);
     setCameFrom(null);
-    setLaunch({ origin: SCREEN_CENTRE, animate: true, fromCard: true });
+    const scene = sceneOf(appId);
+    const screen = scene?.closest('[role="main"]');
+    if (scene && screen) {
+      const card = scene.getBoundingClientRect();
+      const whole = screen.getBoundingClientRect();
+      cardFlip.current = { appId, x: card.left - whole.left, y: card.top - whole.top };
+    }
+    setLaunch({ origin: SCREEN_CENTRE, animate: false, fromCard: true });
     dispatch({ type: "OPEN_APP", appId });
     history.openApp(appId);
   };
+
+  // The card and the full screen are the same element, laid out at the same
+  // size, so opening it is one transform: from where the card was to nothing.
+  // Done here, before the browser paints the app at full size, and by hand: a
+  // class-driven animation drew one frame in the screen's corner first.
+  useLayoutEffect(() => {
+    const flip = cardFlip.current;
+    if (!flip || inSwitcher || activeAppId !== flip.appId) return;
+    cardFlip.current = null;
+    const done = () => setLaunch((current) => (current.fromCard ? { ...current, fromCard: false } : current));
+    const scene = sceneOf(flip.appId);
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!scene || typeof scene.animate !== "function" || still) return done();
+    const animation = scene.animate(
+      [
+        { transformOrigin: "0 0", transform: `translate(${flip.x}px, ${flip.y}px) scale(${SWITCHER_CARD_SCALE})` },
+        { transformOrigin: "0 0", transform: "none" },
+      ],
+      { duration: SETTLE_MS, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+    );
+    animation.onfinish = done;
+    animation.oncancel = done;
+  }, [inSwitcher, activeAppId]);
 
   const closeFromCard = (appId: string) => {
     const wasLast = state.stack.length === 1;
@@ -455,9 +494,8 @@ function Shell() {
                     isActive &&
                     launch.animate &&
                     !dragging &&
-                    (launch.fromCard
-                      ? "overflow-hidden rounded-[2.5rem] duration-300 ease-out animate-in"
-                      : "duration-300 animate-in fade-in zoom-in-50"),
+                    "duration-300 animate-in fade-in zoom-in-50",
+                  !inSwitcher && isActive && launch.fromCard && "overflow-hidden rounded-[2.5rem]",
                   (dragging || settle?.kind === "back") && isActive && "overflow-hidden",
                   !inSwitcher && isActive && settle?.kind === "back" && "transition-[transform,border-radius] ease-out",
                   isLeaving && "overflow-hidden ease-in animate-out fade-out fill-mode-forwards",
@@ -498,9 +536,6 @@ function Shell() {
                           transform: dragging && isActive && drag ? dragTransform(drag) : undefined,
                           borderRadius: dragging && isActive ? "2.5rem" : undefined,
                           transitionDuration: `${SETTLE_MS}ms`,
-                          ...(launch.animate && launch.fromCard && isActive
-                            ? ({ "--tw-enter-scale": SWITCHER_CARD_SCALE } as CSSProperties)
-                            : null),
                         }),
                 }}
               >
@@ -548,7 +583,8 @@ function Shell() {
       {showHint && inSwitcher ? (
         <p
           data-testid="ios-landing-hint"
-          className="pointer-events-none absolute inset-x-0 z-20 px-8 text-center font-ios text-ios-footnote text-white drop-shadow"
+          // No room for it beside the cards on a phone on its side; the chin keeps the way out.
+          className="pointer-events-none absolute inset-x-0 z-20 px-8 text-center font-ios text-ios-footnote text-white drop-shadow ios-wide:hidden"
           style={{ bottom: "calc(var(--ios-safe-bottom) + 1.25rem)" }}
         >
           Tap an app to open it. Swipe up for the Home Screen.

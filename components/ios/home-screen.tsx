@@ -39,12 +39,13 @@ export function HomeScreen({ onOpen, onOpenToday, onOpenResume, badges }: HomeSc
     <div
       className="absolute inset-0 flex flex-col font-ios duration-300 animate-in fade-in zoom-in-95"
       // The page does not scroll, so every drag on it is the shell's to read.
-      style={{ paddingTop: "calc(var(--ios-safe-top) + 1.75rem)", touchAction: "none" }}
+      style={{ paddingTop: "calc(var(--ios-safe-top) + var(--ios-home-top, 1.75rem))", touchAction: "none" }}
       data-testid="ios-home"
       {...swipe}
     >
       <div
-        className="grid flex-1 grid-cols-4 justify-items-center px-[19px]"
+        // On its side the one page of apps is one row.
+        className="grid flex-1 grid-cols-4 justify-items-center px-[19px] ios-wide:grid-cols-8 ios-wide:px-10"
         // Rows a fixed distance apart, as on the real Home Screen.
         style={{ gridAutoRows: "var(--ios-home-row-pitch)" }}
       >
@@ -56,7 +57,7 @@ export function HomeScreen({ onOpen, onOpenToday, onOpenResume, badges }: HomeSc
       <PageDots onOpenToday={onOpenToday} />
       <Glass
         variant="clear"
-        className="flex items-center justify-evenly px-2 py-4"
+        className="flex items-center justify-evenly px-2 py-4 ios-wide:w-[420px] ios-wide:self-center ios-wide:py-1.5"
         style={{
           marginInline: "var(--ios-dock-inset)",
           marginBottom: "var(--ios-safe-bottom)",

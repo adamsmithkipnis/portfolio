@@ -164,7 +164,7 @@ export function PreviewApp({
     }
 
     if (fileType === "pdf") {
-      return <PdfViewer fileUrl={fileUrl} fileName={fileName} errorContentClassName="px-4" />;
+      return <PdfViewer fileUrl={fileUrl} fileName={fileName} errorContentClassName="px-4" touchZoom={isMobile} />;
     }
 
     if (imageError) {

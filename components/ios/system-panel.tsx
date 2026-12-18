@@ -68,8 +68,16 @@ export function SystemPanel({ name, testId, onDismiss, children, className, back
           onDismiss();
         }}
       />
-      {/* The content takes taps only where it has something to tap. */}
-      <div className={cn("pointer-events-none absolute inset-0 duration-300 animate-in fade-in [&>*]:pointer-events-auto", className)}>
+      {/*
+        The content takes taps only where it has something to tap. On its side
+        the screen is shorter than any panel, so there the panel scrolls.
+      */}
+      <div
+        className={cn(
+          "pointer-events-none absolute inset-0 duration-300 animate-in fade-in [&>*]:pointer-events-auto ios-wide:overflow-y-auto ios-wide:pb-12",
+          className,
+        )}
+      >
         {children}
       </div>
     </div>

@@ -123,6 +123,10 @@ export default {
       addVariant("can-hover", "@media (any-hover: hover) and (any-pointer: fine)");
       addVariant("desktop", "[data-shell='desktop'] &");
       addVariant("ios", "[data-shell='ios'] &");
+      // The simulated phone on its side: a real phone held in landscape. The
+      // height is what tells it from a desktop window, which is also wider
+      // than it is tall but shows the phone upright.
+      addVariant("ios-wide", "@media (orientation: landscape) and (max-height: 500px)");
     }),
   ],
 } satisfies Config;
