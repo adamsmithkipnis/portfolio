@@ -29,11 +29,33 @@ interface AppIconProps {
 }
 
 export function AppIcon({ app, showLabel = true, onOpen }: AppIconProps) {
+  return (
+    <HomeIcon
+      id={app.id}
+      name={getIOSAppName(app)}
+      icon={app.icon}
+      showLabel={showLabel}
+      onOpen={(origin) => onOpen(app.id, origin)}
+    />
+  );
+}
+
+interface HomeIconProps {
+  /** Names the icon for tests: `ios-icon-<id>`. */
+  id: string;
+  name: string;
+  /** A macOS icon image; it is scaled and clipped to the iOS shape. */
+  icon: string;
+  showLabel?: boolean;
+  onOpen: (origin: IconOrigin) => void;
+}
+
+/** One Home Screen icon. Most are apps (`AppIcon`); a shortcut can be anything. */
+export function HomeIcon({ id, name, icon, showLabel = true, onOpen }: HomeIconProps) {
   const down = useRef<{ x: number; y: number } | null>(null);
   // Event time stamps count from page load, so "never" has to be before that:
   // starting at 0 would swallow a tap in the first moments of the page.
   const openedAt = useRef(Number.NEGATIVE_INFINITY);
-  const name = getIOSAppName(app);
 
   // A tap can arrive as a pointerup, a click, or both. Either opens the app;
   // the second of a pair is ignored.
@@ -42,7 +64,7 @@ export function AppIcon({ app, showLabel = true, onOpen }: AppIconProps) {
     openedAt.current = timeStamp;
     const icon = element.getBoundingClientRect();
     const screen = element.closest("[role='main']")?.getBoundingClientRect();
-    onOpen(app.id, {
+    onOpen({
       x: screen ? ((icon.left + icon.width / 2 - screen.left) / screen.width) * 100 : 50,
       y: screen ? ((icon.top + icon.height / 2 - screen.top) / screen.height) * 100 : 50,
     });
@@ -52,7 +74,7 @@ export function AppIcon({ app, showLabel = true, onOpen }: AppIconProps) {
     <button
       type="button"
       aria-label={`Open ${name}`}
-      data-testid={`ios-icon-${app.id}`}
+      data-testid={`ios-icon-${id}`}
       className="flex select-none flex-col items-center gap-1.5 outline-none"
       // Without this a finger that drifts a little turns the tap into a
       // browser pan, and the browser cancels the touch.
@@ -82,7 +104,7 @@ export function AppIcon({ app, showLabel = true, onOpen }: AppIconProps) {
         style={{ width: "var(--ios-icon-size)", height: "var(--ios-icon-size)", borderRadius: "var(--ios-icon-radius)" }}
       >
         <Image
-          src={app.icon}
+          src={icon}
           alt=""
           width={ICON_SIZE_PX * 2}
           height={ICON_SIZE_PX * 2}

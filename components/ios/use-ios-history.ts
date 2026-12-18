@@ -23,6 +23,8 @@ import type { IOSAppNavigation } from "@/types/ios";
 interface UseIOSHistoryOptions {
   /** The app in front when the shell starts, or null for the Home Screen. */
   initialAppId: string | null;
+  /** The shell starts in the App Switcher (a first visit), so the first entry is the switcher's. */
+  initialSwitcher?: boolean;
   /** The browser moved to an entry for this app (null: the Home Screen), or for the App Switcher. */
   onScene: (appId: string | null, switcher: boolean) => void;
   onCloseOverlay: () => void;
@@ -37,8 +39,8 @@ interface UseIOSHistoryOptions {
  * Every function here that pushes must be called from inside the visitor's
  * tap, never from an effect or a timer.
  */
-export function useIOSHistory({ initialAppId, onScene, onCloseOverlay, onPanel }: UseIOSHistoryOptions) {
-  const mirror = useRef(createIOSHistory({ appId: initialAppId, depths: {} }));
+export function useIOSHistory({ initialAppId, initialSwitcher = false, onScene, onCloseOverlay, onPanel }: UseIOSHistoryOptions) {
+  const mirror = useRef(createIOSHistory({ appId: initialAppId, depths: {}, ...(initialSwitcher ? { overlay: "switcher" as const } : {}) }));
   const backHandlers = useRef<Record<string, () => void>>({});
   const forwardHandlers = useRef<Record<string, () => void>>({});
   const callbacks = useRef({ onScene, onCloseOverlay, onPanel });

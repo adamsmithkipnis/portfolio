@@ -34,8 +34,10 @@ rules that follow from it:
   switcher, the status bar clock for Notification Center, its right cluster for
   Control Center, the Today mark for Today View, a card to open it. this is also
   the accessibility path.
-- **the landing teaches the model.** a visitor with no deep link arrives in the
-  App Switcher with Safari centred (`createInitialSceneState`).
+- **the landing teaches the model.** a tab with no saved scene arrives in the
+  App Switcher with Safari centred and showing the site, Files and Messages
+  behind it (`LANDING_STACK` in `components/ios/scene-provider.tsx`), and one
+  line above the home indicator saying how to leave. see "the landing" below.
 - **recognition is pure.** `lib/ios/gestures.ts` classifies pointer samples and
   is tested without a DOM. its thresholds are hand-seeded and tuned by feel;
   none is a measured iOS value.
@@ -253,6 +255,30 @@ that scrolls sideways.
   and Back from a card returns to it. closing an app makes the current entry
   forget it (`withoutApp`), so it starts again from its first screen.
 
+- a card is the row's width inside its padding, which is the card's share of
+  the screen (`SWITCHER_CARD_SCALE`), so it keeps the screen's proportions. a
+  percentage width on the card itself would be taken twice and draw it slim.
+
+### the landing
+
+- the first entry in history is the switcher's (`initialSwitcher`), so Back
+  from the first app opened returns to the landing.
+- only Safari is mounted as a card; Files and Messages show their icon until
+  they are opened, so a first visit loads one app.
+- a reload comes back to the app in front or to Home, never to the landing,
+  and the hint line shows only until the landing is left.
+
+### the resume
+
+one document is offered in three places, all opening it in Quick Look
+(`RESUME_FILE` in `lib/file-route-utils.ts`):
+
+- a **Resume icon on the Home Screen** (`HomeIcon`, wearing Preview's icon). it
+  is a shortcut, not an app: nothing joins the stack. the home indicator closes
+  a document opened this way
+- a **Resume row in Safari's Favorites**, after the site's pages
+- a **pinned row at the top of Files' Browse**, as well as its place on Desktop
+
 ### app lifetime
 
 - an app is mounted the first time it comes to the front, not before. one
@@ -379,8 +405,8 @@ take `hideWindowControls`, since nothing on a phone can act on them.
 1. **shell core** — *built, at `/ios`*: frame, status bar, Home Screen, dock,
    home indicator, edge-back, history, Quick Look, Safari. launch and close use
    CSS transforms; no motion library was needed yet
-2. **switcher + switch-over** — the App Switcher is *built*; landing in it, the
-   `/` rewrite in `next.config.mjs` pointed at the shell and removing
+2. **switcher + switch-over** — the App Switcher and the landing in it are
+   *built*; the `/` rewrite in `next.config.mjs` pointed at the shell and removing
    `MobileShell` are not
 3. **remaining apps**, one at a time, each onto `IOSAppNavigation`
 4. **system layer** — Control Center, Notification Center and Today View are

@@ -15,6 +15,8 @@ interface SafariIOSProps {
   /** A page another app asked for, such as a case study opened from Files. */
   page?: ArchivePageRequest;
   navigation: IOSAppNavigation;
+  /** Shows the resume. It is a document, not a page, so the shell presents it. */
+  onOpenResume?: () => void;
 }
 
 /**
@@ -25,7 +27,7 @@ interface SafariIOSProps {
  * Every page it moves to is reported to the shell, so the visitor's own back
  * gesture walks the same history the back button does.
  */
-export function SafariIOS({ page, navigation }: SafariIOSProps) {
+export function SafariIOS({ page, navigation, onOpenResume }: SafariIOSProps) {
   const history = useArchiveHistory(page);
   const [showFavorites, setShowFavorites] = useState(false);
 
@@ -111,7 +113,7 @@ export function SafariIOS({ page, navigation }: SafariIOSProps) {
         <Sheet title="Favorites" onDismiss={() => setShowFavorites(false)}>
           <ul className="h-full overflow-y-auto p-4">
             {SITE_PAGES.map((sitePage) => (
-              <li key={sitePage.path} className="border-b border-ios-separator last:border-b-0">
+              <li key={sitePage.path} className={onOpenResume ? "border-b border-ios-separator" : "border-b border-ios-separator last:border-b-0"}>
                 <button
                   type="button"
                   className="flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left text-ios-body"
@@ -122,6 +124,22 @@ export function SafariIOS({ page, navigation }: SafariIOSProps) {
                 </button>
               </li>
             ))}
+            {onOpenResume ? (
+              <li>
+                <button
+                  type="button"
+                  data-testid="safari-favorite-resume"
+                  className="flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left text-ios-body"
+                  onClick={() => {
+                    setShowFavorites(false);
+                    onOpenResume();
+                  }}
+                >
+                  <span>Resume</span>
+                  <span className="truncate text-ios-subheadline text-ios-secondary-label">PDF</span>
+                </button>
+              </li>
+            ) : null}
           </ul>
         </Sheet>
       ) : null}

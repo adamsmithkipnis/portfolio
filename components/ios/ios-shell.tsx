@@ -6,6 +6,7 @@ import type { HomeGestureResult } from "@/lib/ios/gestures";
 import type { IOSOverlay } from "@/lib/ios/scene-state";
 import { getAppConfigOrNull, getIOSAppName } from "@/lib/app-availability";
 import { getActiveAppId } from "@/lib/ios/scene-state";
+import { RESUME_FILE } from "@/lib/file-route-utils";
 import { clearAppState } from "@/lib/sidebar-persistence";
 import { useSystemSettings } from "@/lib/system-settings-context";
 import { RecentsProvider } from "@/lib/recents-context";
@@ -81,7 +82,13 @@ function Shell() {
   // An app is mounted the first time it comes to the front, not before. One
   // restored into the stack by a reload would otherwise mount hidden, where it
   // cannot measure or scroll itself, and every restored app would load at once.
-  const [mounted, setMounted] = useState<string[]>([]);
+  // A first visit starts in the switcher, and its front card shows the site
+  // rather than an icon: that one app is mounted as a card.
+  const [mounted, setMounted] = useState<string[]>(() => (state.mode === "switcher" ? state.stack.slice(0, 1) : []));
+  // The line that says how to leave the landing switcher, until it is left.
+  const [showHint, setShowHint] = useState(state.mode === "switcher");
+  if (showHint && !inSwitcher) setShowHint(false);
+  const [startedInSwitcher] = useState(state.mode === "switcher");
   if (activeAppId && !mounted.includes(activeAppId)) {
     setMounted([...mounted, activeAppId]);
   }
@@ -89,6 +96,7 @@ function Shell() {
   const history = useIOSHistory({
     // Read once, on mount: the scene the tab was restored to.
     initialAppId: activeAppId,
+    initialSwitcher: startedInSwitcher,
     onScene: useCallback(
       (appId: string | null, switcher: boolean) => {
         setLaunch({ origin: SCREEN_CENTRE, animate: false });
@@ -176,8 +184,16 @@ function Shell() {
     history.openOverlay();
   };
 
+  const openResume = () =>
+    presentQuickLook({ kind: "preview", path: RESUME_FILE.path, url: RESUME_FILE.url, fileType: "pdf" });
+
   const onHomeGesture = (result: HomeGestureResult) => {
     if (result === "cancel") return;
+    // A document opened from the Home Screen has no app under it to leave.
+    if (atHome && quickLook) {
+      history.closeOverlay();
+      return;
+    }
     // A panel is over everything: the swipe up, or the tap, puts it away.
     if (state.overlay) {
       history.closeOverlay();
@@ -206,7 +222,7 @@ function Shell() {
     <DeviceFrame onGutterChange={setHasGutter}>
       <Wallpaper priority />
 
-      {atHome ? <HomeScreen onOpen={openFromIcon} onOpenToday={() => openPanel("today")} /> : null}
+      {atHome ? <HomeScreen onOpen={openFromIcon} onOpenToday={() => openPanel("today")} onOpenResume={openResume} /> : null}
 
       {/*
         Every open app stays mounted, so returning to one finds it as it was.
@@ -250,7 +266,10 @@ function Shell() {
               style={
                 inSwitcher
                   ? {
-                      width: `${SWITCHER_CARD_SCALE * 100}%`,
+                      // Of the row inside its padding, which is already the
+                      // card's share of the screen: the card keeps the
+                      // screen's proportions.
+                      width: "100%",
                       height: `${SWITCHER_CARD_SCALE * 100}%`,
                       transform: cardOffset
                         ? `translateY(${cardOffset}px)`
@@ -347,6 +366,16 @@ function Shell() {
         })}
       </div>
 
+      {showHint && inSwitcher ? (
+        <p
+          data-testid="ios-landing-hint"
+          className="pointer-events-none absolute inset-x-0 z-20 px-8 text-center font-ios text-ios-footnote text-white drop-shadow"
+          style={{ bottom: "calc(var(--ios-safe-bottom) + 1.25rem)" }}
+        >
+          Tap an app to open it. Swipe up for the Home Screen.
+        </p>
+      ) : null}
+
       {quickLook ? (
         <QuickLookSheet item={quickLook} onDismiss={history.closeOverlay} />
       ) : null}
@@ -372,7 +401,7 @@ function Shell() {
         <EdgeBack onBack={history.back} />
       ) : null}
       <HomeIndicator
-        active={state.overlay !== null || state.mode === "app" || inSwitcher || state.stack.length > 0}
+        active={state.overlay !== null || quickLook !== null || state.mode === "app" || inSwitcher || state.stack.length > 0}
         overWallpaper={state.mode !== "app" || activeIsDark || state.overlay !== null}
         onProgress={state.mode === "app" && !state.overlay ? setDragProgress : noProgress}
         onResult={onHomeGesture}

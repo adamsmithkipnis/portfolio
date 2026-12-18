@@ -49,6 +49,16 @@ export const DOCUMENT_APP_CONFIGS: Record<DocumentAppId, DocumentAppConfig> = {
   },
 };
 
+/**
+ * The resume: the one document the phone shell also offers outside Files (a
+ * Home Screen icon, Safari's Favorites), so it is named here once.
+ */
+export const RESUME_FILE = {
+  title: "Resume",
+  path: `${HOME_DIR}/Desktop/Adam Smith-Kipnis - Resume.pdf`,
+  url: "/documents/Adam%20Smith-Kipnis%20-%20Resume.pdf",
+} as const;
+
 const LOCAL_SAMPLE_FILES: LocalSampleFile[] = [
   {
     content: "hello world!",
@@ -57,10 +67,10 @@ const LOCAL_SAMPLE_FILES: LocalSampleFile[] = [
     path: `${HOME_DIR}/Documents/hello.md`,
   },
   {
-    assetUrl: "/documents/Adam%20Smith-Kipnis%20-%20Resume.pdf",
+    assetUrl: RESUME_FILE.url,
     directoryPath: `${HOME_DIR}/Desktop`,
     kind: "preview",
-    path: `${HOME_DIR}/Desktop/Adam Smith-Kipnis - Resume.pdf`,
+    path: RESUME_FILE.path,
   },
   {
     assetUrl: "/documents/Windows%2C%20The%20Next%20Killer%20Application%20on%20the%20Internet.pdf",

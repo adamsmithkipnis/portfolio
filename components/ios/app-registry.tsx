@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 import type { ArchivePageRequest } from "@/components/apps/safari/use-archive-history";
 import type { PreviewFileType } from "@/components/apps/preview/preview-window";
+import { RESUME_FILE } from "@/lib/file-route-utils";
 import type { IOSAppNavigation } from "@/types/ios";
 
 const SafariIOS = dynamic(() => import("@/components/apps/safari/safari-ios").then((mod) => mod.SafariIOS), {
@@ -65,7 +66,13 @@ export interface IOSAppContext {
 export function renderIOSApp(appId: string, context: IOSAppContext): ReactNode {
   switch (appId) {
     case "safari":
-      return <SafariIOS page={context.safariPage} navigation={context.navigation} />;
+      return (
+        <SafariIOS
+          page={context.safariPage}
+          navigation={context.navigation}
+          onOpenResume={() => context.onOpenPreviewFile(RESUME_FILE.path, RESUME_FILE.url, "pdf")}
+        />
+      );
     case "finder":
       return (
         <FinderApp

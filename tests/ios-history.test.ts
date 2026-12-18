@@ -207,3 +207,11 @@ test("a panel survives a round trip through history.state, and names itself", ()
   assert.equal(panelOf({ overlay: "switcher" }), null);
   assert.equal(panelOf({}), null);
 });
+
+test("a shell that starts in the switcher goes back to it from the first app opened", () => {
+  let history = createIOSHistory({ appId: null, depths: {}, overlay: "switcher" });
+  assert.equal(canGoBack(history), false);
+  history = pushEntry(history, { appId: "safari", depths: {} });
+  const { effects } = resolvePop(history, history.entries[0]);
+  assert.deepEqual(effects, [{ type: "scene", appId: null, switcher: true }]);
+});

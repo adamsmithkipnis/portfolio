@@ -2,7 +2,8 @@
 
 import { getIOSDockApps, getIOSHomeApps } from "@/lib/app-availability";
 import { Glass } from "@/system/ios/glass";
-import { AppIcon, type IconOrigin } from "./app-icon";
+import { RESUME_FILE } from "@/lib/file-route-utils";
+import { AppIcon, HomeIcon, type IconOrigin } from "./app-icon";
 import { PageDots } from "./page-dots";
 import { usePageSwipe } from "./use-page-swipe";
 
@@ -10,10 +11,15 @@ interface HomeScreenProps {
   onOpen: (appId: string, origin: IconOrigin) => void;
   /** Today View is the page before this one: a swipe right, or its page dot. */
   onOpenToday: () => void;
+  /** The Resume icon: a shortcut to the document, not an app. */
+  onOpenResume: () => void;
 }
 
+/** Preview's icon: the resume opens as a document, as Preview shows one. */
+const RESUME_ICON = "/preview.png";
+
 /** The Home Screen: the registry's apps in a four-column grid, and the dock. */
-export function HomeScreen({ onOpen, onOpenToday }: HomeScreenProps) {
+export function HomeScreen({ onOpen, onOpenToday, onOpenResume }: HomeScreenProps) {
   const swipe = usePageSwipe((result) => {
     if (result === "previous") onOpenToday();
   });
@@ -34,6 +40,7 @@ export function HomeScreen({ onOpen, onOpenToday }: HomeScreenProps) {
         {getIOSHomeApps().map((app) => (
           <AppIcon key={app.id} app={app} onOpen={onOpen} />
         ))}
+        <HomeIcon id="resume" name={RESUME_FILE.title} icon={RESUME_ICON} onOpen={onOpenResume} />
       </div>
       <PageDots onOpenToday={onOpenToday} />
       <Glass

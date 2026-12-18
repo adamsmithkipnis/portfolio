@@ -21,17 +21,30 @@ const SceneContext = createContext<SceneContextValue | null>(null);
 
 type ProviderAction = IOSSceneAction | { type: "RESTORE"; state: IOSSceneState };
 
+/**
+ * What a first visit finds open, most recent first: the site in Safari, with
+ * Files and Messages behind it, shown in the App Switcher.
+ */
+const LANDING_STACK = ["safari", "finder", "messages"] as const;
+
+function createLandingScene(): IOSSceneState {
+  const offered = getIOSAppIds();
+  return createInitialSceneState({ seedStack: LANDING_STACK.filter((id) => offered.includes(id)) });
+}
+
 function reducer(state: IOSSceneState, action: ProviderAction): IOSSceneState {
   return action.type === "RESTORE" ? action.state : iosSceneReducer(state, action);
 }
 
 /**
  * Scene state for the iOS shell, kept for the tab in sessionStorage like the
- * desktop's window layout. Children render only once the saved scene has been
+ * desktop's window layout. A tab with nothing saved starts in the App Switcher
+ * (`LANDING_STACK`); a reload comes back to the app in front or to Home, never
+ * to the switcher. Children render only once the saved scene has been
  * read, so nothing flashes from a default scene to the restored one.
  */
 export function IOSSceneProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, undefined, () => createInitialSceneState());
+  const [state, dispatch] = useReducer(reducer, undefined, createLandingScene);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {

@@ -14,6 +14,7 @@ import {
   getLocalFinderFiles,
   getLocalTextFileContent,
   PROJECTS_DIR,
+  RESUME_FILE,
 } from "@/lib/file-route-utils";
 import { getContentNode, isContentPath, WORK_DIR } from "@/lib/content-files";
 import { ContentDetail } from "@/components/content/content-detail";
@@ -1059,6 +1060,21 @@ export function FinderApp({
       return (
         <div className="flex-1 overflow-y-auto px-4 pt-6 pb-8 bg-background ios:bg-transparent ios:pb-28 ios:pt-2">
           <LargeTitle className="hidden px-0 ios:block">Browse</LargeTitle>
+          {finderContext === "ios" && onOpenPreviewFile ? (
+            // The document most visitors come for, one tap from the top.
+            <div className={cn("mb-6", IOS_LIST_CARD)}>
+              <button
+                type="button"
+                data-testid="files-pinned-resume"
+                onClick={() => onOpenPreviewFile(RESUME_FILE.path, RESUME_FILE.url, "pdf")}
+                className={cn("flex w-full items-center gap-3 px-3 py-3 text-base", IOS_LIST_ROW)}
+              >
+                <FileIcon type="file" name="resume.pdf" className="h-8 w-8 shrink-0" />
+                <span className="flex-1 text-left text-ios-label">{RESUME_FILE.title}</span>
+                <span className="text-ios-subheadline text-ios-secondary-label">PDF</span>
+              </button>
+            </div>
+          ) : null}
           <div className={cn("rounded-xl bg-white dark:bg-zinc-800 overflow-hidden", IOS_LIST_CARD)}>
             {SIDEBAR_ITEMS.map((item, index) => (
               <button

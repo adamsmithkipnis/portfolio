@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { NavigationBar } from "./navigation-bar";
 
 interface SheetProps {
@@ -18,11 +18,23 @@ interface SheetProps {
 }
 
 /**
+ * A sheet opened on `pointerup` (a Home Screen icon) is on screen before that
+ * tap's click arrives, and it is still sliding up, so the click lands on the
+ * backdrop. A dismiss this soon after opening is that click, not a tap.
+ */
+const OPENING_TAP_MS = 350;
+
+/**
  * A full-height iOS sheet. It covers its nearest positioned ancestor: an
  * app's own root for a sheet the app presents, the simulated screen for one
  * the shell presents.
  */
 export function Sheet({ title, onDismiss, children, dismissLabel = "Done", topInset = "0.75rem" }: SheetProps) {
+  const openedAt = useRef<number | null>(null);
+  useEffect(() => {
+    openedAt.current = performance.now();
+  }, []);
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onDismiss();
@@ -33,7 +45,12 @@ export function Sheet({ title, onDismiss, children, dismissLabel = "Done", topIn
 
   return (
     <div className="absolute inset-0 z-50 flex flex-col justify-end" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="absolute inset-0 bg-black/40 duration-200 animate-in fade-in" onClick={onDismiss} />
+      <div className="absolute inset-0 bg-black/40 duration-200 animate-in fade-in"
+        onClick={(event) => {
+          if (openedAt.current === null || event.timeStamp - openedAt.current < OPENING_TAP_MS) return;
+          onDismiss();
+        }}
+      />
       <div
         data-ios-level="elevated"
         className="relative flex min-h-0 flex-col overflow-hidden rounded-t-[2rem] bg-ios-system-background font-ios text-ios-label duration-300 animate-in slide-in-from-bottom"
