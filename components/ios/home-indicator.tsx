@@ -110,7 +110,9 @@ export function HomeIndicator({ active, overWallpaper, onDrag, onResult }: HomeI
       // (z-50) too: the indicator works whatever is presented.
       className={cn(
         "absolute inset-x-0 bottom-0 z-[60] flex select-none items-center justify-center outline-none",
-        !overWallpaper && "mix-blend-difference"
+        // Not while dragging: a blend has to read back everything under it on
+        // every frame, and the app is leaving the bar for the wallpaper anyway.
+        !overWallpaper && !dragging && "mix-blend-difference"
       )}
       style={{ height: "var(--ios-safe-bottom)", touchAction: "none" }}
       onKeyDown={(event) => {

@@ -279,7 +279,12 @@ that scrolls sideways.
 - while the home gesture drags the app, the transform is written straight to
   the element on each pointer event. React is told when the drag starts and
   ends only: rendering the shell and every open app per event made the app
-  trail the finger.
+  trail the finger. for as long as it moves the scene is its own layer
+  (`will-change: transform`), the glass inside it stops blurring, the framed
+  page takes no pointer events and the home indicator stops blending
+  (`MOVING_SCENE`): a backdrop blur or a blend over a framed page is redone at
+  every step of a scale. `DRAG_RISE` is 0.85, so the app's bottom edge stays
+  near the finger. none of this has been measured on a phone.
 - a card opens on `pointerup`, and the same tap's `click` arrives afterwards.
   a shield covers the screen for `CARD_OPEN_CLICK_MS` so that click cannot land
   on the app just opened. it has to be an element: a click that reaches

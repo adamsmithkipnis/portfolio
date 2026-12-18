@@ -66,7 +66,16 @@ const SETTLE_MS = 300;
 function dragScale(drag: HomeDrag): number {
   return Math.max(0.5, 1 - (drag.up / drag.height) * 0.9);
 }
-const DRAG_RISE = 0.6;
+// Close to the finger: at 0.6 the app's bottom edge fell well behind it, which
+// read as the screen being slow to answer. Under 0.9 (the rate it shrinks at),
+// so its top never leaves the screen.
+const DRAG_RISE = 0.85;
+/**
+ * While the app is moving under the finger it is one compositor layer, and its
+ * glass stops blurring what is behind it: a backdrop blur over a framed page,
+ * recomputed at every step of a scale, is what a phone cannot keep up with.
+ */
+const MOVING_SCENE = "will-change-transform [&_*]:![-webkit-backdrop-filter:none] [&_*]:![backdrop-filter:none] [&_iframe]:pointer-events-none";
 function dragTransform(drag: HomeDrag): string {
   return `translate(${drag.across * 0.3}px, ${-drag.up * DRAG_RISE}px) scale(${dragScale(drag)})`;
 }
@@ -507,8 +516,9 @@ function Shell() {
                     !dragging &&
                     "duration-300 animate-in fade-in zoom-in-50",
                   !inSwitcher && isActive && launch.fromCard && "overflow-hidden rounded-[2.5rem]",
-                  (dragging || settle?.kind === "back") && isActive && "overflow-hidden",
+                  (dragging || settle?.kind === "back") && isActive && cn("overflow-hidden", MOVING_SCENE),
                   !inSwitcher && isActive && settle?.kind === "back" && "transition-[transform,border-radius] ease-out",
+                  isLeaving && MOVING_SCENE,
                   isLeaving && "overflow-hidden ease-in animate-out fade-out fill-mode-forwards",
                 )}
                 // Once it has played, the launch animation must not replay when
@@ -633,7 +643,7 @@ function Shell() {
 
       <StatusBar
         overWallpaper={state.mode !== "app" || activeIsDark || state.overlay !== null}
-        overLight={activeIsLight && !quickLook}
+        overLight={activeIsLight && !quickLook && !dragging}
         onOpenPanel={panelsAvailable ? openPanel : null}
         returnTo={
           returnApp && history.backAvailable
