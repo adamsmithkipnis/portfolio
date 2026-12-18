@@ -30,8 +30,8 @@ interface DeviceFrameProps {
 
 /**
  * The device within the device: the simulated screen, inset from the real one
- * so that none of its edges is a physical edge. Touches in the bezel and chin
- * belong to the visitor's own OS and browser.
+ * so that none of its edges is a physical edge. Touches in the bezel and at the
+ * bottom of the chin belong to the visitor's own OS and browser.
  */
 export function DeviceFrame({ children, onGutterChange }: DeviceFrameProps) {
   const frame = useRef<HTMLDivElement>(null);
@@ -69,6 +69,18 @@ export function DeviceFrame({ children, onGutterChange }: DeviceFrameProps) {
       >
         {children}
       </div>
+      {/*
+        The upper part of the chin, straight under the home indicator. The
+        indicator's strip is short and the frame's round corners cut into it,
+        so a swipe up often starts just below it; the shell takes those too
+        (HomeIndicator fills this). The lowest part of the chin, against the
+        glass edge, stays the visitor's OS's.
+      */}
+      <div
+        data-ios-chin
+        className="absolute inset-x-0 bottom-6 mx-auto h-8"
+        style={{ maxWidth: IOS_FRAME.maxWidthPx }}
+      />
     </div>
   );
 }

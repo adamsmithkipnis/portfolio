@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   type GestureSample,
   type HomeGestureResult,
@@ -38,6 +39,14 @@ export function HomeIndicator({ active, overWallpaper, onProgress, onResult }: H
     return () => window.clearInterval(timer);
   }, [dragging]);
 
+  // The strip of chin the device frame leaves for this gesture.
+  const [chin, setChin] = useState<Element | null>(null);
+  useEffect(() => {
+    setChin(document.querySelector("[data-ios-chin]"));
+  }, []);
+
+  const strip = useRef<HTMLDivElement>(null);
+
   const reset = () => {
     samples.current = [];
     setDragging(false);
@@ -49,16 +58,49 @@ export function HomeIndicator({ active, overWallpaper, onProgress, onResult }: H
     samples.current.push({ x: event.clientX, y: event.clientY, t: event.timeStamp });
   };
 
+  // The same drag, whether it starts on the strip or in the chin under it.
+  const drag = {
+    onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
+      if (!active) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      samples.current = [];
+      track(event);
+      setDragging(true);
+    },
+    onPointerMove: (event: React.PointerEvent<HTMLElement>) => {
+      if (!dragging || event.buttons === 0) return;
+      track(event);
+      const height = event.currentTarget.parentElement?.clientHeight ?? window.innerHeight;
+      onProgress(homeGestureProgress(samples.current, height));
+    },
+    onPointerUp: (event: React.PointerEvent<HTMLElement>) => {
+      if (!dragging) return;
+      const wasPaused = isHomeGesturePaused(samples.current, event.timeStamp);
+      track(event);
+      const raw = resolveHomeGesture(samples.current);
+      const inChin = event.currentTarget !== strip.current;
+      reset();
+      // A touch on the bare chin is not a tap on the indicator.
+      if (inChin && raw === "tap") return;
+      // Once the drag has settled into a pause, lifting cannot become a flick.
+      onResult(wasPaused && raw === "home" ? "switcher" : raw);
+    },
+    // The browser or OS took the touch: put everything back.
+    onPointerCancel: reset,
+  };
+
   return (
     <div
+      ref={strip}
       role="button"
       tabIndex={active ? 0 : -1}
       aria-label="Home indicator"
       data-testid="ios-home-indicator"
       // The blend sits on this element, not the bar: it has a z-index, so it is
-      // the stacking context that meets the app underneath.
+      // the stacking context that meets the app underneath. It is over sheets
+      // (z-50) too: the indicator works whatever is presented.
       className={cn(
-        "absolute inset-x-0 bottom-0 z-40 flex select-none items-center justify-center outline-none",
+        "absolute inset-x-0 bottom-0 z-[60] flex select-none items-center justify-center outline-none",
         !overWallpaper && "mix-blend-difference"
       )}
       style={{ height: "var(--ios-safe-bottom)", touchAction: "none" }}
@@ -67,31 +109,36 @@ export function HomeIndicator({ active, overWallpaper, onProgress, onResult }: H
         if (active && event.key === "Enter") onResult("home");
         if (active && event.key === " ") onResult("tap");
       }}
-      onPointerDown={(event) => {
-        if (!active) return;
-        event.currentTarget.setPointerCapture(event.pointerId);
-        samples.current = [];
-        track(event);
-        setDragging(true);
-      }}
-      onPointerMove={(event) => {
-        if (!dragging || event.buttons === 0) return;
-        track(event);
-        const height = event.currentTarget.parentElement?.clientHeight ?? window.innerHeight;
-        onProgress(homeGestureProgress(samples.current, height));
-      }}
-      onPointerUp={(event) => {
-        if (!dragging) return;
-        const wasPaused = isHomeGesturePaused(samples.current, event.timeStamp);
-        track(event);
-        const raw = resolveHomeGesture(samples.current);
-        reset();
-        // Once the drag has settled into a pause, lifting cannot become a flick.
-        onResult(wasPaused && raw === "home" ? "switcher" : raw);
-      }}
-      // The browser or OS took the touch: put everything back.
-      onPointerCancel={reset}
+      {...drag}
     >
+      {chin
+        ? createPortal(
+            <div
+              aria-hidden
+              data-testid="ios-home-chin"
+              className="h-full w-full"
+              style={{ touchAction: "none" }}
+              // A portal's events bubble to the strip: each drag is handled once.
+              onPointerDown={(event) => {
+                event.stopPropagation();
+                drag.onPointerDown(event);
+              }}
+              onPointerMove={(event) => {
+                event.stopPropagation();
+                drag.onPointerMove(event);
+              }}
+              onPointerUp={(event) => {
+                event.stopPropagation();
+                drag.onPointerUp(event);
+              }}
+              onPointerCancel={(event) => {
+                event.stopPropagation();
+                reset();
+              }}
+            />,
+            chin
+          )
+        : null}
       <div
         className={cn(
           "h-[5px] w-32 rounded-full transition-transform",

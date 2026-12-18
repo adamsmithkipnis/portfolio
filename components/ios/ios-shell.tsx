@@ -246,7 +246,9 @@ function Shell() {
           "absolute inset-0",
           inSwitcher
             ? "z-10 flex snap-x snap-mandatory items-center gap-5 overflow-x-auto overflow-y-hidden bg-black/30 backdrop-blur-sm"
-            : "pointer-events-none",
+            : // Its own stacking context: an app's sheet or sticky header is
+              // over the app, never over the status bar or home indicator.
+              "pointer-events-none isolate",
         )}
         style={
           inSwitcher
