@@ -3,6 +3,7 @@
 import { useEffect, useRef, type WheelEvent } from "react";
 import { archivePathFor } from "@/lib/archive-site";
 import { lockFramedZoom } from "@/lib/ios/zoom-guard";
+import { pinViewportUnits } from "@/lib/framed-viewport-units.mjs";
 
 interface BrowserFrameProps {
   /** Path to display. Changing it navigates the frame. */
@@ -14,6 +15,14 @@ interface BrowserFrameProps {
    * the whole simulated phone and not just the page.
    */
   lockZoom?: boolean;
+  /**
+   * A picture of this page at this width, taken ahead of time, or null. The
+   * iOS shell shows it in place of the live frame while it drags the app
+   * (`[data-ios-moving]` in globals.css), when the page is scrolled to its top.
+   */
+  still?: (path: string, width: number) => string | null;
+  /** With `still`: what a `vh` is worth on the framed page, as it was on the pictures. */
+  stillPxPerVh?: number;
   /**
    * Take over links between archived pages, so the frame never adds to the
    * browser's history. Left alone, each page the frame loads is an entry of
@@ -40,8 +49,64 @@ interface BrowserFrameProps {
  * for the YouTube embeds, which inherit these flags. Storage access on user
  * activation is granted for the same reason: the player asks for it on play.
  */
-export function BrowserFrame({ src, onNavigate, lockZoom = false, onLinkClick }: BrowserFrameProps) {
+export function BrowserFrame({ src, onNavigate, lockZoom = false, onLinkClick, still, stillPxPerVh }: BrowserFrameProps) {
   const ref = useRef<HTMLIFrameElement>(null);
+  const stillRef = useRef<HTMLImageElement>(null);
+
+  // The picture is marked ready only while it is exactly what the frame
+  // shows: this page, this width, loaded, and scrolled to the top. All by
+  // hand on the element, so nothing renders as the page scrolls.
+  useEffect(() => {
+    const frame = ref.current;
+    const picture = stillRef.current;
+    if (!still || !frame || !picture) return;
+    let framed: Window | null = null;
+    const update = () => {
+      try {
+        const page = frame.contentWindow;
+        const source = page ? still(page.location.pathname, frame.clientWidth) : null;
+        if (!page || !source) {
+          picture.dataset.iosStill = "";
+          return;
+        }
+        if (picture.getAttribute("src") !== source) {
+          picture.dataset.iosStill = "";
+          picture.src = source;
+          picture.decode().then(update, () => {});
+          return;
+        }
+        const atTop = page.scrollY <= 1 && page.scrollX === 0;
+        picture.dataset.iosStill = atTop && picture.complete && picture.naturalWidth > 0 ? "ready" : "";
+      } catch {
+        // A cross-origin document would throw; the live frame stays.
+        picture.dataset.iosStill = "";
+      }
+    };
+    const attach = () => {
+      framed?.removeEventListener("scroll", update);
+      framed = frame.contentWindow;
+      try {
+        if (stillPxPerVh && frame.contentDocument) pinViewportUnits(frame.contentDocument, stillPxPerVh);
+      } catch {
+        // Cross-origin content would throw. Nothing here should be.
+      }
+      framed?.addEventListener("scroll", update, { passive: true });
+      update();
+    };
+    attach();
+    frame.addEventListener("load", attach);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    observer?.observe(frame);
+    return () => {
+      frame.removeEventListener("load", attach);
+      observer?.disconnect();
+      try {
+        framed?.removeEventListener("scroll", update);
+      } catch {
+        // The document it was listening to is gone.
+      }
+    };
+  }, [still, stillPxPerVh]);
   // The frame is uncontrolled after mount. Rendering src={src} made React
   // rewrite the attribute whenever history changed, and assigning an iframe
   // src navigates even when the value is identical — so every link click
@@ -237,7 +302,12 @@ export function BrowserFrame({ src, onNavigate, lockZoom = false, onLinkClick }:
     // Chrome loses track of an absolutely positioned frame's scroller when its
     // containing block is resized by hand, and the page stops responding to
     // the wheel until the next layout change. As a flex child it survives.
-    <div ref={wrapperRef} className="relative flex flex-1 min-h-0 flex-col" onWheel={forwardWheel}>
+    <div ref={wrapperRef} className="relative isolate flex flex-1 min-h-0 flex-col" onWheel={forwardWheel}>
+      {still ? (
+        // Under the frame, which covers it, until the shell hides the frame.
+        // eslint-disable-next-line @next/next/no-img-element -- the source is set by hand, once it is known
+        <img ref={stillRef} alt="" aria-hidden data-ios-still="" className="absolute inset-x-0 top-0 -z-10 w-full" />
+      ) : null}
       <iframe
         ref={ref}
         src={initialSrc.current}

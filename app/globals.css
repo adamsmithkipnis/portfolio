@@ -551,6 +551,14 @@ html, body {
 [data-shell="ios"] [data-ios-moving] iframe {
   pointer-events: none;
 }
+/*
+ * A framed page with a picture of itself ready (BrowserFrame's `still`) gives
+ * way to the picture, which sits under it: a still image follows the finger
+ * where a live frame trails it.
+ */
+[data-shell="ios"] [data-ios-moving] [data-ios-still="ready"] + iframe {
+  visibility: hidden;
+}
 
 /*
  * Preview's PDF text layer: pdf.js positions one transparent span per run of

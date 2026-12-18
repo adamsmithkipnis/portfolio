@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BookOpen, ChevronLeft, ChevronRight, Compass } from "lucide-react";
 import { SITE_PAGES } from "@/config/bookmarks";
 import { addressFor } from "@/lib/archive-site";
+import { ARCHIVE_SNAPSHOT_PX_PER_VH, archiveSnapshotFor } from "@/lib/archive-snapshots";
 import { Glass } from "@/system/ios/glass";
 import { Sheet } from "@/system/ios/sheet";
 import { GlassButton } from "@/system/ios/glass-button";
@@ -65,7 +66,7 @@ export function SafariIOS({ page, navigation, onOpenResume }: SafariIOSProps) {
 
   return (
     <div className="relative flex h-full w-full flex-col overflow-hidden bg-ios-system-background font-ios text-ios-label">
-      <BrowserFrame src={history.current} onNavigate={visited} onLinkClick={go} lockZoom />
+      <BrowserFrame src={history.current} onNavigate={visited} onLinkClick={go} lockZoom still={archiveSnapshotFor} stillPxPerVh={ARCHIVE_SNAPSHOT_PX_PER_VH} />
 
       {/*
         iOS 27 Safari floats its controls over the page: back on the left, the
