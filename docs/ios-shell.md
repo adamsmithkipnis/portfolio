@@ -284,7 +284,8 @@ that scrolls sideways.
   render gives way to the finger, and the attribute comes off in a layout
   effect once what follows the lift has rendered. rendering the shell and every
   open app at the start of the drag held the first frames up. a browser cannot
-  take a picture of a framed page, so Safari's are taken ahead of time (below). `DRAG_RISE` is 0.85, so the app's bottom edge stays near
+  take a picture of a framed page, so there is no snapshot to swap in; this is
+  the nearest thing. `DRAG_RISE` is 0.85, so the app's bottom edge stays near
   the finger. none of this has been measured on a phone.
 - a card opens on `pointerup`, and the same tap's `click` arrives afterwards.
   a shield covers the screen for `CARD_OPEN_CLICK_MS` so that click cannot land
@@ -354,31 +355,6 @@ a PDF that lives on this origin is fetched directly (`getPdfSourceUrl` in
 `lib/preview-utils.ts`). the proxy route fetches the file again from the
 server, which a protected preview deployment refuses, and that showed as
 "Unable to display PDF".
-
-### pictures of Safari's pages for the drag
-
-a live framed page trailed the finger in the home gesture on a real phone, so
-Safari gives way to a still picture of the page while it is dragged.
-
-- `scripts/capture-archive-snapshots.mjs` photographs the top 860px of each
-  archived page at twelve common frame widths, into `public/archive-snapshots/`
-  with a manifest in `config/archive-snapshots.json`. run it by hand against a
-  running copy of the site whenever the archive changes, and commit the result.
-  it needs Playwright, which the site does not depend on.
-- `BrowserFrame`'s `still` keeps the picture under the frame and marks it
-  `data-ios-still="ready"` only while it is exactly what the frame shows: that
-  page, at exactly a photographed width, loaded, scrolled to the top. the rule
-  under `[data-ios-moving]` in `app/globals.css` then hides the frame. anything
-  else (scrolled, another width, landscape) keeps the live page.
-- the site spaces itself in `vh`, so its top looked different at every frame
-  height and no picture could match. inside the shell's Safari, and in the
-  capture, `pinViewportUnits` (`lib/framed-viewport-units.mjs`) rewrites the
-  page's `vh` to a fixed 6.7px. the desktop's Safari is not touched.
-- a page with a video in the photographed area has no picture (11 of 25): the
-  embed would be whatever the capturing machine could load.
-- the pictures were taken in Chromium. on a phone's WebKit the text may sit a
-  pixel differently, which would show as a flicker when the drag starts; not
-  checked on a device. whether the picture ends the trailing is also unmeasured.
 
 ### app lifetime
 
