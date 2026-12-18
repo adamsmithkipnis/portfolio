@@ -278,6 +278,10 @@ that scrolls sideways.
   Safari's framed page never passes through React. this was written from the
   reported symptom (Safari opening on Favorites or on a case study); synthetic
   taps did not reproduce it, so it is unconfirmed on a real phone.
+- a Home Screen icon opens on `pointerup` as well, so the same shield goes up
+  in `openFromIcon`. this is the likelier source of that symptom: Safari's dock
+  icon sits exactly where its address capsule appears (a click there opens
+  Favorites), and with Favorites open the same spot is a Favorites row.
 
 ### the landing
 
@@ -326,7 +330,8 @@ one document is offered in three places, all opening it in Quick Look
 - a **Resume row in Safari's Favorites**, after the site's pages
 - a **pinned row at the top of Files' Browse**, as well as its place on Desktop
 
-a PDF in Quick Look zooms as it does on iOS: pinch, or double-tap a spot to
+a PDF in Quick Look has a download link in the sheet's bar (`ios-quick-look-download`,
+a plain `<a download>` to the file). it zooms as it does on iOS: pinch, or double-tap a spot to
 zoom in on it and again to zoom out (`touchZoom` on `PdfViewer`). zoom is the
 width of the pages inside their scroller, so one finger still pans. the
 browser's own zoom stays off.
@@ -404,7 +409,7 @@ real thing (iPadOS 27.3 screenshots from the owner's iPad were the reference):
 | Control Center | three pages, chosen from the heart, note and antenna marks on the right edge. everything: Airplane Mode, AirDrop, Wi-Fi, Bluetooth and Focus (the shared `useSystemSettings` values the Settings app shows), a Now Playing tile that opens Spotify, brightness (dims the simulated screen, `ios-dim` in the shell), volume (the site's sounds), Dark Mode, a Notes shortcut. Now Playing: volume and a button into Spotify. connectivity: the same toggles as labelled tiles. Airplane Mode swaps the status bar's signal bars for an aeroplane; Wi-Fi off removes its glyph | cellular, hotspot, VPN, flashlight, camera, rotation lock, mirroring, transport controls (Spotify is an embed the shell cannot drive), the edit and power buttons |
 | badges and banners | the Messages icon carries its unread count (`getStoredUnreadCount` until the app runs, then the app's own count). a banner drops in under the clock (`notification-banner.tsx`) when a reply arrives while Messages is behind another app, and once per browser, 30 seconds into a first visit, with the unread count (`lib/messages/first-visit.ts`, the flag the desktop's nudge shares). a tap opens Messages. a Focus silences both | message text, for the reason below; swiping a banner away (it leaves by itself); opening the conversation itself (a history entry may only be pushed by the app's own tap) |
 | Notification Center | the Lock Screen's date and clock over the wallpaper, and one notification: the unread Messages count (`getStoredUnreadCount`), which opens Messages. clearing it lasts the tab | message text (the threads are AI personas; their words stay beside the disclosure Messages shows), notification grouping and options |
-| Today View | Calendar (today's date) and Weather (current conditions for the Weather app's first city; no numbers when the forecast fails) widgets that open their apps, and a Tips card on the shell's gestures | News, Maps, Screen Time, widget editing |
+| Today View | Calendar (today's date) and Weather (current conditions for the Weather app's first city; no numbers when the forecast fails) widgets that open their apps, and a Tips card on the shell's gestures, ending in a link out to the regular website | News, Maps, Screen Time, widget editing |
 
 modules, widgets and the dock are clear glass (`CLEAR_GLASS_STYLE` in
 `system/ios/glass.tsx`): a faint fill, the backdrop blur, a bright rim along

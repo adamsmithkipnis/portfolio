@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { WeatherSceneEffects } from "@/components/apps/weather/weather-scene-effects";
 import { buildOpenMeteoForecastUrl, getWeatherDescription, getWeatherScene } from "@/lib/weather";
+import { ARCHIVE_ROOT } from "@/lib/archive-site";
 import { cn } from "@/lib/utils";
 import { CLEAR_GLASS_STYLE } from "@/system/ios/glass";
 import { SystemPanel } from "./system-panel";
@@ -142,6 +143,13 @@ export function TodayView({ onDismiss, onOpenApp }: TodayViewProps) {
             <li>Pull down on the clock for notifications, and on the status icons for Control Center.</li>
             <li>Your browser&rsquo;s Back goes back inside the phone.</li>
           </ul>
+          <a
+            href={ARCHIVE_ROOT}
+            data-testid="ios-tips-exit"
+            className="mt-3 block border-t border-black/15 pt-3 text-ios-subheadline font-semibold underline underline-offset-2"
+          >
+            Leave the iPhone and view this as a regular website
+          </a>
         </div>
       </div>
     </SystemPanel>

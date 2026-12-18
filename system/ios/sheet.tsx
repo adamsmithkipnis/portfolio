@@ -15,6 +15,8 @@ interface SheetProps {
    * already below the status bar.
    */
   topInset?: string;
+  /** A control for the navigation bar's leading side, such as a download link. */
+  leading?: ReactNode;
 }
 
 /**
@@ -29,7 +31,7 @@ const OPENING_TAP_MS = 350;
  * app's own root for a sheet the app presents, the simulated screen for one
  * the shell presents.
  */
-export function Sheet({ title, onDismiss, children, dismissLabel = "Done", topInset = "0.75rem" }: SheetProps) {
+export function Sheet({ title, onDismiss, children, dismissLabel = "Done", topInset = "0.75rem", leading }: SheetProps) {
   const openedAt = useRef<number | null>(null);
   useEffect(() => {
     openedAt.current = performance.now();
@@ -59,6 +61,7 @@ export function Sheet({ title, onDismiss, children, dismissLabel = "Done", topIn
         <NavigationBar
           title={title}
           className="border-b border-ios-separator"
+          leading={leading}
           trailing={
             <button type="button" className="h-11 px-2 text-ios-headline text-ios-system-blue" onClick={onDismiss}>
               {dismissLabel}

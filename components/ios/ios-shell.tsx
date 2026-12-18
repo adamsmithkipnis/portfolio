@@ -223,6 +223,9 @@ function Shell() {
   // Everything below that calls `history` runs inside the visitor's tap.
 
   const openFromIcon = (appId: string, origin: IconOrigin) => {
+    // An icon opens on `pointerup` too, and its click lands where the app's
+    // own controls now are: Safari's dock icon sits over its address capsule.
+    setCardShield(true);
     setCameFrom(null);
     setLaunch({ origin, animate: true });
     dispatch({ type: "OPEN_APP", appId });
