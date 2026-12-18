@@ -273,12 +273,9 @@ function Shell() {
                   )
                 }
                 style={{
-                  ...(app.ios?.edgeToEdge
-                    ? null
-                    : {
-                        paddingTop: "var(--ios-safe-top)",
-                        paddingBottom: "var(--ios-safe-bottom)",
-                      }),
+                  paddingTop:
+                    app.ios?.edgeToEdge === true ? undefined : "var(--ios-safe-top)",
+                  paddingBottom: app.ios?.edgeToEdge ? undefined : "var(--ios-safe-bottom)",
                   ...(inSwitcher
                     ? {
                         width: `${100 / SWITCHER_CARD_SCALE}%`,

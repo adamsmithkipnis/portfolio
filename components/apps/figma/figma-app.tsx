@@ -274,7 +274,7 @@ export function FigmaApp({ isMobile = false, inShell = false, onOpenApp, navigat
               </Glass>
             </div>
 
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-2 px-[var(--ios-screen-inset)] pb-2">
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-2 px-[var(--ios-screen-inset)] pb-[calc(var(--ios-safe-bottom)+0.25rem)]">
               {layer && (
                 <Glass className="pointer-events-auto rounded-[1.25rem] px-4 py-3">
                   <div className="flex items-start justify-between gap-3">

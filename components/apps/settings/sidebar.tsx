@@ -118,7 +118,7 @@ export function Sidebar({
   // Mobile layout - iOS style
   if (isMobile) {
     return (
-      <div data-ios-chrome="grouped" className="relative flex flex-col h-full select-none w-full bg-background ios:bg-ios-system-grouped-background ios:font-ios">
+      <div className="relative flex flex-col h-full select-none w-full bg-background ios:bg-ios-system-grouped-background ios:font-ios">
         {/* Nav with window controls. Without them it is an empty strip. */}
         {hideWindowControls ? null : (
           <SidebarNav isMobile={isMobile} isScrolled={isScrolled} isDesktop={isDesktop} />

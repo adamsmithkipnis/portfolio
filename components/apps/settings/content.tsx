@@ -80,7 +80,7 @@ export function Content({
   // Show sub-panel if selected
   if (selectedPanel === "about") {
     return (
-      <div className={cn("flex-1 overflow-y-auto", isMobile ? "bg-muted/30" : "bg-background")}>
+      <div className={cn("flex-1 overflow-y-auto", isMobile ? "bg-muted/30 ios:bg-transparent" : "bg-background")}>
         <AboutPanel isMobile={isMobile} onCategorySelect={onCategorySelect} />
       </div>
     );
@@ -96,7 +96,7 @@ export function Content({
 
   if (selectedPanel === "storage") {
     return (
-      <div className={cn("flex-1 overflow-y-auto", isMobile ? "bg-muted/30" : "bg-background")}>
+      <div className={cn("flex-1 overflow-y-auto", isMobile ? "bg-muted/30 ios:bg-transparent" : "bg-background")}>
         <StoragePanel isMobile={isMobile} />
       </div>
     );
@@ -107,7 +107,7 @@ export function Content({
       <div
         className={cn(
           "flex-1 overflow-y-auto",
-          isMobile ? "bg-muted/30" : "bg-background"
+          isMobile ? "bg-muted/30 ios:bg-transparent" : "bg-background"
         )}
       >
         <FocusPanel isMobile={isMobile} />
@@ -146,7 +146,7 @@ export function Content({
   }
 
   return (
-    <div className={cn("flex-1 overflow-y-auto", isMobile ? "bg-muted/30" : "bg-background")}>
+    <div className={cn("flex-1 overflow-y-auto", isMobile ? "bg-muted/30 ios:bg-transparent" : "bg-background")}>
       {isMobile ? (
         // Mobile: iOS-style layout with card containing icon, title, description
         <div className="px-4 py-4 space-y-4">

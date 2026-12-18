@@ -25,9 +25,11 @@ export interface AppIOSPolicy {
   /**
    * The app draws to the screen's edges and pads itself by `--ios-safe-top`
    * and `--ios-safe-bottom` (Claude's cream, Weather's sky). Without it the
-   * shell pads the app and paints the band behind the status bar.
+   * shell pads the app and paints the band behind the status bar. `"bottom"`
+   * keeps the top padding and lets content run under the home indicator
+   * (a Safari page, a Figma canvas, Calendar's grid).
    */
-  edgeToEdge?: boolean;
+  edgeToEdge?: boolean | "bottom";
 }
 
 export interface AppConfig {

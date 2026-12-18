@@ -95,7 +95,7 @@ export const APPS: AppConfig[] = [
   },
   {
     id: "calendar",
-    ios: { placement: "home", order: 2 },
+    ios: { placement: "home", order: 2, edgeToEdge: "bottom" },
     name: "Calendar",
     icon: "/calendar.png",
     description: "Calendar and events",
@@ -144,11 +144,11 @@ export const APPS: AppConfig[] = [
       directRouteRedirectTo: "/",
       showInFinderApplications: false,
     },
-    ios: { placement: "home", order: 6 },
+    ios: { placement: "home", order: 6, edgeToEdge: "bottom" },
   },
   {
     id: "safari",
-    ios: { placement: "dock", order: 1 },
+    ios: { placement: "dock", order: 1, edgeToEdge: "bottom" },
     name: "Safari",
     icon: "/safari.png",
     description: "Web browser",

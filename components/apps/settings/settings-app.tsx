@@ -155,7 +155,11 @@ export function SettingsApp({ isMobile = false, inShell = false, initialPanel, i
 
   if (isMobile) {
     return (
-      <div className="h-full flex flex-col bg-background" data-app="settings">
+      <div
+        className="h-full flex flex-col bg-background ios:bg-ios-system-grouped-background"
+        data-app="settings"
+        data-ios-chrome="grouped"
+      >
         {showSidebar ? (
           <Sidebar
             selectedCategory={selectedCategory}

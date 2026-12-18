@@ -70,7 +70,7 @@ export function SafariIOS({ page, navigation }: SafariIOSProps) {
         address in a capsule, and a round button on the right. The real right
         button opens the tabs; there are none here, so it opens Favorites.
       */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-2 flex select-none items-center gap-2 px-4">
+      <div className="pointer-events-none absolute inset-x-0 bottom-[calc(var(--ios-safe-bottom)+0.25rem)] flex select-none items-center gap-2 px-4">
         <GlassButton label="Back" className="pointer-events-auto" disabled={!history.canGoBack} onClick={navigation.back}>
           <ChevronLeft size={24} />
         </GlassButton>

@@ -192,6 +192,12 @@ background. two ways to change it:
 - an app with a colour of its own sets `ios.edgeToEdge` (Claude, Weather): the
   shell stops padding it, and the app pads itself with
   `ios:pt-[var(--ios-safe-top)] ios:pb-[var(--ios-safe-bottom)]`
+- `ios.edgeToEdge: "bottom"` keeps the top padding and lets content run under
+  the home indicator (a Safari page, a Figma canvas, Calendar's grid); the
+  app lifts its own bottom controls by `--ios-safe-bottom`
+
+the home indicator blends by difference over an app, so it is dark on a light
+page and light on a dark one without the shell knowing the colour.
 
 ## architecture
 
@@ -335,8 +341,6 @@ take `hideWindowControls`, since nothing on a phone can act on them.
 
 ## open
 
-- a Settings panel is grouped grey under a white bar, and the band under its
-  home indicator stays white
 - Spotify's phone layout has not been played on a real device from this build
 - the phone simulates **iOS 27** and the desktop macOS 26 (Tahoe), a generation
   apart. iOS 27 is what the extraction Mac has; the Tahoe tokens were kept.

@@ -55,7 +55,12 @@ export function HomeIndicator({ active, overWallpaper, onProgress, onResult }: H
       tabIndex={active ? 0 : -1}
       aria-label="Home indicator"
       data-testid="ios-home-indicator"
-      className="absolute inset-x-0 bottom-0 z-40 flex select-none items-center justify-center outline-none"
+      // The blend sits on this element, not the bar: it has a z-index, so it is
+      // the stacking context that meets the app underneath.
+      className={cn(
+        "absolute inset-x-0 bottom-0 z-40 flex select-none items-center justify-center outline-none",
+        !overWallpaper && "mix-blend-difference"
+      )}
       style={{ height: "var(--ios-safe-bottom)", touchAction: "none" }}
       onKeyDown={(event) => {
         // Enter is the flick (Home); Space is the tap (App Switcher).
@@ -90,7 +95,9 @@ export function HomeIndicator({ active, overWallpaper, onProgress, onResult }: H
       <div
         className={cn(
           "h-[5px] w-32 rounded-full transition-transform",
-          overWallpaper ? "bg-white" : "bg-ios-label",
+          // Over an app the wrapper blends by difference, so white becomes the
+          // inverse of what is under it: dark on a page, light on a canvas.
+          "bg-white",
           paused && "scale-x-110"
         )}
       />
