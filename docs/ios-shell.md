@@ -391,6 +391,9 @@ take `hideWindowControls`, since nothing on a phone can act on them.
 - the system panels have not been tried on a real device: the pull-down from
   the status bar, the Home Screen swipe, and how the blur renders there
 - the panels open on release rather than tracking the finger
+- Notes (and anything else on Supabase) cannot open on a Vercel *preview*:
+  `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are set for
+  Production only, so the browser client throws there. production is fine
 - the wallpaper is still the macOS Tahoe image (`WALLPAPER` in
   `ios-shell.tsx`); the repo has no iOS wallpaper. until one is supplied the
   shell's Settings hides the macOS version picker and offers no wallpaper

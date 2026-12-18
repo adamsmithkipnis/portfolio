@@ -48,7 +48,7 @@ export function GeneralPanel({ onPanelSelect, onCategorySelect, isMobile = false
 
   return (
     <div className={isMobile ? "" : "space-y-1"}>
-      <div className={cn("rounded-xl overflow-hidden", isMobile ? "bg-background" : "bg-muted/50")}>
+      <div className={cn("rounded-xl overflow-hidden", isMobile ? "bg-background ios:overflow-hidden ios:rounded-[var(--ios-list-radius)] ios:bg-ios-secondary-system-grouped-background" : "bg-muted/50")}>
         {items.map((item, index) => (
           <button
             key={item.id}

@@ -22,9 +22,8 @@ const myDevicesDesktop: BluetoothDevice[] = [
 ];
 
 const myDevicesMobile = [
+  { name: "SageOX Dot", connected: true },
   { name: "Gear IconX", connected: true },
-  { name: "Matic-Robot-07m-53jp", connected: false },
-  { name: "Porsche BT 1524", connected: false },
 ];
 
 // Device icon component
@@ -101,7 +100,7 @@ export function BluetoothPanel({ isMobile = false }: BluetoothPanelProps) {
     return (
       <div className="px-4 py-4 space-y-4">
         {/* Header card */}
-        <div className="rounded-xl bg-background p-4">
+        <div className="rounded-xl bg-background p-4 ios:overflow-hidden ios:rounded-[var(--ios-list-radius)] ios:bg-ios-secondary-system-grouped-background">
           <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-blue-500 mb-3">
             <Bluetooth className="w-7 h-7 text-white" />
           </div>
@@ -133,7 +132,7 @@ export function BluetoothPanel({ isMobile = false }: BluetoothPanelProps) {
           <p className="text-sm text-muted-foreground uppercase tracking-wide px-2 mb-2">
             My Devices
           </p>
-          <div className="rounded-xl bg-background overflow-hidden">
+          <div className="rounded-xl bg-background overflow-hidden ios:overflow-hidden ios:rounded-[var(--ios-list-radius)] ios:bg-ios-secondary-system-grouped-background">
             {myDevicesMobile.map((device, index) => (
               <div
                 key={device.name}

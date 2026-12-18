@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { ChevronRight } from "lucide-react";
 
 interface Device {
@@ -92,7 +93,65 @@ function DeviceIcon({ type }: { type: Device["type"] }) {
   }
 }
 
-export function PersonalInfoPanel() {
+/**
+ * The phone's Personal Information: the account photo over inset grouped
+ * rows, as iOS lays the screen out. Rows iOS has that would do nothing here
+ * (Change, Name and Photo Sharing, Communication Preferences) are left out.
+ */
+function MobilePersonalInfoPanel() {
+  return (
+    <div className="space-y-6 px-4 py-6">
+      <div className="flex justify-center">
+        <Image src="/headshot.jpg" alt="Adam Smith-Kipnis" width={128} height={128} className="rounded-full" />
+      </div>
+
+      <div className="overflow-hidden rounded-xl bg-background ios:overflow-hidden ios:rounded-[var(--ios-list-radius)] ios:bg-ios-secondary-system-grouped-background">
+        <a
+          href="https://x.com/AdamSmithKipnis"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center justify-between border-b border-border/50 px-4 py-3"
+        >
+          <span className="text-base">Name</span>
+          <span className="flex items-center gap-1 text-muted-foreground">
+            <span className="text-base">Adam Smith-Kipnis</span>
+            <ChevronRight className="h-4 w-4" />
+          </span>
+        </a>
+        <div className="flex items-center justify-between px-4 py-3">
+          <span className="text-base">Birthday</span>
+          <span className="text-base text-muted-foreground">April 14, 1980</span>
+        </div>
+      </div>
+
+      <div>
+        <p className="mb-2 px-2 text-sm uppercase tracking-wide text-muted-foreground">Devices</p>
+        <div className="overflow-hidden rounded-xl bg-background ios:overflow-hidden ios:rounded-[var(--ios-list-radius)] ios:bg-ios-secondary-system-grouped-background">
+          {devices.map((device, index) => (
+            <div
+              key={`${device.name}-${device.model}-${index}`}
+              className={
+                index < devices.length - 1
+                  ? "flex items-center gap-3 border-b border-border/50 px-4 py-2"
+                  : "flex items-center gap-3 px-4 py-2"
+              }
+            >
+              <DeviceIcon type={device.type} />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-base">{device.name}</div>
+                <div className="text-sm text-muted-foreground">{device.model}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function PersonalInfoPanel({ isMobile = false }: { isMobile?: boolean }) {
+  if (isMobile) return <MobilePersonalInfoPanel />;
+
   return (
     <div className="max-w-2xl mx-auto py-4 px-4 space-y-6">
       {/* Personal Information Card */}
