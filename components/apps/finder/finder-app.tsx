@@ -1840,6 +1840,7 @@ export function FinderApp({
         ref={containerRef}
         className="relative flex flex-col h-dvh w-full bg-background ios:bg-ios-system-grouped-background ios:font-ios"
         data-app="finder"
+        data-ios-chrome="grouped"
       >
         {inIOSShell && mobileTab === "shared" ? (
           <div className="flex flex-1 flex-col px-4 pt-2">

@@ -611,6 +611,7 @@ export default function Sidebar({
     Boolean(galleryDetailNote && onGalleryBack);
   return (
     <div
+      data-ios-chrome={isMobile ? "grouped" : undefined}
       className={cn(
         "flex h-full flex-col",
         isMobile

@@ -949,13 +949,13 @@ export function WeatherApp({ isMobile = false, inShell = false }: WeatherAppProp
         <WeatherSceneEffects scene={activeScene} surface="main" />
 
         {failed && !hasFetchedAnyDataRef.current && (
-          <div className="relative z-[1] h-full flex items-center justify-center px-4 text-sm text-white/90">
+          <div className="relative z-[1] h-full flex items-center justify-center px-4 text-sm text-white/90 ios:pt-[var(--ios-safe-top)] ios:pb-[var(--ios-safe-bottom)]">
             Unable to load weather right now.
           </div>
         )}
 
         {(!failed || hasFetchedAnyDataRef.current) && (
-          <div className={cn("relative z-[1] h-full flex", bodyTextClass)}>
+          <div className={cn("relative z-[1] h-full flex ios:pt-[var(--ios-safe-top)] ios:pb-[var(--ios-safe-bottom)]", bodyTextClass)}>
           {!isMobileView && (
             <aside
               className={cn(

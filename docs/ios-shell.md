@@ -182,6 +182,17 @@ personal device and stay off the repo.
 an app that is dark in both appearances sets `ios.darkChrome` (Spotify): black
 behind the status bar, white glyphs.
 
+**the band behind the status bar and home indicator.** the shell pads every app
+by `--ios-safe-top` and `--ios-safe-bottom` and paints that band in the system
+background. two ways to change it:
+
+- a screen on the grouped background carries `data-ios-chrome="grouped"` on an
+  element that is only rendered while that screen shows (Files, the Settings
+  root, the Notes list); the band follows it
+- an app with a colour of its own sets `ios.edgeToEdge` (Claude, Weather): the
+  shell stops padding it, and the app pads itself with
+  `ios:pt-[var(--ios-safe-top)] ios:pb-[var(--ios-safe-bottom)]`
+
 ## architecture
 
 a second shell beside `components/desktop/`. the layer rule holds: shell → apps
@@ -324,9 +335,8 @@ take `hideWindowControls`, since nothing on a phone can act on them.
 
 ## open
 
-- the band behind the status bar and home indicator is the system background,
-  so it does not match an app whose own background differs (Notes' grouped
-  grey, Weather's sky). real iOS runs the app's background to the screen edge
+- a Settings panel is grouped grey under a white bar, and the band under its
+  home indicator stays white
 - Spotify's phone layout has not been played on a real device from this build
 - the phone simulates **iOS 27** and the desktop macOS 26 (Tahoe), a generation
   apart. iOS 27 is what the extraction Mac has; the Tahoe tokens were kept.

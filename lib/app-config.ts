@@ -45,7 +45,7 @@ export const APPS: AppConfig[] = [
   },
   {
     id: "claude",
-    ios: { placement: "dock", order: 3 },
+    ios: { placement: "dock", order: 3, edgeToEdge: true },
     name: "Claude",
     icon: "/claude.png",
     description: "Ask Claude about Adam's work",
@@ -125,7 +125,7 @@ export const APPS: AppConfig[] = [
       directRouteRedirectTo: "/",
       showInFinderApplications: false,
     },
-    ios: { placement: "home", order: 5 },
+    ios: { placement: "home", order: 5, edgeToEdge: true, darkChrome: true },
   },
   {
     id: "figma",

@@ -407,7 +407,7 @@ export default function App({ isDesktop, inShell, onOpenApp, navigation }: AppPr
 
   if (isMobile) {
     return (
-      <div className="relative flex h-full w-full flex-col overflow-hidden bg-[var(--claude-base)]">
+      <div className="relative flex h-full w-full flex-col overflow-hidden bg-[var(--claude-base)] ios:pt-[var(--ios-safe-top)] ios:pb-[var(--ios-safe-bottom)]">
         {mobileView === "list" ? sidebar : main}
       </div>
     );

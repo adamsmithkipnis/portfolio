@@ -252,6 +252,9 @@ function Shell() {
                 key="scene"
                 className={cn(
                   app?.ios?.darkChrome ? "bg-black" : "bg-ios-system-background",
+                  // A screen on the grouped background says so, and the band
+                  // behind the status bar and home indicator follows it.
+                  "has-[[data-ios-chrome=grouped]]:bg-ios-system-grouped-background",
                   inSwitcher
                     ? "pointer-events-none absolute left-0 top-0 origin-top-left overflow-hidden rounded-[2.5rem] shadow-2xl"
                     : "h-full w-full",
@@ -270,8 +273,12 @@ function Shell() {
                   )
                 }
                 style={{
-                  paddingTop: "var(--ios-safe-top)",
-                  paddingBottom: "var(--ios-safe-bottom)",
+                  ...(app.ios?.edgeToEdge
+                    ? null
+                    : {
+                        paddingTop: "var(--ios-safe-top)",
+                        paddingBottom: "var(--ios-safe-bottom)",
+                      }),
                   ...(inSwitcher
                     ? {
                         width: `${100 / SWITCHER_CARD_SCALE}%`,

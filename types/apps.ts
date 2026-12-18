@@ -22,6 +22,12 @@ export interface AppIOSPolicy {
    * behind the status bar and draws the bar's glyphs in white.
    */
   darkChrome?: boolean;
+  /**
+   * The app draws to the screen's edges and pads itself by `--ios-safe-top`
+   * and `--ios-safe-bottom` (Claude's cream, Weather's sky). Without it the
+   * shell pads the app and paints the band behind the status bar.
+   */
+  edgeToEdge?: boolean;
 }
 
 export interface AppConfig {
