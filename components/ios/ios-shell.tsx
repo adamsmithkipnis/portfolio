@@ -109,6 +109,19 @@ function Shell() {
     origin: SCREEN_CENTRE,
     animate: false,
   });
+  // Where on the screen the card being opened sat, so the app can grow out of
+  // exactly that place.
+  const cardFlip = useRef<{ appId: string; x: number; y: number } | null>(null);
+  /** Notes where an app's switcher card is; false when it is not showing as one. */
+  const rememberCard = useCallback((appId: string) => {
+    const scene = sceneOf(appId);
+    const screen = scene?.closest('[role="main"]');
+    if (!scene || !screen || !scene.closest('[data-testid="ios-switcher"]')) return false;
+    const card = scene.getBoundingClientRect();
+    const whole = screen.getBoundingClientRect();
+    cardFlip.current = { appId, x: card.left - whole.left, y: card.top - whole.top };
+    return true;
+  }, []);
   const [drag, setDrag] = useState<HomeDrag | null>(null);
   // The last place the finger was, kept past the lift for what follows it.
   const lastDrag = useRef<HomeDrag | null>(null);
@@ -204,13 +217,16 @@ function Shell() {
     initialSwitcher: startedInSwitcher,
     onScene: useCallback(
       (appId: string | null, switcher: boolean) => {
-        setLaunch({ origin: SCREEN_CENTRE, animate: false });
+        // Back out of the switcher into an app: it grows from its card, as
+        // it does when the card is tapped.
+        const fromCard = Boolean(appId && !switcher && rememberCard(appId));
+        setLaunch({ origin: SCREEN_CENTRE, animate: false, fromCard });
         setCameFrom(null);
         if (switcher) dispatch({ type: "OPEN_SWITCHER" });
         else
           dispatch(appId ? { type: "OPEN_APP", appId } : { type: "GO_HOME" });
       },
-      [dispatch],
+      [dispatch, rememberCard],
     ),
     onCloseOverlay: useCallback(() => setQuickLook(null), []),
     onPanel: useCallback(
@@ -257,21 +273,12 @@ function Shell() {
     return () => window.clearTimeout(timer);
   }, [cardShield]);
 
-  // Where on the screen the card being opened sat, so the app can grow out of
-  // exactly that place.
-  const cardFlip = useRef<{ appId: string; x: number; y: number } | null>(null);
 
   const openFromCard = (appId: string) => {
     cardOpenedAt.current = performance.now();
     setCardShield(true);
     setCameFrom(null);
-    const scene = sceneOf(appId);
-    const screen = scene?.closest('[role="main"]');
-    if (scene && screen) {
-      const card = scene.getBoundingClientRect();
-      const whole = screen.getBoundingClientRect();
-      cardFlip.current = { appId, x: card.left - whole.left, y: card.top - whole.top };
-    }
+    rememberCard(appId);
     setLaunch({ origin: SCREEN_CENTRE, animate: false, fromCard: true });
     dispatch({ type: "OPEN_APP", appId });
     history.openApp(appId);
@@ -641,8 +648,15 @@ function Shell() {
         active={state.overlay !== null || quickLook !== null || state.mode === "app" || inSwitcher || state.stack.length > 0}
         overWallpaper={state.mode !== "app" || activeIsDark || state.overlay !== null}
         onDrag={(next) => {
-          if (next) lastDrag.current = next;
-          setDrag(next);
+          if (!next) return setDrag(null);
+          lastDrag.current = next;
+          // The finger is followed by hand, straight onto the element: a
+          // render of the shell and every open app per pointer event made
+          // the app trail the finger. React hears of the drag once, when it
+          // starts, and again when it ends.
+          const scene = state.mode === "app" && !state.overlay && activeAppId ? sceneOf(activeAppId) : null;
+          if (scene && next.up > 0) scene.style.transform = dragTransform(next);
+          setDrag((current) => (current && current.up > 0 ? current : next));
         }}
         onResult={onHomeGesture}
       />

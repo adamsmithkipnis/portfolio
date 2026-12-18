@@ -274,7 +274,12 @@ that scrolls sideways.
   rewrap on the way to full screen. opening a card is one transform on that
   element, from where the card sat to nothing (`cardFlip`, run with
   `element.animate` in a layout effect). a class-driven animation drew a frame
-  in the screen's corner first.
+  in the screen's corner first. the browser's Back out of the switcher takes
+  the same path (`rememberCard` in `onScene`).
+- while the home gesture drags the app, the transform is written straight to
+  the element on each pointer event. React is told when the drag starts and
+  ends only: rendering the shell and every open app per event made the app
+  trail the finger.
 - a card opens on `pointerup`, and the same tap's `click` arrives afterwards.
   a shield covers the screen for `CARD_OPEN_CLICK_MS` so that click cannot land
   on the app just opened. it has to be an element: a click that reaches
