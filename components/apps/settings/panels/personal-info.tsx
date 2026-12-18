@@ -13,7 +13,7 @@ const devices: Device[] = [
   { name: "Adam's MacBook Pro", model: "This MacBook Pro", type: "macbook" },
   { name: "RobOtTheClaw's Mac Mini", model: "Mac mini", type: "mac-mini" },
   { name: "Adam's iPhone 16 Pro", model: "iPhone 16 Pro", type: "iphone" },
-  { name: "Adam's iPad", model: "iPad Air", type: "ipad" },
+  { name: "Adam's iPad", model: "iPad mini", type: "ipad" },
   { name: "Family Room", model: "Apple TV", type: "apple-tv" },
   { name: "Entertainment Room", model: "Apple TV", type: "apple-tv" },
   { name: "Bedroom", model: "Apple TV", type: "apple-tv" },

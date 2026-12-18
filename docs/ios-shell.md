@@ -343,7 +343,7 @@ screen sharp under the dim.
 | Finder | Files | iOS layout (large title, grouped lists), on `navigation`: folders are screens, files open in Quick Look |
 | Messages | Messages | iOS list and type sizes, on `navigation`: the list and a conversation are a screen each |
 | Notes | Notes | iOS list, on `navigation`: the list and a note are a screen each, held in state, not the URL |
-| Settings | Settings | iOS root (large title, grouped lists). its panels still speak of the Mac ("your Mac", "macOS version") |
+| Settings | Settings | iOS root (large title, grouped lists). its panels still speak of the Mac ("your Mac", "macOS version"). on `IOSAppNavigation`: each screen under the list is a history entry, so Back (the app's or the visitor's) goes up one screen |
 | Calendar | Calendar | iOS header after iPadOS 27 (`IOSNav`): glass add button, Day/Week/Month/Year capsule, month title, red Today. the two chevrons stand in for the real app's page swipe |
 | Spotify | Spotify | phone layout (`iosLayout`): filter chips, Home / Search / Your Library tabs, Spotify's own embed as the player above them. a playlist is a screen in history. no "Create" tab: it would do nothing |
 | Weather | Weather | on the Home Screen with its existing mobile layout. `ios` alone places an app; `mobile.supported` is the old mobile shell's |
