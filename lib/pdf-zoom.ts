@@ -39,11 +39,3 @@ export function getPdfFitZoom(mode: PdfFitMode, page: Size, viewer: Size): numbe
   if (mode === "page") return clampPdfZoom(Math.min(widthZoom, availableHeight / page.height));
   return clampPdfZoom(Math.min(widthZoom, 1));
 }
-
-/** A typed page number, clamped to the document, or null if it isn't a number. */
-export function parsePdfPageInput(value: string, pageCount: number): number | null {
-  const trimmed = value.trim();
-  if (!/^\d+$/.test(trimmed)) return null;
-  const page = Number.parseInt(trimmed, 10);
-  return Math.min(Math.max(page, 1), Math.max(pageCount, 1));
-}

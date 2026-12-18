@@ -75,18 +75,32 @@ cannot be contingent on a browser setting.
 - pages render into stacked canvases with per-page aria labels, and only pages on
   or near the screen are drawn
 
-### PDF toolbar
+### PDF controls and sidebar
 
-Because there is no browser PDF plugin in the picture, `PdfViewer` supplies its
-own toolbar: a page field (`1 / 5`, type a number and press Return), zoom out /
-percentage / zoom in, a fit toggle (fit to width, fit to page), rotate left,
-download, and print. Upstream gets the equivalent controls for free from the
-browser's viewer inside its iframe; ours look the same in every browser.
+The PDF window follows macOS Preview. There is no separate toolbar row: the
+controls sit in the title bar.
+
+- left: the sidebar button, then the file name with `Page 1 of 2` under it
+- right: Info, Zoom Out, Zoom In, Share (a menu with Download and Print…), and
+  Rotate Left
+- the sidebar lists a thumbnail per page (`pdf-thumbnails.tsx`), marks the page
+  in view, and jumps to a page on click. it is open by default for documents
+  with more than one page
+
+`PdfViewer` owns the state, so it draws these controls itself and portals them
+into two slots that `preview-window.tsx` leaves in its title bar (`leadingSlot`,
+`controlsSlot`). A shell with no title bar omits the slots, and the same
+controls render in a strip above the document, without the sidebar. Preview is
+not offered on mobile today, so that strip is a fallback only.
+
+Real Preview also has Highlight, Markup, Form Filling and Search. These are not
+built, and are left out rather than shown as dead buttons.
 
 - a PDF opens in an "auto" fit: fit to width, but never enlarged past 100%
 - 100% means one PDF point is 1/72in, so 96/72 CSS pixels
-- the zoom and page-number maths live in `lib/pdf-zoom.ts` and are unit tested
-- Cmd/Ctrl `+`, `-`, and `0` zoom the PDF while its window is focused
+- the zoom maths live in `lib/pdf-zoom.ts` and are unit tested
+- Cmd/Ctrl `+` and `-` zoom, `0` is Actual Size and `9` is Zoom to Fit, while
+  the window is focused
 - print draws each page to an image in a hidden frame and prints that, so it
   does not rely on the browser's PDF plugin either
 - zoom, rotation, and page position are per-window view state and are not

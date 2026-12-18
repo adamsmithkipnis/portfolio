@@ -10,7 +10,6 @@ import {
   clampPdfZoom,
   getPdfFitZoom,
   getPdfZoomStep,
-  parsePdfPageInput,
 } from "../lib/pdf-zoom";
 
 test("describes supported Preview document kinds", () => {
@@ -57,13 +56,4 @@ test("fits a PDF page to the viewer", () => {
   // "auto" fills the width but never enlarges past actual size.
   assert.equal(getPdfFitZoom("auto", page, { width: 2000, height: 532 }), 1);
   assert.equal(getPdfFitZoom("auto", page, viewer), 0.5);
-});
-
-test("accepts only page numbers the document has", () => {
-  assert.equal(parsePdfPageInput("3", 5), 3);
-  assert.equal(parsePdfPageInput(" 5 ", 5), 5);
-  assert.equal(parsePdfPageInput("9", 5), 5);
-  assert.equal(parsePdfPageInput("0", 5), 1);
-  assert.equal(parsePdfPageInput("abc", 5), null);
-  assert.equal(parsePdfPageInput("", 5), null);
 });

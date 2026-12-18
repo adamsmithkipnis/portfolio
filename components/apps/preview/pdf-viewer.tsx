@@ -1,10 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { Download, Maximize, Minus, MoveHorizontal, Plus, Printer, RotateCcw } from "lucide-react";
+import { Download, PanelLeft, Printer, RotateCcwSquare, Share, ZoomIn, ZoomOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getPdfSourceUrl } from "@/lib/preview-utils";
+import { useClickOutside } from "@/lib/hooks/use-click-outside";
+import { PdfThumbnails } from "@/components/apps/preview/pdf-thumbnails";
 import { PdfPageLayers, usePdfTextSelection } from "@/components/apps/preview/pdf-page-layers";
 import {
   PDF_MAX_ZOOM,
@@ -14,7 +17,6 @@ import {
   clampPdfZoom,
   getPdfFitZoom,
   getPdfZoomStep,
-  parsePdfPageInput,
 } from "@/lib/pdf-zoom";
 
 interface PdfViewerProps {
@@ -23,15 +25,24 @@ interface PdfViewerProps {
   focusOverlayActive?: boolean;
   onRequestFocus?: () => void;
   errorContentClassName?: string;
-  /** Cmd/Ctrl +, - and 0 zoom the document while this is true. */
+  /** Cmd/Ctrl +, -, 0 and 9 zoom the document while this is true. */
   shortcutsActive?: boolean;
+  /**
+   * Places in the window's title bar for the sidebar button and the document
+   * controls, as real Preview has them. Pass both (null until mounted) from a
+   * window that has a title bar; leave them out, as the mobile shell does, and
+   * the controls sit in a strip above the document with no sidebar.
+   */
+  leadingSlot?: HTMLElement | null;
+  controlsSlot?: HTMLElement | null;
+  /** Reports the page in view, for the title bar's "Page 1 of 2" line. */
+  onPageChange?: (page: number, pageCount: number) => void;
 }
 
 // Rendered with pdf.js rather than an <iframe>, because inline PDF display via
 // <iframe> depends on the visitor's browser plugin — some Chromium builds render
 // nothing, and browsers set to "download PDFs instead of opening them" show an
-// empty pane. Canvas rendering behaves identically everywhere. The toolbar
-// below stands in for the one a browser's own PDF viewer would have supplied.
+// empty pane. Canvas rendering behaves identically everywhere.
 const PDF_WORKER_SRC = "/pdf.worker.min.mjs";
 // PDF units are 1/72in and CSS pixels 1/96in, so 100% zoom is this many CSS
 // pixels per PDF unit.
@@ -50,8 +61,9 @@ interface PageSize {
   height: number;
 }
 
+// Matches the title bar buttons in preview-window.tsx
 const toolbarButtonClass =
-  "inline-flex h-6 w-6 items-center justify-center rounded text-zinc-600 transition-colors can-hover:hover:bg-zinc-300 can-hover:hover:text-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 dark:text-zinc-400 can-hover:dark:hover:bg-zinc-700 can-hover:dark:hover:text-zinc-200";
+  "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-zinc-600 transition-colors can-hover:hover:bg-zinc-300 can-hover:hover:text-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 dark:text-zinc-400 can-hover:dark:hover:bg-zinc-700 can-hover:dark:hover:text-zinc-200";
 
 function isCancelled(error: unknown): boolean {
   return error instanceof Error && error.name === "RenderingCancelledException";
@@ -215,7 +227,11 @@ export function PdfViewer({
   onRequestFocus,
   errorContentClassName,
   shortcutsActive = false,
+  leadingSlot,
+  controlsSlot,
+  onPageChange,
 }: PdfViewerProps) {
+  const inTitleBar = controlsSlot !== undefined;
   const [scrollRoot, setScrollRoot] = useState<HTMLDivElement | null>(null);
   const pageElementsRef = useRef(new Map<number, HTMLDivElement>());
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
@@ -228,8 +244,14 @@ export function PdfViewer({
   const [manualZoom, setManualZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageInput, setPageInput] = useState("1");
   const [printing, setPrinting] = useState(false);
+  // null follows the default: open for documents with more than one page
+  const [sidebarChoice, setSidebarChoice] = useState<boolean | null>(null);
+  const [isShareOpen, setIsShareOpen] = useState(false);
+  const shareRef = useRef<HTMLDivElement>(null);
+  const shareMenuId = useId();
+  const closeShare = useCallback(() => setIsShareOpen(false), []);
+  useClickOutside(shareRef, closeShare, isShareOpen);
 
   const sourceUrl = getPdfSourceUrl(fileUrl);
   const pageCount = pdf?.numPages ?? 0;
@@ -244,8 +266,9 @@ export function PdfViewer({
     setPdf(null);
     setFirstPageSize(null);
     setCurrentPage(1);
-    setPageInput("1");
     setRotation(0);
+    setSidebarChoice(null);
+    setIsShareOpen(false);
     setFitMode("auto");
     pageElementsRef.current.clear();
 
@@ -324,10 +347,7 @@ export function PdfViewer({
     setFitMode(null);
   }, []);
 
-  // One button alternates between the two fits, starting with whichever the
-  // document isn't already showing.
-  const nextFitMode: PdfFitMode = fitMode === "width" ? "page" : "width";
-  const toggleFit = useCallback(() => setFitMode(nextFitMode), [nextFitMode]);
+  const zoomToFit = useCallback(() => setFitMode("page"), []);
 
   const rotateLeft = useCallback(() => {
     setRotation((current) => (current + 270) % 360);
@@ -344,7 +364,6 @@ export function PdfViewer({
       if (!element || !scrollRoot) return;
       scrollRoot.scrollTop = element.offsetTop - PDF_VIEWER_PADDING;
       setCurrentPage(pageNumber);
-      setPageInput(String(pageNumber));
     },
     [scrollRoot]
   );
@@ -366,10 +385,6 @@ export function PdfViewer({
         page = pageNumber;
       }
       setCurrentPage(page);
-      // Leave the field alone while someone is typing a page number into it
-      if (!document.activeElement?.hasAttribute("data-pdf-page-input")) {
-        setPageInput(String(page));
-      }
     };
 
     const onScroll = () => {
@@ -383,16 +398,11 @@ export function PdfViewer({
     };
   }, [scrollRoot, pageCount]);
 
-  const commitPageInput = useCallback(() => {
-    const page = parsePdfPageInput(pageInput, pageCount);
-    if (page === null) {
-      setPageInput(String(currentPage));
-      return;
-    }
-    goToPage(page);
-  }, [pageInput, pageCount, currentPage, goToPage]);
+  useEffect(() => {
+    if (pageCount > 0) onPageChange?.(currentPage, pageCount);
+  }, [currentPage, pageCount, onPageChange]);
 
-  // Zoom shortcuts, matching the image viewer's
+  // Zoom shortcuts, as in Preview's View menu: 0 is Actual Size, 9 Zoom to Fit
   useEffect(() => {
     if (!shortcutsActive) return;
 
@@ -407,12 +417,24 @@ export function PdfViewer({
       } else if (event.key === "0") {
         event.preventDefault();
         resetZoom();
+      } else if (event.key === "9") {
+        event.preventDefault();
+        zoomToFit();
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [shortcutsActive, zoomIn, zoomOut, resetZoom]);
+  }, [shortcutsActive, zoomIn, zoomOut, resetZoom, zoomToFit]);
+
+  useEffect(() => {
+    if (!isShareOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsShareOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isShareOpen]);
 
   // Printing draws every page to an image inside a hidden frame and prints
   // that, so it doesn't depend on the browser's own PDF plugin either.
@@ -520,8 +542,107 @@ export function PdfViewer({
   }
 
   const ready = !!pdf && !!firstPageSize;
-  const FitIcon = nextFitMode === "width" ? MoveHorizontal : Maximize;
-  const fitLabel = nextFitMode === "width" ? "Fit to width" : "Fit to page";
+  const sidebarOpen = inTitleBar && ready && (sidebarChoice ?? pageCount > 1);
+  const menuItemClass =
+    "flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[13px] can-hover:hover:bg-blue-500 can-hover:hover:text-white focus-visible:bg-blue-500 focus-visible:text-white focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40";
+
+  const sidebarButton = (
+    <button
+      type="button"
+      onClick={() => setSidebarChoice(!sidebarOpen)}
+      disabled={!ready}
+      aria-label={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
+      aria-pressed={sidebarOpen}
+      title={sidebarOpen ? "Hide Sidebar" : "Show Sidebar"}
+      className={toolbarButtonClass}
+    >
+      <PanelLeft aria-hidden="true" className="h-4 w-4" />
+    </button>
+  );
+
+  const controls = (
+    <>
+      <button
+        type="button"
+        onClick={zoomOut}
+        disabled={!ready || zoom <= PDF_MIN_ZOOM}
+        aria-label="Zoom out"
+        title="Zoom Out (Cmd -)"
+        className={toolbarButtonClass}
+      >
+        <ZoomOut aria-hidden="true" className="h-4 w-4" />
+      </button>
+      <button
+        type="button"
+        onClick={zoomIn}
+        disabled={!ready || zoom >= PDF_MAX_ZOOM}
+        aria-label="Zoom in"
+        title="Zoom In (Cmd +)"
+        className={toolbarButtonClass}
+      >
+        <ZoomIn aria-hidden="true" className="h-4 w-4" />
+      </button>
+      <div ref={shareRef} className="relative flex">
+        <button
+          type="button"
+          onClick={() => setIsShareOpen((open) => !open)}
+          aria-label="Share"
+          aria-haspopup="menu"
+          aria-expanded={isShareOpen}
+          aria-controls={shareMenuId}
+          title="Share"
+          className={cn(
+            toolbarButtonClass,
+            isShareOpen && "bg-zinc-300 text-zinc-800 dark:bg-zinc-700 dark:text-zinc-200"
+          )}
+        >
+          <Share aria-hidden="true" className="h-4 w-4" />
+        </button>
+        {isShareOpen && (
+          <div
+            id={shareMenuId}
+            role="menu"
+            aria-label="Share"
+            className="absolute right-0 top-[calc(100%+12px)] z-30 w-40 cursor-default rounded-xl border border-black/10 bg-zinc-100/95 p-1 text-zinc-900 shadow-2xl backdrop-blur-2xl dark:border-white/15 dark:bg-zinc-800/95 dark:text-zinc-100"
+          >
+            <a
+              role="menuitem"
+              href={sourceUrl}
+              download={fileName}
+              onClick={closeShare}
+              className={menuItemClass}
+            >
+              <Download aria-hidden="true" className="h-3.5 w-3.5" />
+              Download
+            </a>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                closeShare();
+                void print();
+              }}
+              disabled={!ready || printing}
+              className={menuItemClass}
+            >
+              <Printer aria-hidden="true" className="h-3.5 w-3.5" />
+              Print…
+            </button>
+          </div>
+        )}
+      </div>
+      <button
+        type="button"
+        onClick={rotateLeft}
+        disabled={!ready}
+        aria-label="Rotate left"
+        title="Rotate Left"
+        className={toolbarButtonClass}
+      >
+        <RotateCcwSquare aria-hidden="true" className="h-4 w-4" />
+      </button>
+    </>
+  );
 
   return (
     <div className="relative flex h-full w-full flex-col bg-zinc-100 dark:bg-zinc-900">
@@ -539,104 +660,35 @@ export function PdfViewer({
         />
       )}
 
-      <div
-        role="toolbar"
-        aria-label="PDF controls"
-        className="flex h-9 shrink-0 select-none items-center justify-between gap-2 border-b border-zinc-300 bg-zinc-200/70 px-2 text-xs text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-400"
-      >
-        <div className="flex min-w-0 items-center gap-1.5">
-          <input
-            data-pdf-page-input=""
-            type="text"
-            inputMode="numeric"
-            aria-label="Page number"
-            disabled={!ready}
-            value={pageInput}
-            onChange={(event) => setPageInput(event.target.value)}
-            onFocus={(event) => event.target.select()}
-            onBlur={commitPageInput}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                commitPageInput();
-              }
-            }}
-            className="h-6 w-9 rounded border border-zinc-300 bg-white px-1 text-center tabular-nums text-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-200"
-          />
-          <span className="whitespace-nowrap tabular-nums">/ {ready ? pageCount : "–"}</span>
-        </div>
-
-        <div className="flex items-center gap-0.5">
-          <button
-            type="button"
-            onClick={zoomOut}
-            disabled={!ready || zoom <= PDF_MIN_ZOOM}
-            aria-label="Zoom out"
-            title="Zoom out (Cmd -)"
-            className={toolbarButtonClass}
-          >
-            <Minus aria-hidden="true" className="h-4 w-4" />
-          </button>
-          <span className="w-11 text-center tabular-nums" aria-live="polite">
-            {Math.round(zoom * 100)}%
+      {inTitleBar ? (
+        <>
+          {leadingSlot && createPortal(sidebarButton, leadingSlot)}
+          {controlsSlot && createPortal(controls, controlsSlot)}
+        </>
+      ) : (
+        <div
+          role="toolbar"
+          aria-label="PDF controls"
+          className="flex h-9 shrink-0 select-none items-center justify-between gap-2 border-b border-zinc-300 bg-zinc-200/70 px-2 text-xs text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-400"
+        >
+          <span className="whitespace-nowrap tabular-nums">
+            {ready ? `Page ${currentPage} of ${pageCount}` : ""}
           </span>
-          <button
-            type="button"
-            onClick={zoomIn}
-            disabled={!ready || zoom >= PDF_MAX_ZOOM}
-            aria-label="Zoom in"
-            title="Zoom in (Cmd +)"
-            className={toolbarButtonClass}
-          >
-            <Plus aria-hidden="true" className="h-4 w-4" />
-          </button>
-          <span aria-hidden="true" className="mx-1 h-4 w-px bg-zinc-300 dark:bg-zinc-700" />
-          <button
-            type="button"
-            onClick={toggleFit}
-            disabled={!ready}
-            aria-label={fitLabel}
-            title={fitLabel}
-            className={toolbarButtonClass}
-          >
-            <FitIcon aria-hidden="true" className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={rotateLeft}
-            disabled={!ready}
-            aria-label="Rotate left"
-            title="Rotate Left"
-            className={toolbarButtonClass}
-          >
-            <RotateCcw aria-hidden="true" className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-1">{controls}</div>
         </div>
+      )}
 
-        <div className="flex items-center gap-0.5">
-          <a
-            href={sourceUrl}
-            download={fileName}
-            aria-label="Download"
-            title="Download"
-            className={toolbarButtonClass}
-          >
-            <Download aria-hidden="true" className="h-4 w-4" />
-          </a>
-          <button
-            type="button"
-            onClick={print}
-            disabled={!ready || printing}
-            aria-label="Print"
-            title="Print"
-            className={toolbarButtonClass}
-          >
-            <Printer aria-hidden="true" className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
-
-      <div className="relative min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1">
+        {sidebarOpen && pdf && firstPageSize && (
+          <PdfThumbnails
+            pdf={pdf}
+            currentPage={currentPage}
+            rotation={rotation}
+            fallbackSize={firstPageSize}
+            onSelect={goToPage}
+          />
+        )}
+      <div className="relative min-h-0 min-w-0 flex-1">
         {loading && (
           <div className="absolute inset-0 z-[1] flex items-center justify-center bg-zinc-100 dark:bg-zinc-900">
             <div className="flex flex-col items-center gap-2 text-zinc-500 dark:text-zinc-400">
@@ -676,6 +728,7 @@ export function PdfViewer({
               ))}
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

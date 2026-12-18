@@ -91,6 +91,14 @@ export function PreviewWindow({
   const [isInspectorOpen, setIsInspectorOpen] = useState(false);
   const [fileSize, setFileSize] = useState<number | null>(null);
   const [isFileSizeLoading, setIsFileSizeLoading] = useState(false);
+  // Where the PDF viewer puts its sidebar button and controls in the title bar
+  const [pdfLeadingSlot, setPdfLeadingSlot] = useState<HTMLDivElement | null>(null);
+  const [pdfControlsSlot, setPdfControlsSlot] = useState<HTMLDivElement | null>(null);
+  const [pdfPage, setPdfPage] = useState<{ page: number; pageCount: number } | null>(null);
+  const handlePdfPageChange = useCallback(
+    (page: number, pageCount: number) => setPdfPage({ page, pageCount }),
+    []
+  );
   const panStartRef = useRef<{ x: number; y: number; scrollLeft: number; scrollTop: number } | null>(null);
   const pendingScrollRef = useRef<{ left: number; top: number } | null>(
     initialZoom > 1 ? { left: initialScrollLeft, top: initialScrollTop } : null
@@ -342,6 +350,7 @@ export function PreviewWindow({
     setNaturalSize(null);
     setRotation(0);
     setIsFlipped(false);
+    setPdfPage(null);
   }, [filePath, fileUrl, fileType]);
 
   // Case studies are bundled content rather than files, so they have no inspector
@@ -384,6 +393,9 @@ export function PreviewWindow({
           fileUrl={fileUrl}
           fileName={fileName}
           shortcutsActive={isFocused}
+          leadingSlot={pdfLeadingSlot}
+          controlsSlot={pdfControlsSlot}
+          onPageChange={handlePdfPageChange}
           focusOverlayActive={!isFocused}
           onRequestFocus={onFocus}
         />
@@ -546,14 +558,33 @@ export function PreviewWindow({
             isMaximized={isMaximized}
             closeLabel="Close window"
           />
-          <div className="flex-1 min-w-0 px-2 text-center">
-            <span className="block truncate text-zinc-600 dark:text-zinc-400 text-sm">{fileName}</span>
-          </div>
+          {fileType === "pdf" ? (
+            <>
+              {/* As in Preview: sidebar button, then the title with the page below it */}
+              <div
+                ref={setPdfLeadingSlot}
+                className="ml-1 flex shrink-0 items-center"
+                onMouseDown={(e) => e.stopPropagation()}
+              />
+              <div className="min-w-0 flex-1 px-2 text-left">
+                <span className="block truncate text-[13px] font-semibold leading-[14px] text-zinc-700 dark:text-zinc-200">
+                  {fileName}
+                </span>
+                <span className="block truncate text-[11px] leading-[14px] text-zinc-500 dark:text-zinc-400">
+                  {pdfPage ? `Page ${pdfPage.page} of ${pdfPage.pageCount}` : "\u00a0"}
+                </span>
+              </div>
+            </>
+          ) : (
+            <div className="flex-1 min-w-0 px-2 text-center">
+              <span className="block truncate text-zinc-600 dark:text-zinc-400 text-sm">{fileName}</span>
+            </div>
+          )}
           {/* Document controls - stopPropagation prevents window drag */}
           <div
             className={cn(
               "flex shrink-0 items-center justify-end gap-1",
-              fileType !== "image" && "w-[68px]"
+              fileType === "case-study" && "w-[68px]"
             )}
             onMouseDown={(e) => e.stopPropagation()}
           >
@@ -620,6 +651,8 @@ export function PreviewWindow({
                 )}
               </div>
             )}
+
+            {fileType === "pdf" && <div ref={setPdfControlsSlot} className="contents" />}
 
             {fileType === "image" && (
               <>
