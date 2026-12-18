@@ -3,18 +3,28 @@
 import { getIOSDockApps, getIOSHomeApps } from "@/lib/app-availability";
 import { Glass } from "@/system/ios/glass";
 import { AppIcon, type IconOrigin } from "./app-icon";
+import { PageDots } from "./page-dots";
+import { usePageSwipe } from "./use-page-swipe";
 
 interface HomeScreenProps {
   onOpen: (appId: string, origin: IconOrigin) => void;
+  /** Today View is the page before this one: a swipe right, or its page dot. */
+  onOpenToday: () => void;
 }
 
 /** The Home Screen: the registry's apps in a four-column grid, and the dock. */
-export function HomeScreen({ onOpen }: HomeScreenProps) {
+export function HomeScreen({ onOpen, onOpenToday }: HomeScreenProps) {
+  const swipe = usePageSwipe((result) => {
+    if (result === "previous") onOpenToday();
+  });
+
   return (
     <div
       className="absolute inset-0 flex flex-col font-ios duration-300 animate-in fade-in zoom-in-95"
-      style={{ paddingTop: "calc(var(--ios-safe-top) + 1.75rem)" }}
+      // The page does not scroll, so every drag on it is the shell's to read.
+      style={{ paddingTop: "calc(var(--ios-safe-top) + 1.75rem)", touchAction: "none" }}
       data-testid="ios-home"
+      {...swipe}
     >
       <div
         className="grid flex-1 grid-cols-4 justify-items-center px-[19px]"
@@ -25,6 +35,7 @@ export function HomeScreen({ onOpen }: HomeScreenProps) {
           <AppIcon key={app.id} app={app} onOpen={onOpen} />
         ))}
       </div>
+      <PageDots current="home" onSwitch={onOpenToday} />
       <Glass
         className="flex items-center justify-evenly px-2 py-4"
         style={{

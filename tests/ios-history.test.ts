@@ -7,6 +7,7 @@ import {
   createIOSHistory,
   currentEntry,
   depthOf,
+  panelOf,
   previousEntry,
   pushEntry,
   readEntry,
@@ -175,4 +176,34 @@ test("a closed app is forgotten: no depth, and not the app in front", () => {
 test("the switcher overlay survives a round trip through history.state", () => {
   const entry = { iosDepth: 1, appId: "safari", depths: {}, overlay: "switcher" as const };
   assert.deepEqual(readEntry({ ios: entry }), entry);
+});
+
+test("a system panel is an entry: Back closes it and Forward shows it again", () => {
+  let history = createIOSHistory();
+  history = pushEntry(history, { appId: null, depths: {}, overlay: "control-center" });
+  const back = resolvePop(history, history.entries[0]);
+  assert.deepEqual(back.effects, [{ type: "panel", panel: null }]);
+  assert.deepEqual(resolvePop(back.history, history.entries[1]).effects, [
+    { type: "panel", panel: "control-center" },
+  ]);
+});
+
+test("Back to an app's entry from a panel over another scene changes the scene first", () => {
+  let history = createIOSHistory();
+  history = pushEntry(history, { appId: "notes", depths: {} });
+  history = pushEntry(history, { appId: null, depths: {} });
+  history = pushEntry(history, { appId: null, depths: {}, overlay: "today" });
+  assert.deepEqual(resolvePop(history, history.entries[1]).effects, [
+    { type: "scene", appId: "notes", switcher: false },
+    { type: "panel", panel: null },
+  ]);
+});
+
+test("a panel survives a round trip through history.state, and names itself", () => {
+  const entry = { iosDepth: 2, appId: "safari", depths: {}, overlay: "notification-center" as const };
+  assert.deepEqual(readEntry({ ios: entry }), entry);
+  assert.equal(panelOf(entry), "notification-center");
+  assert.equal(panelOf({ overlay: "quick-look" }), null);
+  assert.equal(panelOf({ overlay: "switcher" }), null);
+  assert.equal(panelOf({}), null);
 });

@@ -20,11 +20,21 @@
  * Pure: the browser side lives in components/ios/use-ios-history.ts.
  */
 
+import type { IOSOverlay } from "./scene-state";
+
 /**
- * What is over the entry's app: a Quick Look sheet, or the App Switcher, in
- * which case `appId` is the app the switcher was opened from.
+ * What is over the entry's app: a Quick Look sheet, a system panel (Control
+ * Center, Notification Center, Today View), or the App Switcher, in which case
+ * `appId` is the app the switcher was opened from.
  */
-export type IOSHistoryOverlay = "quick-look" | "switcher";
+export type IOSHistoryOverlay = "quick-look" | "switcher" | IOSOverlay;
+
+const PANELS: readonly string[] = ["notification-center", "control-center", "today", "spotlight"];
+
+/** The system panel an entry shows, if any. */
+export function panelOf(entry: { overlay?: IOSHistoryOverlay }): IOSOverlay | null {
+  return entry.overlay && PANELS.includes(entry.overlay) ? (entry.overlay as IOSOverlay) : null;
+}
 
 export interface IOSHistoryEntry {
   /** Position among the shell's own entries; 0 is where the shell started. */
@@ -50,7 +60,9 @@ export type IOSPopEffect =
   | { type: "app-forward"; appId: string; steps: number }
   | { type: "close-overlay" }
   /** Show this app, the Home Screen for null, or the App Switcher. */
-  | { type: "scene"; appId: string | null; switcher: boolean };
+  | { type: "scene"; appId: string | null; switcher: boolean }
+  /** Show this system panel, or none. Comes after any scene change, which closes panels. */
+  | { type: "panel"; panel: IOSOverlay | null };
 
 export const IOS_HISTORY_STATE_KEY = "ios";
 
@@ -107,7 +119,9 @@ export function readEntry(state: unknown): IOSHistoryEntry | null {
     iosDepth,
     appId,
     depths: { ...(depths as Record<string, number>) },
-    ...(overlay === "quick-look" || overlay === "switcher" ? { overlay } : {}),
+    ...(overlay === "quick-look" || overlay === "switcher" || PANELS.includes(overlay as string)
+      ? { overlay: overlay as IOSHistoryOverlay }
+      : {}),
   };
 }
 
@@ -150,6 +164,7 @@ export function resolvePop(
       : { appId: null, depths: {} };
     return {
       history: createIOSHistory(start),
+      // The scene change closes any panel with it.
       effects: [{ type: "close-overlay" }, { type: "scene", appId: start.appId, switcher: false }],
     };
   }
@@ -166,6 +181,7 @@ export function resolvePop(
   if (sceneOf(arrived) !== sceneOf(from)) {
     effects.push({ type: "scene", appId: arrived.appId, switcher: arrived.overlay === "switcher" });
   }
+  if (panelOf(arrived) !== panelOf(from)) effects.push({ type: "panel", panel: panelOf(arrived) });
 
   return { history: { entries: history.entries, index: arrived.iosDepth }, effects };
 }

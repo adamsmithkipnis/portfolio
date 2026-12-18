@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useCallback, useState } from "react";
 import type { ArchivePageRequest } from "@/components/apps/safari/use-archive-history";
 import type { HomeGestureResult } from "@/lib/ios/gestures";
+import type { IOSOverlay } from "@/lib/ios/scene-state";
 import { getAppConfigOrNull, getIOSAppName } from "@/lib/app-availability";
 import { getActiveAppId } from "@/lib/ios/scene-state";
 import { clearAppState } from "@/lib/sidebar-persistence";
@@ -12,6 +13,9 @@ import { RecentsProvider } from "@/lib/recents-context";
 import { cn } from "@/lib/utils";
 import { AppBoundary } from "./app-boundary";
 import { type IconOrigin } from "./app-icon";
+import { ControlCenter } from "./control-center";
+import { NotificationCenter } from "./notification-center";
+import { TodayView } from "./today-view";
 import { renderIOSApp } from "./app-registry";
 import { DeviceFrame } from "./device-frame";
 import { EdgeBack } from "./edge-back";
@@ -46,7 +50,7 @@ export function IOSShell() {
 
 function Shell() {
   const { state, dispatch } = useIOSScene();
-  const { focusMode } = useSystemSettings();
+  const { focusMode, brightness } = useSystemSettings();
   const activeAppId = getActiveAppId(state);
   const inSwitcher = state.mode === "switcher";
   const atHome = state.mode === "home";
@@ -97,6 +101,11 @@ function Shell() {
       [dispatch],
     ),
     onCloseOverlay: useCallback(() => setQuickLook(null), []),
+    onPanel: useCallback(
+      (panel: IOSOverlay | null) =>
+        dispatch(panel ? { type: "OPEN_OVERLAY", overlay: panel } : { type: "CLOSE_OVERLAY" }),
+      [dispatch],
+    ),
   });
 
   // Everything below that calls `history` runs inside the visitor's tap.
@@ -154,6 +163,15 @@ function Shell() {
     history.openSwitcher();
   };
 
+  // Over Home or an app only; Today View is a page of the Home Screen.
+  const panelsAvailable = (state.mode === "home" || state.mode === "app") && !quickLook && !state.overlay;
+
+  const openPanel = (panel: IOSOverlay) => {
+    if (!panelsAvailable || (panel === "today" && !atHome)) return;
+    dispatch({ type: "OPEN_OVERLAY", overlay: panel });
+    history.openPanel(panel);
+  };
+
   const presentQuickLook = (item: QuickLookItem) => {
     setQuickLook(item);
     history.openOverlay();
@@ -161,6 +179,11 @@ function Shell() {
 
   const onHomeGesture = (result: HomeGestureResult) => {
     if (result === "cancel") return;
+    // A panel is over everything: the swipe up, or the tap, puts it away.
+    if (state.overlay) {
+      history.closeOverlay();
+      return;
+    }
     if (state.mode === "app") {
       // A flick goes Home; a pause, or a tap on the indicator, opens the switcher.
       if (result === "home") goHome();
@@ -172,7 +195,7 @@ function Shell() {
     }
   };
 
-  const dragging = state.mode === "app" && dragProgress > 0;
+  const dragging = state.mode === "app" && !state.overlay && dragProgress > 0;
   // An app that is dark in both appearances takes white status bar glyphs.
   const activeIsDark = Boolean(
     activeAppId && getAppConfigOrNull(activeAppId)?.ios?.darkChrome
@@ -192,7 +215,7 @@ function Shell() {
         draggable={false}
       />
 
-      {atHome ? <HomeScreen onOpen={openFromIcon} /> : null}
+      {atHome ? <HomeScreen onOpen={openFromIcon} onOpenToday={() => openPanel("today")} /> : null}
 
       {/*
         Every open app stays mounted, so returning to one finds it as it was.
@@ -337,8 +360,17 @@ function Shell() {
         <QuickLookSheet item={quickLook} onDismiss={history.closeOverlay} />
       ) : null}
 
+      {state.overlay === "control-center" ? (
+        <ControlCenter onDismiss={history.closeOverlay} onOpenApp={openFromApp} />
+      ) : null}
+      {state.overlay === "notification-center" ? (
+        <NotificationCenter wallpaper={WALLPAPER} onDismiss={history.closeOverlay} onOpenApp={openFromApp} />
+      ) : null}
+      {state.overlay === "today" ? <TodayView onDismiss={history.closeOverlay} onOpenApp={openFromApp} /> : null}
+
       <StatusBar
-        overWallpaper={state.mode !== "app" || activeIsDark}
+        overWallpaper={state.mode !== "app" || activeIsDark || state.overlay !== null}
+        onOpenPanel={panelsAvailable ? openPanel : null}
         returnTo={
           returnApp && history.backAvailable
             ? { name: getIOSAppName(returnApp), onReturn: history.back }
@@ -349,11 +381,20 @@ function Shell() {
         <EdgeBack onBack={history.back} />
       ) : null}
       <HomeIndicator
-        active={state.mode === "app" || inSwitcher || state.stack.length > 0}
-        overWallpaper={state.mode !== "app" || activeIsDark}
-        onProgress={state.mode === "app" ? setDragProgress : noProgress}
+        active={state.overlay !== null || state.mode === "app" || inSwitcher || state.stack.length > 0}
+        overWallpaper={state.mode !== "app" || activeIsDark || state.overlay !== null}
+        onProgress={state.mode === "app" && !state.overlay ? setDragProgress : noProgress}
         onResult={onHomeGesture}
       />
+      {/* Brightness dims the simulated screen, status bar and all. */}
+      {brightness < 100 ? (
+        <div
+          aria-hidden
+          data-testid="ios-dim"
+          className="pointer-events-none absolute inset-0 z-50 bg-black"
+          style={{ opacity: ((100 - brightness) / 100) * 0.75 }}
+        />
+      ) : null}
     </DeviceFrame>
   );
 }

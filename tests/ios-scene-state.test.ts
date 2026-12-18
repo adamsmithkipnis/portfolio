@@ -85,6 +85,14 @@ test("Spotlight opens from Home only; the other panels open anywhere", () => {
   assert.equal(run(home, { type: "OPEN_OVERLAY", overlay: "spotlight" }).overlay, "spotlight");
 });
 
+test("Today View is a page of the Home Screen, and no panel opens over the App Switcher", () => {
+  const inApp = createInitialSceneState({ seedStack: SEED, appId: "notes" });
+  assert.equal(run(inApp, { type: "OPEN_OVERLAY", overlay: "today" }).overlay, null);
+  assert.equal(run(inApp, { type: "GO_HOME" }, { type: "OPEN_OVERLAY", overlay: "today" }).overlay, "today");
+  const switcher = run(inApp, { type: "OPEN_SWITCHER" });
+  assert.equal(run(switcher, { type: "OPEN_OVERLAY", overlay: "control-center" }).overlay, null);
+});
+
 test("navigating away dismisses an open panel", () => {
   const state = run(
     createInitialSceneState({ seedStack: SEED, appId: "notes" }),

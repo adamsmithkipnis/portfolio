@@ -8,6 +8,7 @@ import {
   createIOSHistory,
   currentEntry,
   depthOf,
+  panelOf,
   previousEntry,
   pushEntry,
   readEntry,
@@ -15,6 +16,7 @@ import {
   resolvePop,
   withoutApp,
 } from "@/lib/ios/history";
+import type { IOSOverlay } from "@/lib/ios/scene-state";
 import { pushUrl, setUrl } from "@/lib/set-url";
 import type { IOSAppNavigation } from "@/types/ios";
 
@@ -24,6 +26,8 @@ interface UseIOSHistoryOptions {
   /** The browser moved to an entry for this app (null: the Home Screen), or for the App Switcher. */
   onScene: (appId: string | null, switcher: boolean) => void;
   onCloseOverlay: () => void;
+  /** The browser moved to an entry with this system panel over it, or with none. */
+  onPanel: (panel: IOSOverlay | null) => void;
 }
 
 /**
@@ -33,16 +37,19 @@ interface UseIOSHistoryOptions {
  * Every function here that pushes must be called from inside the visitor's
  * tap, never from an effect or a timer.
  */
-export function useIOSHistory({ initialAppId, onScene, onCloseOverlay }: UseIOSHistoryOptions) {
+export function useIOSHistory({ initialAppId, onScene, onCloseOverlay, onPanel }: UseIOSHistoryOptions) {
   const mirror = useRef(createIOSHistory({ appId: initialAppId, depths: {} }));
   const backHandlers = useRef<Record<string, () => void>>({});
   const forwardHandlers = useRef<Record<string, () => void>>({});
-  const callbacks = useRef({ onScene, onCloseOverlay });
+  const callbacks = useRef({ onScene, onCloseOverlay, onPanel });
   const [backAvailable, setBackAvailable] = useState(false);
+  // A dismissal asked for twice before the browser has moved (a swipe and the
+  // click after it) must go back once, not twice.
+  const closing = useRef(false);
 
   useEffect(() => {
-    callbacks.current = { onScene, onCloseOverlay };
-  }, [onScene, onCloseOverlay]);
+    callbacks.current = { onScene, onCloseOverlay, onPanel };
+  }, [onScene, onCloseOverlay, onPanel]);
 
   const write = useCallback((mode: "push" | "replace") => {
     const url = `${window.location.pathname}${window.location.search}`;
@@ -64,6 +71,7 @@ export function useIOSHistory({ initialAppId, onScene, onCloseOverlay }: UseIOSH
     write("replace");
 
     const onPopState = (event: PopStateEvent) => {
+      closing.current = false;
       const arrived = readEntry(event.state);
       const { history, effects } = resolvePop(mirror.current, arrived);
       mirror.current = history;
@@ -78,6 +86,8 @@ export function useIOSHistory({ initialAppId, onScene, onCloseOverlay }: UseIOSH
           for (let step = 0; step < effect.steps; step++) forwardHandlers.current[effect.appId]?.();
         } else if (effect.type === "close-overlay") {
           callbacks.current.onCloseOverlay();
+        } else if (effect.type === "panel") {
+          callbacks.current.onPanel(effect.panel);
         } else {
           callbacks.current.onScene(effect.appId, effect.switcher);
         }
@@ -94,11 +104,20 @@ export function useIOSHistory({ initialAppId, onScene, onCloseOverlay }: UseIOSH
    */
   const openApp = useCallback(
     (appId: string, { deeper = false }: { deeper?: boolean } = {}) => {
-      const current = currentEntry(mirror.current);
+      let current = currentEntry(mirror.current);
+      // Opened from a system panel (a widget, a notification): the panel is
+      // gone for good, so Back from the app must not land on its entry.
+      if (panelOf(current)) {
+        mirror.current = replaceEntry(mirror.current, { appId: current.appId, depths: current.depths });
+        write("replace");
+        current = currentEntry(mirror.current);
+        // The panel was over this very app: it is already the entry we are on.
+        if (current.appId === appId && !deeper) return;
+      }
       const depths = deeper ? { ...current.depths, [appId]: depthOf(current, appId) + 1 } : current.depths;
       push({ appId, depths });
     },
-    [push]
+    [push, write]
   );
 
   const goHome = useCallback(() => {
@@ -111,6 +130,22 @@ export function useIOSHistory({ initialAppId, onScene, onCloseOverlay }: UseIOSH
     const { appId, depths } = currentEntry(mirror.current);
     push({ appId, depths, overlay: "quick-look" });
   }, [push]);
+
+  const openPanel = useCallback(
+    (panel: IOSOverlay) => {
+      const { appId, depths, overlay } = currentEntry(mirror.current);
+      if (overlay === "switcher") return;
+      if (overlay) {
+        // The entry says something is open that is not (the visitor came
+        // forward to it): it becomes the panel's entry.
+        mirror.current = replaceEntry(mirror.current, { appId, depths, overlay: panel });
+        write("replace");
+        return;
+      }
+      push({ appId, depths, overlay: panel });
+    },
+    [push, write]
+  );
 
   const openSwitcher = useCallback(() => {
     const { appId, depths, overlay } = currentEntry(mirror.current);
@@ -133,14 +168,18 @@ export function useIOSHistory({ initialAppId, onScene, onCloseOverlay }: UseIOSH
 
   const closeOverlay = useCallback(() => {
     const current = currentEntry(mirror.current);
-    if (current.overlay !== "quick-look") return;
+    const panel = panelOf(current);
+    if (current.overlay !== "quick-look" && !panel) return;
     if (canGoBack(mirror.current)) {
+      if (closing.current) return;
+      closing.current = true;
       window.history.back();
       return;
     }
     mirror.current = replaceEntry(mirror.current, { appId: current.appId, depths: current.depths });
     write("replace");
-    callbacks.current.onCloseOverlay();
+    if (panel) callbacks.current.onPanel(null);
+    else callbacks.current.onCloseOverlay();
   }, [write]);
 
   /** Browser back, but never past the shell's own first entry. */
@@ -208,6 +247,7 @@ export function useIOSHistory({ initialAppId, onScene, onCloseOverlay }: UseIOSH
       openApp,
       goHome,
       openOverlay,
+      openPanel,
       closeOverlay,
       openSwitcher,
       forgetApp,
@@ -215,6 +255,6 @@ export function useIOSHistory({ initialAppId, onScene, onCloseOverlay }: UseIOSH
       backAvailable,
       navigationFor,
     }),
-    [openApp, goHome, openOverlay, closeOverlay, openSwitcher, forgetApp, back, backAvailable, navigationFor]
+    [openApp, goHome, openOverlay, openPanel, closeOverlay, openSwitcher, forgetApp, back, backAvailable, navigationFor]
   );
 }

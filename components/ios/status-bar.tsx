@@ -1,17 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { getDelayUntilNextClockRefresh } from "@/lib/menu-bar-clock";
+import { useRef } from "react";
+import { type GestureSample, type TopEdgeTarget, GESTURE_TUNING, resolvePullDown } from "@/lib/ios/gestures";
 import { cn } from "@/lib/utils";
-
-const MINUTE_MS = 60_000;
-
-function formatTime(date: Date) {
-  // iOS shows the hour and minute alone, without AM or PM.
-  return new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" })
-    .format(date)
-    .replace(/\s?[AP]M$/i, "");
-}
+import { formatClockTime, useClock } from "./use-clock";
 
 /** Four solid bars, as iOS draws mobile signal. */
 function SignalGlyph() {
@@ -52,24 +44,84 @@ interface StatusBarProps {
    * way back; here it is that, and the tap equivalent of going back.
    */
   returnTo?: { name: string; onReturn: () => void } | null;
+  /**
+   * Open a system panel, or null while none can open. The clock's side of the
+   * bar is Notification Center and the status icons' corner is Control Center,
+   * by a pull down or a tap.
+   */
+  onOpenPanel: ((panel: TopEdgeTarget) => void) | null;
+}
+
+const DUPLICATE_OPEN_MS = 700;
+
+const PANEL_NAMES: Record<TopEdgeTarget, string> = {
+  "notification-center": "Notification Center",
+  "control-center": "Control Center",
+};
+
+/**
+ * One side of the status bar as a pull-down strip. It is the simulated status
+ * bar, inside the frame, so a drag that starts here is ours and one from the
+ * top of the glass is still the visitor's browser's.
+ */
+function PullStrip({ panel, onOpen }: { panel: TopEdgeTarget; onOpen: (panel: TopEdgeTarget) => void }) {
+  const samples = useRef<GestureSample[]>([]);
+  // A tap can arrive as a pointerup, a click, or both; the second is ignored.
+  const openedAt = useRef(Number.NEGATIVE_INFINITY);
+
+  const open = (timeStamp: number) => {
+    if (timeStamp - openedAt.current < DUPLICATE_OPEN_MS) return;
+    openedAt.current = timeStamp;
+    onOpen(panel);
+  };
+
+  const track = (event: React.PointerEvent) => {
+    samples.current.push({ x: event.clientX, y: event.clientY, t: event.timeStamp });
+  };
+
+  return (
+    <button
+      type="button"
+      aria-label={`Open ${PANEL_NAMES[panel]}`}
+      data-testid={`ios-open-${panel}`}
+      className="pointer-events-auto h-full outline-none"
+      style={{
+        touchAction: "none",
+        flexBasis: `${(panel === "control-center" ? GESTURE_TUNING.controlCenterFraction : 1 - GESTURE_TUNING.controlCenterFraction) * 100}%`,
+      }}
+      onPointerDown={(event) => {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        samples.current = [];
+        track(event);
+      }}
+      onPointerMove={(event) => {
+        if (samples.current.length > 0 && event.buttons !== 0) track(event);
+      }}
+      onPointerUp={(event) => {
+        if (samples.current.length === 0) return;
+        track(event);
+        const height = event.currentTarget.closest("[role='main']")?.clientHeight ?? window.innerHeight;
+        const result = resolvePullDown(samples.current, height);
+        samples.current = [];
+        if (result !== "cancel") open(event.timeStamp);
+        // A pull that was let go early must not open through the click after it.
+        else openedAt.current = event.timeStamp;
+      }}
+      onPointerCancel={() => {
+        samples.current = [];
+      }}
+      // A click with no pointerup before it: the keyboard, assistive technology.
+      onClick={(event) => open(event.timeStamp)}
+    />
+  );
 }
 
 /**
- * The simulated status bar: clock, signal, Wi-Fi and battery. The pull-down
- * panels it will open (Notification Center, Control Center) arrive later.
+ * The simulated status bar: clock, signal, Wi-Fi and battery, and under them
+ * the two strips that open Notification Center and Control Center.
  */
-export function StatusBar({ overWallpaper, returnTo = null }: StatusBarProps) {
-  const [now, setNow] = useState(() => new Date());
-
-  useEffect(() => {
-    let timer: number;
-    const tick = () => {
-      setNow(new Date());
-      timer = window.setTimeout(tick, getDelayUntilNextClockRefresh(Date.now(), MINUTE_MS));
-    };
-    timer = window.setTimeout(tick, getDelayUntilNextClockRefresh(Date.now(), MINUTE_MS));
-    return () => window.clearTimeout(timer);
-  }, []);
+export function StatusBar({ overWallpaper, returnTo = null, onOpenPanel }: StatusBarProps) {
+  const now = useClock();
 
   return (
     <div
@@ -79,8 +131,14 @@ export function StatusBar({ overWallpaper, returnTo = null }: StatusBarProps) {
       )}
       style={{ height: "var(--ios-safe-top)" }}
     >
-      <span className="flex flex-col items-center leading-none">
-        <span className="text-ios-headline leading-none">{formatTime(now)}</span>
+      {onOpenPanel ? (
+        <div className="absolute inset-0 flex">
+          <PullStrip panel="notification-center" onOpen={onOpenPanel} />
+          <PullStrip panel="control-center" onOpen={onOpenPanel} />
+        </div>
+      ) : null}
+      <span className="relative flex flex-col items-center leading-none">
+        <span className="text-ios-headline leading-none">{formatClockTime(now)}</span>
         {returnTo ? (
           <button
             type="button"
@@ -92,7 +150,7 @@ export function StatusBar({ overWallpaper, returnTo = null }: StatusBarProps) {
           </button>
         ) : null}
       </span>
-      <span className="flex items-center gap-1.5" aria-hidden>
+      <span className="relative flex items-center gap-1.5" aria-hidden>
         <SignalGlyph />
         <WifiGlyph />
         <BatteryGlyph />

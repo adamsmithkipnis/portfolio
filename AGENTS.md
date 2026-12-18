@@ -21,7 +21,7 @@ this file captures the patterns and conventions that matter most when working in
 | `lib/window-context.tsx` | window state machine (open/close/focus/minimize/drag/resize) |
 | `lib/sidebar-persistence.ts` | view state persistence + `clearAppState()` |
 | `lib/ios/` | iOS shell state, history mirror and gesture recognition (pure, tested) — see `docs/ios-shell.md` |
-| `components/ios/` | iOS shell (device frame, Home Screen, dock, home indicator), at `/ios` while it is built |
+| `components/ios/` | iOS shell (device frame, Home Screen, dock, home indicator, Control Center, Notification Center, Today View), at `/ios` while it is built |
 | `system/ios/` | iOS design primitives (glass, bars, sheet) |
 | `lib/desktop/z-index.ts` | z-index layers: windows 1-50, dock 60, menu bar 70, fullscreen 80, overlays 90-100 |
 | `components/desktop/` | desktop shell (dock, menu bar, window, notification center) |

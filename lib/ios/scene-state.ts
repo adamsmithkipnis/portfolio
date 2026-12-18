@@ -10,7 +10,7 @@
  */
 
 export type IOSMode = "locked" | "home" | "app" | "switcher";
-export type IOSOverlay = "notification-center" | "control-center" | "spotlight";
+export type IOSOverlay = "notification-center" | "control-center" | "today" | "spotlight";
 
 export interface IOSSceneState {
   mode: IOSMode;
@@ -105,8 +105,10 @@ export function iosSceneReducer(state: IOSSceneState, action: IOSSceneAction): I
       return { ...state, mode: state.modeBeforeLock, overlay: null };
 
     case "OPEN_OVERLAY":
-      // Spotlight is pulled down from the Home Screen only.
-      if (action.overlay === "spotlight" && state.mode !== "home") return state;
+      // Spotlight and Today View belong to the Home Screen. The other two
+      // open over Home or an app, not over the App Switcher or the lock.
+      if ((action.overlay === "spotlight" || action.overlay === "today") && state.mode !== "home") return state;
+      if (state.mode !== "home" && state.mode !== "app") return state;
       return { ...state, overlay: action.overlay };
 
     case "CLOSE_OVERLAY":

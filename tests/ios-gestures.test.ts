@@ -9,6 +9,7 @@ import {
   resolveCardGesture,
   resolveEdgeBack,
   resolveHomeGesture,
+  resolvePageSwipe,
   resolvePullDown,
   topEdgeTarget,
 } from "../lib/ios/gestures";
@@ -154,4 +155,13 @@ test("a short or downward drag on a switcher card leaves it open", () => {
   assert.equal(resolveCardGesture(drag(400, 520, 100)), "cancel");
   assert.equal(resolveCardGesture([{ x: 200, y: 400, t: 0 }, { x: 200, y: 400, t: 900 }]), "cancel");
   assert.equal(resolveCardGesture([]), "cancel");
+});
+
+test("a sideways swipe on a Home Screen page turns it, either way", () => {
+  assert.equal(resolvePageSwipe(swipe(100, 300, 200)), "previous");
+  assert.equal(resolvePageSwipe(swipe(300, 100, 200)), "next");
+  // Too short and slow, or more vertical than sideways, turns nothing.
+  assert.equal(resolvePageSwipe(swipe(100, 130, 400)), "cancel");
+  assert.equal(resolvePageSwipe(swipe(100, 180, 200, 200)), "cancel");
+  assert.equal(resolvePageSwipe([{ x: 100, y: 100, t: 0 }]), "cancel");
 });

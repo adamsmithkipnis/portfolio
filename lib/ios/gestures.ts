@@ -22,6 +22,7 @@ export type HomeGestureResult = "home" | "switcher" | "tap" | "cancel";
 export type PullDownResult = "open" | "tap" | "cancel";
 export type TopEdgeTarget = "notification-center" | "control-center";
 export type EdgeBackResult = "back" | "cancel";
+export type PageSwipeResult = "previous" | "next" | "cancel";
 export type CardGestureResult = "open" | "close" | "cancel";
 
 export const GESTURE_TUNING = {
@@ -186,6 +187,17 @@ export function resolveEdgeBack(samples: readonly GestureSample[]): EdgeBackResu
   if (velocityRight <= -GESTURE_TUNING.flickVelocityPxPerMs) return "cancel";
   if (velocityRight >= GESTURE_TUNING.flickVelocityPxPerMs) return "back";
   return travelRight >= GESTURE_TUNING.edgeBackTravelPx ? "back" : "cancel";
+}
+
+/**
+ * A sideways swipe between Home Screen pages: rightward goes to the page
+ * before (Today View sits before the first page), leftward to the one after.
+ * It starts on the page itself, well inside the frame, never at a screen edge.
+ */
+export function resolvePageSwipe(samples: readonly GestureSample[]): PageSwipeResult {
+  if (resolveEdgeBack(samples) === "back") return "previous";
+  const mirrored = samples.map((sample) => ({ ...sample, x: -sample.x }));
+  return resolveEdgeBack(mirrored) === "back" ? "next" : "cancel";
 }
 
 /**
