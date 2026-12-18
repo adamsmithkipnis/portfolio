@@ -11,6 +11,8 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { Icons } from "./icons";
+import { cn } from "@/lib/utils";
+import { IOS_GLASS } from "@/system/ios/list-classes";
 import { Switch } from "@/components/ui/switch";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Recipient } from "@/types/messages";
@@ -75,7 +77,7 @@ export function ContactDrawer({
   return (
     <Drawer open={open} onOpenChange={setOpen}>
       <DrawerTrigger asChild>
-        <div className="flex items-center cursor-pointer">
+        <div className={cn("flex items-center cursor-pointer ios:rounded-full ios:py-1 ios:pl-3 ios:pr-1.5 ios:text-ios-footnote ios:font-medium", IOS_GLASS)}>
           {recipientCount > 1 ? `${recipientCount} people` : recipients[0]?.name}
           <Icons.chevronRight className="h-4 w-4 ml-1" />
         </div>

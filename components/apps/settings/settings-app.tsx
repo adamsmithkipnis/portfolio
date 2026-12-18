@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
+import type { IOSAppNavigation } from "@/types/ios";
 import { Nav } from "./nav";
 import { Sidebar } from "./sidebar";
 import { Content } from "./content";
@@ -20,9 +21,21 @@ interface SettingsAppProps {
   initialPanel?: SettingsPanel; // Allow opening directly to a panel
   initialCategory?: SettingsCategory; // Allow opening directly to a category
   navigationRequestId?: number;
+  /** Leave out the window controls a mobile shell cannot act on. */
+  hideWindowControls?: boolean;
+  /**
+   * Inside the iOS shell: each screen below the list is an entry in the
+   * shell's history, so the visitor's own Back steps up one screen.
+   */
+  navigation?: IOSAppNavigation;
 }
 
-export function SettingsApp({ isMobile = false, inShell = false, initialPanel, initialCategory, navigationRequestId }: SettingsAppProps) {
+/** A screen the phone can return to: the list, a category page, or a panel. */
+interface MobileScreen extends HistoryEntry {
+  showSidebar: boolean;
+}
+
+export function SettingsApp({ isMobile = false, inShell = false, initialPanel, initialCategory, navigationRequestId, hideWindowControls = false, navigation }: SettingsAppProps) {
   // Load persisted state (props take precedence if provided)
   const getInitialState = (): HistoryEntry => {
     if (initialCategory || initialPanel) {
@@ -65,7 +78,36 @@ export function SettingsApp({ isMobile = false, inShell = false, initialPanel, i
     setHistoryIndex(newHistory.length - 1);
   }, [history, historyIndex]);
 
+  // In the shell, the screens under the current one, oldest first.
+  const screensBelow = useRef<MobileScreen[]>([]);
+  const goDeeper = () => {
+    if (!navigation) return;
+    screensBelow.current.push({ category: selectedCategory, panel: selectedPanel, showSidebar });
+    navigation.push();
+  };
+
+  // Back on a phone goes up one screen: a panel inside a category returns to
+  // the category, and everything else returns to the list.
+  const popMobileScreen = () => {
+    const below = screensBelow.current.pop();
+    if (below) {
+      navigate(below.category, below.panel);
+      setShowSidebar(below.showSidebar);
+    } else if (selectedPanel !== null && selectedPanel !== "personal-info") {
+      navigate(selectedCategory, null);
+    } else {
+      if (selectedPanel !== null) navigate(selectedCategory, null);
+      setShowSidebar(true);
+    }
+  };
+  const popRef = useRef(popMobileScreen);
+  useEffect(() => {
+    popRef.current = popMobileScreen;
+  });
+  useEffect(() => navigation?.onBack(() => popRef.current()), [navigation]);
+
   const handleCategorySelect = (category: SettingsCategory, options?: { scrollToOSVersion?: boolean }) => {
+    goDeeper();
     navigate(category, null);
     if (options?.scrollToOSVersion) {
       setScrollToOSVersion(true);
@@ -80,10 +122,12 @@ export function SettingsApp({ isMobile = false, inShell = false, initialPanel, i
   }, []);
 
   const handlePanelSelect = (panel: SettingsPanel) => {
+    goDeeper();
     navigate(selectedCategory, panel);
   };
 
   const handleAccountClick = () => {
+    goDeeper();
     navigate(selectedCategory, "personal-info");
     if (isMobile) {
       setShowSidebar(false);
@@ -92,18 +136,9 @@ export function SettingsApp({ isMobile = false, inShell = false, initialPanel, i
 
   const handleBack = () => {
     if (isMobile) {
-      // On mobile, back behavior is simpler:
-      // If on a sub-panel (like About), go back to the category
-      if (selectedPanel !== null) {
-        // Go back to category page
-        const newHistory = history.slice(0, historyIndex + 1);
-        newHistory.push({ category: selectedCategory, panel: null });
-        setHistory(newHistory);
-        setHistoryIndex(newHistory.length - 1);
-      } else {
-        // On a main category page, go back to sidebar
-        setShowSidebar(true);
-      }
+      // The shell answers through onBack, so its history and ours stay in step.
+      if (navigation) navigation.back();
+      else popMobileScreen();
     } else {
       // Desktop uses history navigation
       if (historyIndex > 0) {
@@ -153,7 +188,11 @@ export function SettingsApp({ isMobile = false, inShell = false, initialPanel, i
 
   if (isMobile) {
     return (
-      <div className="h-full flex flex-col bg-background" data-app="settings">
+      <div
+        className="h-full flex flex-col bg-background ios:bg-ios-system-grouped-background"
+        data-app="settings"
+        data-ios-chrome="grouped"
+      >
         {showSidebar ? (
           <Sidebar
             selectedCategory={selectedCategory}
@@ -162,6 +201,7 @@ export function SettingsApp({ isMobile = false, inShell = false, initialPanel, i
             onAccountClick={handleAccountClick}
             isMobile={isMobile}
             isDesktop={inShell}
+            hideWindowControls={hideWindowControls}
           />
         ) : (
           <>

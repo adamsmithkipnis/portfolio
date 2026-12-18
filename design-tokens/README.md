@@ -79,6 +79,91 @@ The goal is to make this a *measured* comparison rather than eyeballing.
 Matching against a captured target beats adjusting against memory. The tint is
 already correct from extraction, so blur is the only free variable.
 
+## iOS
+
+The iOS shell (`docs/ios-shell.md`) gets its values the same way, from UIKit.
+UIKit only exists on iOS, so the extractor is built for the simulator and run
+inside a booted one. This needs the full Xcode app with an iOS 27 simulator
+installed; Apple's Command Line Tools alone have no simulator (`xcrun simctl`
+will say it cannot be found):
+
+```bash
+bash design-tokens/extract-ios.sh    # from the repo root: does all of the below, then commits and pushes
+```
+
+**The iOS shell's tokens come from iOS 27; the desktop's come from macOS 26
+(Tahoe).** The phone is a generation ahead of the desktop on purpose: iOS 27 is
+what the Mac that runs the extraction has, and the Tahoe tokens were kept as
+they are. The script reads from iOS 27 and stops if that simulator is missing;
+it never falls back to another version. To extract from a different one, name
+it: `IOS_VERSION=26 bash design-tokens/extract-ios.sh`.
+
+By hand:
+
+```bash
+# 1. Extract from the simulator
+xcrun simctl boot "iPhone 17"        # any booted iPhone simulator will do
+xcrun -sdk iphonesimulator swiftc -target arm64-apple-ios17.0-simulator \
+  extract-tokens-ios.swift -o /tmp/extract-tokens-ios
+xcrun simctl spawn booted /tmp/extract-tokens-ios > tokens.ios.json
+
+# 2. Generate CSS + Tailwind
+node build-tokens.mjs ios
+```
+
+The values come from whichever simulator is booted, so boot an iOS 27 one; the
+`ios17.0` in the build target is only the oldest system the binary will run on.
+On an Intel Mac use `x86_64` in place of `arm64`.
+
+| File | Contents |
+|---|---|
+| `tokens.ios.json` | Raw extraction: semantic colors at light/dark and base/elevated, the Dynamic Type ramp at the default size, control and bar heights |
+| `tokens.ios.css` | The same `--color-*` / `--text-*` grammar as macOS, scoped to `[data-shell="ios"]` and keyed to the app's `.dark` class |
+| `tailwind.tokens.ios.js` | Tailwind theme extension |
+
+Both platforms share variable names on purpose: a component reads
+`var(--color-label)` and gets the value of the shell it is rendered in.
+
+**Not extractable on iOS**: Liquid Glass and blur, corner radii, layout sizes,
+animation curves. They are `--ios-*` variables from `build-tokens.mjs`, in two
+groups that must not be confused:
+
+- `IOS_SEED` — hand-seeded: glass tint and blur, corner radii. Tune by eye;
+  never present them as measured.
+- `IOS_MEASURED` — sizes read in points off screenshots of the iOS 27.2
+  simulator (icon size, Home Screen row pitch, list row height, separator
+  inset, search field height), to within a point or so. Measured from
+  pictures, not reported by an API.
+
+Generated against **iOS 27.2** (iPhone 18 Pro simulator). Two things to know
+when reading the values:
+
+- the tab bar's height (83pt) includes the home-indicator inset (34pt); the
+  navigation bar's and toolbar's do not include theirs
+- there are no material tints, unlike macOS. UIKit has no equivalent of
+  capturing an `NSVisualEffectView`, so iOS glass is entirely hand-seeded
+
+**How they are used.** `app/globals.css` imports `tokens.ios.css`, and
+`tailwind.config.ts` exposes the tokens under an `ios` name so they cannot
+collide with the site's own theme: `bg-ios-system-background`,
+`text-ios-label`, `text-ios-body`, `h-ios-navigation-bar-regular`, `font-ios`.
+The values only exist inside `[data-shell="ios"]`. `lib/utils.ts` tells the
+class merger that `text-ios-<style>` is a type size, not a colour.
+
+The shell's own chrome, the `system/ios` primitives and Safari use them
+directly. Files, Messages, Notes and Settings use them for their iOS layout
+through the `ios:` variant.
+
+**The theme bridge.** `tokens.ios.css` also gives the site's own theme
+variables (`--background`, `--muted`, `--primary`, … from `app/globals.css`)
+iOS values inside the shell, so anything still drawn with `bg-background` or
+`text-muted-foreground` takes the iOS palette too. This part is *derived*, not
+extracted: which iOS colour stands in for which theme variable is a choice
+made in `THEME_BRIDGE` in `build-tokens.mjs`, and a translucent iOS colour is
+flattened over the system background, because the theme stores opaque
+triplets. `tests/ios-theme-bridge.test.ts` checks every theme colour is
+covered.
+
 ## Font licensing — important
 
 **Do not embed the SF font files.** Apple's license covers system font use in
@@ -91,8 +176,9 @@ licensing exposure. Non-Apple visitors fall back to Inter.
 ## Files
 
 ```
-extract-tokens.swift   Queries AppKit, emits JSON
-build-tokens.mjs       JSON -> CSS + Tailwind
+extract-tokens.swift       Queries AppKit, emits JSON
+extract-tokens-ios.swift   Queries UIKit in the simulator, emits JSON
+build-tokens.mjs           JSON -> CSS + Tailwind, per platform
 tokens.json            Generated (commit it — it's the reference)
 tokens.css             Generated
 tailwind.tokens.js     Generated

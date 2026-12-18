@@ -14,6 +14,12 @@ export function getPdfSourceUrl(fileUrl: string): string {
   if (isOnThisSite) {
     return fileUrl;
   }
+  // A file of this site's own needs no proxy: the reader can fetch it as it
+  // is. Going through the proxy would have the server fetch its own origin,
+  // which a protected preview deployment answers with a sign-in page.
+  if (fileUrl.startsWith("/") && !fileUrl.startsWith("//") && !fileUrl.startsWith("/api/")) {
+    return fileUrl;
+  }
   return `/api/preview/pdf?url=${encodeURIComponent(fileUrl)}`;
 }
 const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "ico"];

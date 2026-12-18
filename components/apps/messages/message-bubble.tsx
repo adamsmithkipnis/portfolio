@@ -288,7 +288,7 @@ export const MessageBubble = memo(function MessageBubble({
 
       {/* Show recipient name for messages from others */}
       {recipientName && !hideSenderName && (
-        <div className="text-[10px] text-muted-foreground pl-4 pb-0.5 bg-background">
+        <div className="text-[10px] text-muted-foreground pl-4 pb-0.5 bg-background ios:text-ios-caption2 ios:text-ios-secondary-label">
           {recipientName}
         </div>
       )}
@@ -362,7 +362,7 @@ export const MessageBubble = memo(function MessageBubble({
                       !isMe || isTyping ? "inset-[-17px]" : "inset-[-22px]"
                     )}
                   />
-                  <div className="text-[14px] flex items-center">
+                  <div className="text-[14px] flex items-center ios:text-ios-body">
                     <div className="flex items-center justify-center gap-[4px] bg-gray-100 dark:bg-[#404040]">
                       <style>{typingAnimation}</style>
                       <div
@@ -401,7 +401,7 @@ export const MessageBubble = memo(function MessageBubble({
                           )}
                         />
                       )}
-                        <div className="text-[14px] flex items-center whitespace-pre-line">
+                        <div className="text-[14px] flex items-center whitespace-pre-line ios:text-ios-body">
                         {prepareContent(message.content, message.sender)}
                       </div>
                     </div>
@@ -513,7 +513,7 @@ export const MessageBubble = memo(function MessageBubble({
 
       {/* Show "Delivered" for last message from current user */}
       {isMe && isLastUserMessage && !isTyping && (
-        <div className="text-[10px] text-gray-500 pt-1 pr-1 bg-background text-right">
+        <div className="text-[10px] text-gray-500 pt-1 pr-1 bg-background text-right ios:text-ios-caption2 ios:text-ios-secondary-label">
           <span className={cn(justSent && "animate-scale-in")}>Delivered</span>
         </div>
       )}

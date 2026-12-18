@@ -101,7 +101,7 @@ export function YearView({
   return (
     <div className="flex flex-col h-full">
       {/* Year header */}
-      <div className="px-4 py-3 border-b border-border bg-background">
+      <div className="px-4 py-3 border-b border-border bg-background ios:hidden">
         <h1 className="text-2xl font-semibold">{visibleYear}</h1>
       </div>
 
@@ -165,7 +165,7 @@ function MiniMonth({ monthDate, onMonthClick, onDateClick }: MiniMonthProps) {
     <div>
       {/* Month name */}
       <button
-        className="text-red-500 font-semibold mb-2 hover:underline text-left"
+        className="text-red-500 ios:text-ios-system-red font-semibold mb-2 hover:underline text-left"
         onClick={() => onMonthClick?.(monthDate)}
       >
         {format(monthDate, "MMMM")}
@@ -198,7 +198,7 @@ function MiniMonth({ monthDate, onMonthClick, onDateClick }: MiniMonthProps) {
                     "text-[10px] desktop:text-xs aspect-square flex items-center justify-center rounded-full transition-colors",
                     !isCurrentMonth && "text-muted-foreground/50",
                     isCurrentMonth && "can-hover:hover:bg-muted",
-                    dayIsToday && "bg-red-500 text-white can-hover:hover:bg-red-600"
+                    dayIsToday && "bg-red-500 ios:bg-ios-system-red text-white can-hover:hover:bg-red-600"
                   )}
                   onClick={() => onDateClick?.(day)}
                   disabled={!isCurrentMonth}

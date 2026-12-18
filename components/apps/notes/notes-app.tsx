@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Note as NoteType, NotesViewMode } from "@/lib/notes/types";
 import { SessionNotesProvider } from "@/app/(desktop)/notes/session-notes";
 import { useWindowFocus } from "@/lib/window-focus-context";
+import type { IOSAppNavigation } from "@/types/ios";
 import { useNotesData } from "./hooks/use-notes-data";
 import { useNotesSelection } from "./hooks/use-notes-selection";
 import { NotesMobilePresenter } from "./presenters/notes-mobile-presenter";
@@ -18,6 +19,12 @@ interface NotesAppProps {
   inShell?: boolean;
   initialSlug?: string;
   initialNote?: NoteType;
+  /**
+   * Given by the iOS shell. With it the app never touches the URL: the note
+   * showing is plain state, opening one is reported to the shell, and back
+   * comes from the shell.
+   */
+  navigation?: IOSAppNavigation;
 }
 
 export function NotesApp({
@@ -25,6 +32,7 @@ export function NotesApp({
   inShell = false,
   initialSlug,
   initialNote,
+  navigation,
 }: NotesAppProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [viewMode, setViewMode] = useState<NotesViewMode>("list");
@@ -39,7 +47,7 @@ export function NotesApp({
     supabase,
   } = useNotesData();
   const {
-    handleBackToSidebar,
+    goBack,
     handleNoteCreated,
     handleNoteSelect,
     selectedNote,
@@ -48,13 +56,16 @@ export function NotesApp({
     initialNote,
     isMobile,
     isWindowFocused: windowFocus?.isFocused ?? false,
+    navigation,
     loading,
     notes,
     notesForFallback,
     supabase,
   });
 
-  const showSidebar = isMobile && !initialSlug;
+  // On a phone the list and a note are one screen each. Which is showing comes
+  // from the URL under the old mobile shell, and from state under the iOS one.
+  const showSidebar = navigation ? !selectedNote : isMobile && !initialSlug;
 
   useEffect(() => {
     try {
@@ -88,7 +99,7 @@ export function NotesApp({
       >
         <NotesMobilePresenter
           containerRef={containerRef}
-          handleBackToSidebar={handleBackToSidebar}
+          handleBackToSidebar={goBack}
           handleNoteCreated={handleNoteCreated}
           handleNoteSelect={handleNoteSelect}
           loading={loading}
@@ -98,6 +109,7 @@ export function NotesApp({
           showSidebar={showSidebar}
           viewMode={viewMode}
           onViewModeChange={setViewMode}
+          hideWindowControls={Boolean(navigation)}
         />
       </SessionNotesProvider>
     );

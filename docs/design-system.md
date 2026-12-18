@@ -554,6 +554,54 @@ Current exceptions:
 
 Everything else follows the shared tokens and the `#0A7CFF` accent below.
 
+## iOS Shell Primitives
+
+Phones get an iOS shell (`docs/ios-shell.md`). Chrome an app draws there comes
+from `system/ios/`, not from the window components above:
+
+| component | use |
+|---|---|
+| `Glass` | translucent bars, the dock, floating controls |
+| `GlassButton` | a round 44pt floating glass button (back, more); takes a `label` |
+| `SearchField` | the 44pt search capsule; `variant="floating"` for the glass one at the bottom of a screen |
+| `TabBar` | the floating glass tab bar, the selected tab tinted |
+| `list-classes.ts` | `IOS_LIST_CARD`, `IOS_LIST_ROW`, `IOS_LIST_SEPARATOR`, `IOS_LIST_ICON`, `IOS_LIST_CHEVRON`: the grouped list as `ios:` classes for apps shared with the desktop |
+| `NavigationBar` | standard-height bar: centred title, leading and trailing slots |
+| `Sheet` | a full-height sheet with a Done button; `topInset` for one presented over the whole screen |
+| `LargeTitle` | the large title heading an app's root screen; in an app shared with the desktop, `className="hidden ios:block"` |
+
+- style iOS chrome with the extracted tokens, never the site theme or a literal:
+  colours `bg-ios-system-background`, `text-ios-label`, `text-ios-secondary-label`,
+  `border-ios-separator`, `text-ios-system-blue` (the tint); type
+  `text-ios-body`, `text-ios-headline`, `text-ios-caption1` (each sets size,
+  line height and weight); heights `h-ios-navigation-bar-regular`,
+  `h-ios-toolbar-regular`; `font-ios`
+- a token colour cannot take a Tailwind opacity suffix (`/70`), because its
+  value is a variable. use `color-mix()`, as `Glass` does
+- content presented above the screen (a sheet) sets `data-ios-level="elevated"`,
+  which in dark mode gives it iOS's lighter backgrounds
+- glass blur, the icon size and radius, the frame and its chin are hand-seeded
+  (`design-tokens/README.md`); never present them as measured
+- give a shared app its iOS layout in place with the `ios:` variant, which
+  applies only inside the shell and wins over `dark:` on the same element. the
+  pattern for a list: grouped background on the screen, `IOS_LIST_CARD` on the
+  card, `IOS_LIST_ROW` on a row, `IOS_LIST_SEPARATOR` on every row but the
+  last (see `components/apps/settings/sidebar.tsx`)
+- before styling an iOS screen, look at the real one: `docs/ios-shell.md` says
+  how to capture it from the simulator
+- the site theme's classes (`bg-background`, `text-muted-foreground`,
+  `bg-primary`) already resolve to iOS colours inside the shell, through the
+  theme bridge in `design-tokens/tokens.ios.css`
+- pad for `--ios-safe-top` and `--ios-safe-bottom`, never `env(safe-area-inset-*)`
+- no window controls, and no control that does nothing
+- an app with screens of its own takes an optional `navigation` prop
+  (`IOSAppNavigation`, `types/ios.ts`): `push()` inside the tap that goes
+  deeper, the back button calls `back()`, and the pop is registered with
+  `onBack`. given it, the app leaves the URL alone
+- take `hideWindowControls` and render no `WindowControls` when it is set
+- an app's iOS variant lives beside the app (`components/apps/safari/safari-ios.tsx`)
+  and reuses the app's content components and hooks
+
 ## Checklist for New Apps
 
 When creating a new app, ensure:

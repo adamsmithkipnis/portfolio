@@ -47,21 +47,21 @@ export function Sidebar({
     <nav
       aria-label="Chats"
       className={cn(
-        "flex h-full flex-col",
+        "relative flex h-full flex-col",
         isMobile ? "w-full bg-[var(--claude-base)]" : "w-[260px] shrink-0 bg-[var(--claude-sidebar)] border-r border-[var(--claude-border)]"
       )}
     >
       <div
-        className="flex items-center justify-between px-4 py-2 select-none"
+        className="flex items-center justify-between px-4 py-2 select-none ios:justify-start ios:pb-1 ios:pt-3"
         onMouseDown={onHeaderMouseDown}
         data-window-drag-handle={onHeaderMouseDown ? "true" : undefined}
       >
         <div className="shrink-0">{header}</div>
-        {isMobile && <span className="text-lg font-semibold text-[var(--claude-text)]">Claude</span>}
+        {isMobile && <span className="text-lg font-semibold text-[var(--claude-text)] ios:font-serif ios:text-[26px] ios:font-normal">Claude</span>}
         <div className="w-4" />
       </div>
 
-      <div className="px-2">
+      <div className="px-2 ios:hidden">
         <button
           type="button"
           onClick={onNewChat}
@@ -125,6 +125,16 @@ export function Sidebar({
           ))
         )}
       </div>
+
+      {/* Claude on iOS floats its compose button over the list. */}
+      <button
+        type="button"
+        onClick={onNewChat}
+        aria-label="New chat"
+        className="absolute bottom-4 right-4 hidden h-12 w-12 items-center justify-center rounded-full bg-[var(--claude-text)] text-[var(--claude-base)] shadow-lg ios:flex"
+      >
+        <SquarePen size={20} />
+      </button>
     </nav>
   );
 }

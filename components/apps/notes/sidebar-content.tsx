@@ -712,10 +712,10 @@ export function SidebarContent({
           {categoryOrder.map((categoryKey) =>
             groupedNotes[categoryKey]?.length > 0 ? (
               <section key={categoryKey}>
-                <h3 className="ml-2 py-1 text-xs font-bold text-muted-foreground">
+                <h3 className="ml-2 py-1 text-xs font-bold text-muted-foreground ios:text-ios-title3 ios:font-bold ios:text-ios-label ios:pt-3">
                   {labels[categoryKey as keyof typeof labels]}
                 </h3>
-                <ul>
+                <ul className="ios:overflow-hidden ios:rounded-[1.6rem] ios:bg-ios-secondary-system-grouped-background">
                   {groupedNotes[categoryKey].map(
                     (item: Note, index: number) => (
                       <NoteItem
@@ -745,7 +745,7 @@ export function SidebarContent({
           )}
         </nav>
       ) : localSearchResults.length > 0 ? (
-        <ul>
+        <ul className="ios:overflow-hidden ios:rounded-[1.6rem] ios:bg-ios-secondary-system-grouped-background">
           {localSearchResults.map((item: Note, index: number) => (
             <NoteItem
               key={item.id}

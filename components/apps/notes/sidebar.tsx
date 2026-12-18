@@ -28,6 +28,7 @@ import {
 } from "@/lib/notes/types";
 import { SessionNotesContext } from "@/app/(desktop)/notes/session-notes";
 import { Nav } from "./nav";
+import { LargeTitle } from "@/system/ios/large-title";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useWindowFocus } from "@/lib/window-focus-context";
 import { cn } from "@/lib/utils";
@@ -64,6 +65,7 @@ export default function Sidebar({
   onViewModeChange,
   galleryDetailNote,
   onGalleryBack,
+  hideWindowControls = false,
 }: {
   notes: Note[];
   onNoteSelect: (note: Note) => void;
@@ -75,6 +77,7 @@ export default function Sidebar({
   onViewModeChange: (viewMode: NotesViewMode) => void;
   galleryDetailNote?: Note | null;
   onGalleryBack?: () => void;
+  hideWindowControls?: boolean;
 }) {
   const router = useRouter();
   const supabase = createClient();
@@ -608,10 +611,11 @@ export default function Sidebar({
     Boolean(galleryDetailNote && onGalleryBack);
   return (
     <div
+      data-ios-chrome={isMobile ? "grouped" : undefined}
       className={cn(
         "flex h-full flex-col",
         isMobile
-          ? "w-full max-w-full bg-[#F2F2F7] dark:bg-black"
+          ? "w-full max-w-full bg-[#F2F2F7] dark:bg-black ios:bg-ios-system-grouped-background ios:font-ios"
           : viewMode === "gallery"
             ? cn(
                 "min-w-0 flex-1",
@@ -637,6 +641,7 @@ export default function Sidebar({
         useCallbackNavigation={useCallbackNavigation}
         onNoteCreated={onNoteCreated}
         onGalleryBack={isGalleryDetailOpen ? onGalleryBack : undefined}
+        hideWindowControls={hideWindowControls}
       />
       <div className="relative flex-1 min-h-0 overflow-hidden">
         <div
@@ -661,6 +666,7 @@ export default function Sidebar({
           >
             <div ref={scrollViewportRef} className="flex w-full flex-col">
               <SessionId setSessionId={setSessionId} />
+              {isMobile ? <LargeTitle className="hidden ios:block">Notes</LargeTitle> : null}
               <div
                 className={cn(
                   "w-full px-2",

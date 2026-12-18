@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useWindowFocus } from "@/lib/window-focus-context";
-import { Nav } from "./nav";
+import { IOSNav, Nav } from "./nav";
 import { DayView } from "./day-view";
 import { WeekView } from "./week-view";
 import { MonthView } from "./month-view";
@@ -148,9 +148,11 @@ function saveUserEvents(events: CalendarEvent[]): void {
 interface CalendarAppProps {
   isMobile?: boolean;
   inShell?: boolean;
+  /** Inside the iOS shell: the iOS header, with all four views on offer. */
+  iosLayout?: boolean;
 }
 
-export function CalendarApp({ isMobile = false, inShell = false }: CalendarAppProps) {
+export function CalendarApp({ isMobile = false, inShell = false, iosLayout = false }: CalendarAppProps) {
   const windowFocus = useWindowFocus();
   const containerRef = useRef<HTMLDivElement>(null);
   const dialogContainer =
@@ -159,6 +161,8 @@ export function CalendarApp({ isMobile = false, inShell = false }: CalendarAppPr
   // State
   const [currentDate, setCurrentDate] = useState(new Date());
   const [view, setView] = useState<ViewType>("week");
+  // The month or year a continuous view has scrolled to, for the iOS title.
+  const [visibleDate, setVisibleDate] = useState<Date | null>(null);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [calendars, setCalendars] = useState<Calendar[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -187,7 +191,7 @@ export function CalendarApp({ isMobile = false, inShell = false }: CalendarAppPr
     // Load persisted view state from sessionStorage (resets on new window)
     const { view: savedView, currentDate: savedDate, scrollTop } = loadViewState();
     // On mobile, always use week view; on desktop use saved view (defaults to week)
-    setView(isMobile ? "week" : savedView);
+    setView(isMobile && !iosLayout ? "week" : savedView);
     setCurrentDate(savedDate);
     setTimeGridScrollTop(scrollTop);
 
@@ -195,7 +199,7 @@ export function CalendarApp({ isMobile = false, inShell = false }: CalendarAppPr
     setEvents(loadUserEvents());
     setCalendars(loadCalendars());
     setIsLoaded(true);
-  }, [isMobile]);
+  }, [isMobile, iosLayout]);
 
   // Persist view state whenever it changes
   useEffect(() => {
@@ -223,6 +227,7 @@ export function CalendarApp({ isMobile = false, inShell = false }: CalendarAppPr
   }, []);
 
   const handleViewChange = useCallback((newView: ViewType) => {
+    setVisibleDate(null);
     setView(newView);
   }, []);
 
@@ -405,6 +410,19 @@ export function CalendarApp({ isMobile = false, inShell = false }: CalendarAppPr
         />
       )}
 
+      {iosLayout && (
+        <IOSNav
+          view={view}
+          titleDate={
+            (view === "month" || view === "year") && visibleDate ? visibleDate : currentDate
+          }
+          onViewChange={handleViewChange}
+          onNavigate={handleNavigate}
+          onToday={handleToday}
+          onNewEvent={handleNewEvent}
+        />
+      )}
+
       {/* Calendar view */}
       <div className="flex-1 overflow-hidden">
         {view === "day" && (
@@ -448,6 +466,7 @@ export function CalendarApp({ isMobile = false, inShell = false }: CalendarAppPr
             onDateClick={handleDateClick}
             onEditEvent={handleEditEvent}
             onViewEvent={handleViewEvent}
+            onMonthChange={iosLayout ? setVisibleDate : undefined}
           />
         )}
         {view === "year" && (
@@ -455,6 +474,7 @@ export function CalendarApp({ isMobile = false, inShell = false }: CalendarAppPr
             currentDate={currentDate}
             onMonthClick={handleMonthClick}
             onDateClick={handleDateClick}
+            onYearChange={iosLayout ? setVisibleDate : undefined}
           />
         )}
       </div>

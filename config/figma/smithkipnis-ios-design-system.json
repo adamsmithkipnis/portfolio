@@ -1,0 +1,332 @@
+{
+  "slug": "smithkipnis-ios-design-system",
+  "title": "iOS Simulation for SmithKipnis.com",
+  "kind": "design",
+  "fileKey": "uMrORnArozGvoqVcZtTsMw",
+  "edited": "2026-12",
+  "background": "#1e1e1e",
+  "pages": [
+    {
+      "id": "cover",
+      "name": "Cover",
+      "image": "/figma/smithkipnis-ios-design-system/cover.png",
+      "w": 1600,
+      "h": 1000,
+      "layers": [
+        {
+          "name": "Project cover",
+          "x": 0,
+          "y": 0,
+          "w": 1600,
+          "h": 1000,
+          "note": "The iOS simulation on smithkipnis.com, documented as a system: one phone shell around the same apps the desktop has."
+        }
+      ]
+    },
+    {
+      "id": "style-guide",
+      "name": "Style guide",
+      "image": "/figma/smithkipnis-ios-design-system/style-guide.png",
+      "w": 3280,
+      "h": 2895,
+      "layers": [
+        {
+          "name": "Foundations",
+          "x": 0,
+          "y": 0,
+          "w": 1600,
+          "h": 2895,
+          "note": "Colors, type and control metrics extracted from UIKit, shown in light and dark. Values set by eye are labeled as such."
+        },
+        {
+          "name": "Shell and gestures",
+          "x": 1680,
+          "y": 0,
+          "w": 1600,
+          "h": 2245,
+          "note": "The device frame, status bar and home indicator, the home gesture as tuned, and the rules the shell keeps."
+        }
+      ]
+    },
+    {
+      "id": "system",
+      "name": "Home and system layer",
+      "image": "/figma/smithkipnis-ios-design-system/system.png",
+      "w": 2269,
+      "h": 2540,
+      "layers": [
+        {
+          "name": "System / Dark",
+          "x": 0,
+          "y": 0,
+          "w": 2269,
+          "h": 1210,
+          "note": "App Switcher, Home Screen, Today View, Notification Center and Control Center, captured from the running build."
+        },
+        {
+          "name": "System / Light",
+          "x": 0,
+          "y": 1330,
+          "w": 2269,
+          "h": 1210
+        },
+        {
+          "name": "App Switcher · Dark",
+          "x": 56,
+          "y": 204,
+          "w": 393,
+          "h": 854,
+          "note": "Where a phone visitor lands, with Safari in front."
+        },
+        {
+          "name": "Home Screen · Dark",
+          "x": 497,
+          "y": 204,
+          "w": 393,
+          "h": 854,
+          "note": "Icons reuse the desktop artwork, masked to the iOS shape."
+        },
+        {
+          "name": "Today View · Dark",
+          "x": 938,
+          "y": 204,
+          "w": 393,
+          "h": 854,
+          "note": "Date, weather and a tips card, one page before Home."
+        },
+        {
+          "name": "Notification Center · Dark",
+          "x": 1379,
+          "y": 204,
+          "w": 393,
+          "h": 854,
+          "note": "Says how many messages are unread, never what they say."
+        },
+        {
+          "name": "Control Center · Dark",
+          "x": 1820,
+          "y": 204,
+          "w": 393,
+          "h": 854,
+          "note": "Focus, brightness and appearance are live."
+        },
+        {
+          "name": "App Switcher · Light",
+          "x": 56,
+          "y": 1534,
+          "w": 393,
+          "h": 854
+        },
+        {
+          "name": "Home Screen · Light",
+          "x": 497,
+          "y": 1534,
+          "w": 393,
+          "h": 854
+        },
+        {
+          "name": "Today View · Light",
+          "x": 938,
+          "y": 1534,
+          "w": 393,
+          "h": 854
+        },
+        {
+          "name": "Notification Center · Light",
+          "x": 1379,
+          "y": 1534,
+          "w": 393,
+          "h": 854
+        },
+        {
+          "name": "Control Center · Light",
+          "x": 1820,
+          "y": 1534,
+          "w": 393,
+          "h": 854
+        }
+      ]
+    },
+    {
+      "id": "apps",
+      "name": "App screens",
+      "image": "/figma/smithkipnis-ios-design-system/apps.png",
+      "w": 4915,
+      "h": 2540,
+      "layers": [
+        {
+          "name": "Apps / Dark",
+          "x": 0,
+          "y": 0,
+          "w": 4915,
+          "h": 1210,
+          "note": "Each desktop app keeps its content and gets phone chrome."
+        },
+        {
+          "name": "Apps / Light",
+          "x": 0,
+          "y": 1330,
+          "w": 4915,
+          "h": 1210
+        },
+        {
+          "name": "Safari · Dark",
+          "x": 56,
+          "y": 204,
+          "w": 393,
+          "h": 854,
+          "note": "The archived site in a frame, with a floating address capsule."
+        },
+        {
+          "name": "Messages · Dark",
+          "x": 497,
+          "y": 204,
+          "w": 393,
+          "h": 854
+        },
+        {
+          "name": "Messages, a conversation · Dark",
+          "x": 938,
+          "y": 204,
+          "w": 393,
+          "h": 854
+        },
+        {
+          "name": "Files · Dark",
+          "x": 1379,
+          "y": 204,
+          "w": 393,
+          "h": 854,
+          "note": "Finder on the desktop, Files here."
+        },
+        {
+          "name": "Quick Look · Dark",
+          "x": 1820,
+          "y": 204,
+          "w": 393,
+          "h": 854,
+          "note": "Documents open in a sheet over whatever was in front."
+        },
+        {
+          "name": "Calendar · Dark",
+          "x": 2261,
+          "y": 204,
+          "w": 393,
+          "h": 854
+        },
+        {
+          "name": "Settings · Dark",
+          "x": 2702,
+          "y": 204,
+          "w": 393,
+          "h": 854
+        },
+        {
+          "name": "Settings, General · Dark",
+          "x": 3143,
+          "y": 204,
+          "w": 393,
+          "h": 854
+        },
+        {
+          "name": "Claude · Dark",
+          "x": 3584,
+          "y": 204,
+          "w": 393,
+          "h": 854
+        },
+        {
+          "name": "Figma · Dark",
+          "x": 4025,
+          "y": 204,
+          "w": 393,
+          "h": 854
+        },
+        {
+          "name": "Figma, a file · Dark",
+          "x": 4466,
+          "y": 204,
+          "w": 393,
+          "h": 854
+        },
+        {
+          "name": "Safari · Light",
+          "x": 56,
+          "y": 1534,
+          "w": 393,
+          "h": 854
+        },
+        {
+          "name": "Messages · Light",
+          "x": 497,
+          "y": 1534,
+          "w": 393,
+          "h": 854
+        },
+        {
+          "name": "Messages, a conversation · Light",
+          "x": 938,
+          "y": 1534,
+          "w": 393,
+          "h": 854
+        },
+        {
+          "name": "Files · Light",
+          "x": 1379,
+          "y": 1534,
+          "w": 393,
+          "h": 854
+        },
+        {
+          "name": "Quick Look · Light",
+          "x": 1820,
+          "y": 1534,
+          "w": 393,
+          "h": 854
+        },
+        {
+          "name": "Calendar · Light",
+          "x": 2261,
+          "y": 1534,
+          "w": 393,
+          "h": 854
+        },
+        {
+          "name": "Settings · Light",
+          "x": 2702,
+          "y": 1534,
+          "w": 393,
+          "h": 854
+        },
+        {
+          "name": "Settings, General · Light",
+          "x": 3143,
+          "y": 1534,
+          "w": 393,
+          "h": 854
+        },
+        {
+          "name": "Claude · Light",
+          "x": 3584,
+          "y": 1534,
+          "w": 393,
+          "h": 854
+        },
+        {
+          "name": "Figma · Light",
+          "x": 4025,
+          "y": 1534,
+          "w": 393,
+          "h": 854
+        },
+        {
+          "name": "Figma, a file · Light",
+          "x": 4466,
+          "y": 1534,
+          "w": 393,
+          "h": 854
+        }
+      ]
+    }
+  ]
+}

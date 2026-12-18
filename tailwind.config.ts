@@ -2,8 +2,23 @@ import type { Config } from "tailwindcss";
 import defaultTheme from "tailwindcss/defaultTheme";
 import tailwindcssAnimate from "tailwindcss-animate";
 import plugin from "tailwindcss/plugin";
+import iosTokens from "./design-tokens/tailwind.tokens.ios.js";
 
 const { fontFamily } = defaultTheme;
+
+/**
+ * The iOS shell's tokens, extracted from UIKit (design-tokens/README.md), kept
+ * under an `ios` name so they sit beside the site's own theme without
+ * colliding with it: `bg-ios-system-background`, `text-ios-body`,
+ * `h-ios-navigation-bar-regular`, `font-ios`. Their values are CSS variables
+ * that only exist inside `[data-shell="ios"]`.
+ */
+const iosPrefixed = <T,>(values: Record<string, T>): Record<string, T> =>
+  Object.fromEntries(Object.entries(values).map(([name, value]) => [`ios-${name}`, value]));
+const iosFontSize = iosTokens.fontSize as unknown as Record<
+  string,
+  [string, { lineHeight: string; fontWeight: string }]
+>;
 
 export default {
   darkMode: ["class"],
@@ -12,6 +27,7 @@ export default {
     "./components/**/*.{js,ts,jsx,tsx,mdx}",
     "./app/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/**/*.{ts,tsx}",
+    "./system/**/*.{ts,tsx}",
   ],
   safelist: ["mention-node"],
   prefix: "",
@@ -32,8 +48,13 @@ export default {
           "SF Pro Text",
           ...fontFamily.sans,
         ],
+        ios: iosTokens.fontFamily.sans,
       },
+      fontSize: iosPrefixed(iosFontSize),
+      height: iosPrefixed(iosTokens.height),
+      minHeight: iosPrefixed(iosTokens.height),
       colors: {
+        ios: iosTokens.colors,
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -101,6 +122,11 @@ export default {
     plugin(({ addVariant }) => {
       addVariant("can-hover", "@media (any-hover: hover) and (any-pointer: fine)");
       addVariant("desktop", "[data-shell='desktop'] &");
+      addVariant("ios", "[data-shell='ios'] &");
+      // The simulated phone on its side: a real phone held in landscape. The
+      // height is what tells it from a desktop window, which is also wider
+      // than it is tall but shows the phone upright.
+      addVariant("ios-wide", "@media (orientation: landscape) and (max-height: 500px)");
     }),
   ],
 } satisfies Config;

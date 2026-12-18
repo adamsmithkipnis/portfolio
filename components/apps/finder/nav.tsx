@@ -37,15 +37,17 @@ const stopDragPropagation: MouseEventHandler<HTMLElement> = (event) => {
   event.stopPropagation();
 };
 
-export function FinderSidebarMobileNav() {
+export function FinderSidebarMobileNav({ showControls = true }: { showControls?: boolean }) {
   return (
     <WindowNavShell
       isMobile={true}
       left={
-        <WindowControls
-          inShell={false}
-          className="p-2"
-        />
+        showControls ? (
+          <WindowControls
+            inShell={false}
+            className="p-2"
+          />
+        ) : null
       }
       right={<WindowNavSpacer isMobile={true} />}
     />

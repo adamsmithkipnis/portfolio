@@ -1,4 +1,5 @@
 import { Icons } from "./icons";
+import { IOS_GLASS_BUTTON } from "@/system/ios/list-classes";
 import { useEffect } from "react";
 import { WindowControls } from "@/components/window-controls";
 import { useWindowFocus } from "@/lib/window-focus-context";
@@ -10,9 +11,11 @@ interface NavProps {
   isMobileView: boolean;
   isScrolled?: boolean;
   isDesktop?: boolean;
+  /** Leave out the window controls a mobile shell cannot act on. */
+  hideWindowControls?: boolean;
 }
 
-export function Nav({ onNewChat, isMobileView, isScrolled, isDesktop = false }: NavProps) {
+export function Nav({ onNewChat, isMobileView, isScrolled, isDesktop = false, hideWindowControls = false }: NavProps) {
   const windowFocus = useWindowFocus();
   const nav = useWindowNavBehavior({ isDesktop, isMobile: isMobileView });
 
@@ -56,22 +59,24 @@ export function Nav({ onNewChat, isMobileView, isScrolled, isDesktop = false }: 
       isScrolled={isScrolled}
       onMouseDown={nav.onDragStart}
       left={
-        <WindowControls
-          inShell={nav.inShell}
-          showWhenNotInShell={!isDesktop}
-          className="p-2"
-          onClose={nav.onClose}
-          onMinimize={nav.onMinimize}
-          onToggleMaximize={nav.onToggleMaximize}
-          isMaximized={nav.isMaximized}
-          closeLabel={nav.closeLabel}
-        />
+        hideWindowControls ? null : (
+          <WindowControls
+            inShell={nav.inShell}
+            showWhenNotInShell={!isDesktop}
+            className="p-2"
+            onClose={nav.onClose}
+            onMinimize={nav.onMinimize}
+            onToggleMaximize={nav.onToggleMaximize}
+            isMaximized={nav.isMaximized}
+            closeLabel={nav.closeLabel}
+          />
+        )
       }
       right={
         <button
           className={`desktop:p-2 hover:bg-muted-foreground/10 rounded-lg ${
             isMobileView ? "p-2" : ""
-          }`}
+          } ${IOS_GLASS_BUTTON}`}
           onClick={onNewChat}
           onMouseDown={(e) => e.stopPropagation()}
           aria-label="New conversation (n)"

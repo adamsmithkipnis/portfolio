@@ -202,7 +202,8 @@ export function ChatArea({
           </div>
         </div>
       </ScrollArea>
-      <div className="absolute bottom-0 left-0 right-0 z-50 mb-[env(keyboard-inset-height,0px)]">
+      {/* Under the header (z-50), whose recipient menu drops over this bar. */}
+      <div className="absolute bottom-0 left-0 right-0 z-40 mb-[env(keyboard-inset-height,0px)]">
         <MessageInput
           key={messageInputKey}
           ref={messageInputRef}

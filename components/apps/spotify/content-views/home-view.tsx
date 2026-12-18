@@ -26,6 +26,8 @@ interface HomeViewProps {
   onPlaylistPlay: (id: string) => void;
   onAudiobookSelect: (id: string) => void;
   isMobileView: boolean;
+  /** Which shelves to show: the filter chips on the iOS Home. */
+  show?: "all" | "music" | "audiobooks";
 }
 
 function greeting(): string {
@@ -42,7 +44,10 @@ export function HomeView({
   onPlaylistPlay,
   onAudiobookSelect,
   isMobileView,
+  show = "all",
 }: HomeViewProps) {
+  const showMusic = show !== "audiobooks";
+  const showBooks = show !== "music";
   const containerRef = useRef<HTMLDivElement>(null);
   const [paneWidth, setPaneWidth] = useState(0);
 
@@ -78,6 +83,8 @@ export function HomeView({
     <div ref={containerRef} className="h-full">
     <ScrollArea className="h-full">
       <div className={cn("px-6 py-6", isMobileView && "px-4")}>
+        {showMusic && (
+        <>
         <h1 className="text-3xl font-extrabold tracking-tight mb-5 text-[var(--spotify-text)]">
           {greeting()}
         </h1>
@@ -188,9 +195,12 @@ export function HomeView({
           ))}
         </div>
 
-        {audiobooks.length > 0 && (
+        </>
+        )}
+
+        {showBooks && audiobooks.length > 0 && (
           <>
-            <div className="flex items-baseline justify-between mt-8 mb-4">
+            <div className={cn("flex items-baseline justify-between mb-4", showMusic && "mt-8")}>
               <h2 className="text-2xl font-extrabold tracking-tight text-[var(--spotify-text)]">
                 Audiobooks
               </h2>

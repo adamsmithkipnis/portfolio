@@ -13,11 +13,12 @@ interface ComposerProps {
   modelLabel: string;
   autoFocus?: boolean;
   placeholder?: string;
+  className?: string;
 }
 
 const MAX_TEXTAREA_HEIGHT = 200;
 
-export function Composer({ onSend, onStop, isStreaming, modelLabel, autoFocus, placeholder }: ComposerProps) {
+export function Composer({ onSend, onStop, isStreaming, modelLabel, autoFocus, placeholder, className }: ComposerProps) {
   const [value, setValue] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -55,7 +56,7 @@ export function Composer({ onSend, onStop, isStreaming, modelLabel, autoFocus, p
   };
 
   return (
-    <div className="rounded-2xl border border-[var(--claude-border)] bg-[var(--claude-surface)] px-3 pt-3 pb-2 shadow-sm focus-within:border-[var(--claude-text-subdued)]">
+    <div className={cn("rounded-2xl border border-[var(--claude-border)] bg-[var(--claude-surface)] px-3 pt-3 pb-2 shadow-sm focus-within:border-[var(--claude-text-subdued)] ios:rounded-[1.75rem] ios:px-4", className)}>
       <textarea
         ref={textareaRef}
         value={value}
@@ -64,7 +65,7 @@ export function Composer({ onSend, onStop, isStreaming, modelLabel, autoFocus, p
         rows={1}
         placeholder={placeholder ?? "Ask about Adam's work"}
         aria-label="Message Claude"
-        className="block w-full resize-none bg-transparent px-1 text-[15px] leading-6 text-[var(--claude-text)] placeholder:text-[var(--claude-text-subdued)] focus:outline-none"
+        className="block w-full resize-none bg-transparent px-1 text-[15px] leading-6 ios:text-ios-body text-[var(--claude-text)] placeholder:text-[var(--claude-text-subdued)] focus:outline-none"
       />
       <div className="mt-2 flex items-center justify-between">
         <span className="px-1 text-xs text-[var(--claude-text-subdued)]">{modelLabel}</span>
@@ -73,7 +74,7 @@ export function Composer({ onSend, onStop, isStreaming, modelLabel, autoFocus, p
             type="button"
             onClick={onStop}
             aria-label="Stop response"
-            className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--claude-text)] text-[var(--claude-base)]"
+            className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--claude-text)] text-[var(--claude-base)] ios:h-9 ios:w-9 ios:rounded-full"
           >
             <Square size={12} fill="currentColor" />
           </button>
@@ -84,7 +85,7 @@ export function Composer({ onSend, onStop, isStreaming, modelLabel, autoFocus, p
             disabled={!canSend}
             aria-label="Send message"
             className={cn(
-              "flex h-8 w-8 items-center justify-center rounded-lg transition-opacity",
+              "flex h-8 w-8 items-center justify-center rounded-lg transition-opacity ios:h-9 ios:w-9 ios:rounded-full",
               "bg-[var(--claude-accent)] text-[var(--claude-accent-text)]",
               !canSend && "opacity-40"
             )}

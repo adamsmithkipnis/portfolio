@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { Download, PanelLeft, Printer, RotateCcwSquare, Share, ZoomIn, ZoomOut } from "lucide-react";
@@ -37,7 +37,19 @@ interface PdfViewerProps {
   controlsSlot?: HTMLElement | null;
   /** Reports the page in view, for the title bar's "Page 1 of 2" line. */
   onPageChange?: (page: number, pageCount: number) => void;
+  /**
+   * Zoom by touch as iOS does: pinch, or double-tap a spot to zoom in on it
+   * and again to fit. The iOS shell locks the browser's own pinch, so the
+   * viewer has to do it.
+   */
+  touchZoom?: boolean;
 }
+
+/** How far a pinch can go past fitting the width, and where a double-tap lands. */
+const TOUCH_MAX_ZOOM = 4;
+const TOUCH_DOUBLE_TAP_ZOOM = 2.5;
+const DOUBLE_TAP_MS = 300;
+const DOUBLE_TAP_SLOP_PX = 30;
 
 // Rendered with pdf.js rather than an <iframe>, because inline PDF display via
 // <iframe> depends on the visitor's browser plugin — some Chromium builds render
@@ -230,6 +242,7 @@ export function PdfViewer({
   leadingSlot,
   controlsSlot,
   onPageChange,
+  touchZoom = false,
 }: PdfViewerProps) {
   const inTitleBar = controlsSlot !== undefined;
   const [scrollRoot, setScrollRoot] = useState<HTMLDivElement | null>(null);
@@ -348,6 +361,95 @@ export function PdfViewer({
   }, []);
 
   const zoomToFit = useCallback(() => setFitMode("page"), []);
+
+  // Touch zoom is measured against the zoom that fits the page's width.
+  const fitWidthZoom =
+    fitPageSize && viewerSize ? getPdfFitZoom("auto", fitPageSize, viewerSize) : 1;
+  const touchState = useRef({ zoom, fit: fitWidthZoom });
+  useEffect(() => {
+    touchState.current = { zoom, fit: fitWidthZoom };
+  }, [zoom, fitWidthZoom]);
+  // Where the scroll has to move once the new zoom is laid out, so the point
+  // under the fingers stays under them.
+  const pendingScroll = useRef<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const target = pendingScroll.current;
+    if (!target || !scrollRoot) return;
+    pendingScroll.current = null;
+    scrollRoot.scrollLeft = target.left;
+    scrollRoot.scrollTop = target.top;
+  }, [zoom, scrollRoot]);
+
+  useEffect(() => {
+    if (!touchZoom || !scrollRoot) return;
+
+    const zoomTo = (next: number, focusX: number, focusY: number) => {
+      const { zoom: from, fit } = touchState.current;
+      const to = Math.min(Math.min(PDF_MAX_ZOOM, fit * TOUCH_MAX_ZOOM), Math.max(fit, next));
+      if (to === from) return;
+      const box = scrollRoot.getBoundingClientRect();
+      const x = focusX - box.left;
+      const y = focusY - box.top;
+      const ratio = to / from;
+      pendingScroll.current = {
+        left: (scrollRoot.scrollLeft + x - PDF_VIEWER_PADDING) * ratio + PDF_VIEWER_PADDING - x,
+        top: (scrollRoot.scrollTop + y - PDF_VIEWER_PADDING) * ratio + PDF_VIEWER_PADDING - y,
+      };
+      touchState.current = { zoom: to, fit };
+      if (to === fit) setFitMode("auto");
+      else {
+        setManualZoom(to);
+        setFitMode(null);
+      }
+    };
+
+    const spread = (touches: TouchList) =>
+      Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
+    let pinch: { spread: number; zoom: number } | null = null;
+    let lastTap = { time: 0, x: 0, y: 0 };
+    let moved = false;
+
+    const onStart = (event: TouchEvent) => {
+      moved = false;
+      if (event.touches.length === 2) pinch = { spread: spread(event.touches), zoom: touchState.current.zoom };
+    };
+    const onMove = (event: TouchEvent) => {
+      moved = true;
+      if (!pinch || event.touches.length !== 2) return;
+      // Ours, not the browser's: the page itself must not zoom or pan.
+      event.preventDefault();
+      const [a, b] = [event.touches[0], event.touches[1]];
+      zoomTo(
+        (pinch.zoom * spread(event.touches)) / pinch.spread,
+        (a.clientX + b.clientX) / 2,
+        (a.clientY + b.clientY) / 2
+      );
+    };
+    const onEnd = (event: TouchEvent) => {
+      if (event.touches.length < 2) pinch = null;
+      if (event.touches.length > 0 || moved || event.changedTouches.length !== 1) return;
+      const touch = event.changedTouches[0];
+      const again =
+        event.timeStamp - lastTap.time < DOUBLE_TAP_MS &&
+        Math.hypot(touch.clientX - lastTap.x, touch.clientY - lastTap.y) < DOUBLE_TAP_SLOP_PX;
+      lastTap = { time: again ? 0 : event.timeStamp, x: touch.clientX, y: touch.clientY };
+      if (!again) return;
+      event.preventDefault();
+      const { zoom: from, fit } = touchState.current;
+      zoomTo(from > fit * 1.01 ? fit : fit * TOUCH_DOUBLE_TAP_ZOOM, touch.clientX, touch.clientY);
+    };
+
+    scrollRoot.addEventListener("touchstart", onStart, { passive: true });
+    scrollRoot.addEventListener("touchmove", onMove, { passive: false });
+    scrollRoot.addEventListener("touchend", onEnd);
+    scrollRoot.addEventListener("touchcancel", onEnd);
+    return () => {
+      scrollRoot.removeEventListener("touchstart", onStart);
+      scrollRoot.removeEventListener("touchmove", onMove);
+      scrollRoot.removeEventListener("touchend", onEnd);
+      scrollRoot.removeEventListener("touchcancel", onEnd);
+    };
+  }, [touchZoom, scrollRoot]);
 
   const rotateLeft = useCallback(() => {
     setRotation((current) => (current + 270) % 360);
@@ -703,6 +805,8 @@ export function PdfViewer({
         <div
           ref={setScrollRoot}
           data-page-count={pageCount}
+          data-testid="pdf-scroller"
+          data-zoom={Math.round((zoom / fitWidthZoom) * 100) / 100}
           className="relative h-full w-full overflow-auto"
           style={{ padding: PDF_VIEWER_PADDING }}
         >

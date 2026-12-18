@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, PanelLeft, SquarePen } from "lucide-react";
+import type { IOSAppNavigation } from "@/types/ios";
 import { WindowControls } from "@/components/window-controls";
 import { useWindowNavBehavior } from "@/lib/use-window-nav-behavior";
 import { EXAMPLE_CHATS, EXAMPLE_CHATS_READY } from "@/data/claude/example-chats";
@@ -23,6 +24,11 @@ interface AppProps {
   isDesktop: boolean;
   inShell: boolean;
   onOpenApp?: (appId: string, target?: string) => void;
+  /**
+   * From the iOS shell. The conversation is the root screen, as in Claude on
+   * iOS, and the chat list opens over it as a screen in the shell's history.
+   */
+  navigation?: IOSAppNavigation;
 }
 
 const EXAMPLES = EXAMPLE_CHATS_READY ? EXAMPLE_CHATS : [];
@@ -51,7 +57,7 @@ function greeting(now = new Date()): string {
   return "Good evening";
 }
 
-export default function App({ isDesktop, inShell, onOpenApp }: AppProps) {
+export default function App({ isDesktop, inShell, onOpenApp, navigation }: AppProps) {
   const isMobile = !isDesktop;
   const nav = useWindowNavBehavior({ isDesktop, isMobile });
 
@@ -219,21 +225,34 @@ export default function App({ isDesktop, inShell, onOpenApp }: AppProps) {
     abortRef.current?.abort();
   }, []);
 
+  // With the shell's navigation the list is one screen deep: opening it
+  // records an entry, and leaving it goes back through the shell.
+  const showChat = useCallback(() => setMobileView("chat"), []);
+  useEffect(() => navigation?.onBack(showChat), [navigation, showChat]);
+  const openList = useCallback(() => {
+    navigation?.push();
+    setMobileView("list");
+  }, [navigation]);
+  const leaveList = useCallback(() => {
+    if (navigation && mobileView === "list") navigation.back();
+    else setMobileView("chat");
+  }, [navigation, mobileView]);
+
   const startNewChat = useCallback(() => {
     if (streamingMessageId) abortRef.current?.abort();
     setActiveChatId(null);
     setArtifactId(null);
-    setMobileView("chat");
-  }, [streamingMessageId]);
+    leaveList();
+  }, [streamingMessageId, leaveList]);
 
   const selectChat = useCallback(
     (id: string) => {
       if (streamingMessageId) abortRef.current?.abort();
       setActiveChatId(id);
       setArtifactId(null);
-      setMobileView("chat");
+      leaveList();
     },
-    [streamingMessageId]
+    [streamingMessageId, leaveList]
   );
 
   const deleteChat = useCallback(
@@ -282,26 +301,37 @@ export default function App({ isDesktop, inShell, onOpenApp }: AppProps) {
   const main = (
     <section className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--claude-base)]">
       <header
-        className="flex h-[44px] shrink-0 items-center gap-2 px-4 select-none"
+        className="flex h-[44px] shrink-0 items-center gap-2 px-4 select-none ios:h-[52px] ios:gap-3"
         onMouseDown={nav.onDragStart}
         data-window-drag-handle={nav.onDragStart ? "true" : undefined}
       >
         {isMobile && (
           <button
             type="button"
-            onClick={() => setMobileView("list")}
-            className="-ml-1 flex items-center gap-0.5 text-[var(--claude-text)]"
+            onClick={openList}
+            className="-ml-1 flex items-center gap-0.5 text-[var(--claude-text)] ios:h-11 ios:w-11 ios:justify-center ios:rounded-full ios:bg-[var(--claude-surface)] ios:shadow-sm ios:ml-0"
           >
-            <ChevronLeft size={24} />
+            <ChevronLeft size={24} className="ios:hidden" />
+            <PanelLeft size={20} className="hidden ios:block" />
             <span className="sr-only">Chats</span>
           </button>
         )}
         {/* With a document open the sidebar folds away, as in Claude's own
             client, so the window controls move up here. */}
         {isDesktop && artifact && <div className="shrink-0">{windowControls}</div>}
-        <h1 className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--claude-text)]">
+        <h1 className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--claude-text)] ios:text-center ios:text-ios-headline">
           {activeChat?.title ?? ""}
         </h1>
+        {isMobile && activeChat && (
+          <button
+            type="button"
+            onClick={startNewChat}
+            aria-label="New chat"
+            className="hidden items-center text-[var(--claude-text)] ios:flex ios:h-11 ios:w-11 ios:justify-center ios:rounded-full ios:bg-[var(--claude-surface)] ios:shadow-sm"
+          >
+            <SquarePen size={20} />
+          </button>
+        )}
       </header>
 
       {activeChat ? (
@@ -313,7 +343,7 @@ export default function App({ isDesktop, inShell, onOpenApp }: AppProps) {
               onRunAction={runAction}
             />
           </div>
-          <div className="mx-auto w-full max-w-[720px] px-5 pb-3">
+          <div className="mx-auto w-full max-w-[720px] px-5 pb-3 ios:px-4">
             {example ? (
               <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--claude-border)] px-4 py-3 text-sm text-[var(--claude-text-subdued)]">
                 <span>An example from Adam&apos;s own work with Claude.</span>
@@ -338,10 +368,10 @@ export default function App({ isDesktop, inShell, onOpenApp }: AppProps) {
           </div>
         </>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-5 pb-10">
-          <div className="w-full max-w-[640px]">
-            <h2 className="mb-6 flex items-center justify-center gap-3 text-center font-serif text-[32px] leading-tight text-[var(--claude-text)]">
-              <ClaudeSpark className="h-8 w-8 shrink-0" />
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-5 pb-10 ios:px-4 ios:pb-3">
+          <div className="w-full max-w-[640px] ios:flex ios:min-h-full ios:flex-col">
+            <h2 className="mb-6 flex items-center justify-center gap-3 text-center font-serif text-[32px] leading-tight text-[var(--claude-text)] ios:order-1 ios:mb-0 ios:mt-auto ios:flex-col ios:text-[28px]">
+              <ClaudeSpark className="h-8 w-8 shrink-0 ios:h-10 ios:w-10" />
               {hydrated ? greeting() : "Hello"}
             </h2>
             <Composer
@@ -350,8 +380,9 @@ export default function App({ isDesktop, inShell, onOpenApp }: AppProps) {
               isStreaming={isStreaming}
               modelLabel={modelLabel}
               autoFocus={isDesktop}
+              className="ios:order-3"
             />
-            <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <div className="mt-4 flex flex-wrap justify-center gap-2 ios:order-2 ios:mb-auto ios:mt-6 ios:pb-4">
               {CLAUDE_STARTERS.map((starter) => (
                 <button
                   key={starter.label}
@@ -376,7 +407,7 @@ export default function App({ isDesktop, inShell, onOpenApp }: AppProps) {
 
   if (isMobile) {
     return (
-      <div className="relative flex h-full w-full flex-col overflow-hidden bg-[var(--claude-base)]">
+      <div className="relative flex h-full w-full flex-col overflow-hidden bg-[var(--claude-base)] ios:pt-[var(--ios-safe-top)] ios:pb-[var(--ios-safe-bottom)]">
         {mobileView === "list" ? sidebar : main}
       </div>
     );
@@ -393,7 +424,7 @@ export default function App({ isDesktop, inShell, onOpenApp }: AppProps) {
 
 function Disclosure() {
   return (
-    <p className="mt-2 text-center text-xs text-[var(--claude-text-subdued)]">
+    <p className="mt-2 text-center text-xs text-[var(--claude-text-subdued)] ios:order-4">
       A simulated Claude app. Answers come from Adam&apos;s portfolio and can be wrong.
     </p>
   );

@@ -4,9 +4,19 @@ import { useState } from "react";
 import Image from "next/image";
 import { Settings, Paintbrush, Search, X, ChevronRight, Plane, Wifi, Bluetooth, Radio, Link2, Battery, Moon, PanelTop } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useSystemSettings } from "@/lib/system-settings-context";
 import { SettingsSwitch } from "./settings-switch";
 import { SettingsCategory, SettingsPanel } from "./settings-app";
 import { SidebarNav } from "./sidebar-nav";
+import { LargeTitle } from "@/system/ios/large-title";
+import { SearchField } from "@/system/ios/search-field";
+import {
+  IOS_LIST_CARD,
+  IOS_LIST_CHEVRON,
+  IOS_LIST_ICON,
+  IOS_LIST_ROW,
+  IOS_LIST_SEPARATOR,
+} from "@/system/ios/list-classes";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface SidebarProps {
@@ -16,6 +26,7 @@ interface SidebarProps {
   onAccountClick: () => void;
   isMobile: boolean;
   isDesktop?: boolean;
+  hideWindowControls?: boolean;
 }
 
 const categories: { id: SettingsCategory; name: string; icon: React.ReactNode; iconBg: string; keywords: string[]; desktopOnly?: boolean }[] = [
@@ -84,10 +95,11 @@ export function Sidebar({
   onAccountClick,
   isMobile,
   isDesktop = false,
+  hideWindowControls = false,
 }: SidebarProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [isScrolled, setIsScrolled] = useState(false);
-  const [airplaneMode, setAirplaneMode] = useState(false);
+  const { airplaneMode, setAirplaneMode } = useSystemSettings();
 
   const query = searchQuery.toLowerCase();
 
@@ -107,15 +119,17 @@ export function Sidebar({
   // Mobile layout - iOS style
   if (isMobile) {
     return (
-      <div className="flex flex-col h-full select-none w-full bg-background">
-        {/* Nav with window controls */}
-        <SidebarNav isMobile={isMobile} isScrolled={isScrolled} isDesktop={isDesktop} />
+      <div className="relative flex flex-col h-full select-none w-full bg-background ios:bg-ios-system-grouped-background ios:font-ios">
+        {/* Nav with window controls. Without them it is an empty strip. */}
+        {hideWindowControls ? null : (
+          <SidebarNav isMobile={isMobile} isScrolled={isScrolled} isDesktop={isDesktop} />
+        )}
 
         {/* Scrollable content */}
         <div className="flex-1 min-h-0 overflow-hidden">
           <ScrollArea
             className="h-full"
-            viewportClassName="bg-background"
+            viewportClassName="bg-background ios:bg-transparent"
             onScrollCapture={(e: React.UIEvent<HTMLDivElement>) => {
               const viewport = e.currentTarget.querySelector(
                 "[data-radix-scroll-area-viewport]"
@@ -126,9 +140,10 @@ export function Sidebar({
             }}
             isMobile={isMobile}
           >
-            <div className="px-4 pt-2 pb-8 min-h-full">
-              {/* Search bar */}
-              <div className="px-0 pb-4">
+            <div className="px-4 pt-2 pb-8 min-h-full ios:pb-28">
+              <LargeTitle className="hidden px-0 ios:block">Settings</LargeTitle>
+              {/* Search bar. On iOS it floats at the bottom of the screen. */}
+              <div className="px-0 pb-4 ios:hidden">
                 <div className="relative">
                   <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <input
@@ -136,7 +151,7 @@ export function Sidebar({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search"
-                    className="w-full pl-8 pr-8 py-0.5 rounded-lg text-base desktop:text-sm placeholder:text-sm placeholder:text-muted-foreground focus:outline-none bg-[#E8E8E7] dark:bg-[#353533]"
+                    className="w-full pl-8 pr-8 py-0.5 rounded-lg text-base desktop:text-sm placeholder:text-sm placeholder:text-muted-foreground focus:outline-none bg-[#E8E8E7] dark:bg-[#353533] ios:rounded-xl ios:bg-ios-tertiary-system-fill ios:py-1.5 ios:text-ios-body ios:placeholder:text-[length:var(--text-body-size)]"
                   />
                   {searchQuery && (
                     <button
@@ -155,7 +170,7 @@ export function Sidebar({
                 {showAppleAccount && (
                   <button
                     onClick={onAccountClick}
-                    className="w-full flex items-center gap-3 p-3 rounded-xl bg-background mb-4"
+                    className="w-full flex items-center gap-3 p-3 rounded-xl bg-background mb-4 ios:rounded-[var(--ios-list-radius)] ios:bg-ios-secondary-system-grouped-background ios:p-4"
                   >
                     <Image
                       src="/headshot.jpg"
@@ -165,17 +180,17 @@ export function Sidebar({
                       className="rounded-full"
                     />
                     <div className="text-left flex-1">
-                      <div className="font-semibold text-lg">Adam Smith-Kipnis</div>
-                      <div className="text-sm text-muted-foreground">
+                      <div className="font-semibold text-lg ios:text-ios-title3 ios:font-semibold">Adam Smith-Kipnis</div>
+                      <div className="text-sm text-muted-foreground ios:text-ios-subheadline ios:text-ios-secondary-label">
                         Apple Account, iCloud+, and more
                       </div>
                     </div>
-                    <ChevronRight className="w-5 h-5 text-muted-foreground" />
+                    <ChevronRight className={cn("w-5 h-5 text-muted-foreground", IOS_LIST_CHEVRON)} />
                   </button>
                 )}
 
                 {/* Connectivity section */}
-                <div className="rounded-xl bg-background overflow-hidden mb-4">
+                <div className={cn("rounded-xl bg-background overflow-hidden mb-4 ios:mb-6", IOS_LIST_CARD)}>
                   {connectivityItems.map((item, index) => {
                     const isNav = item.type === "nav";
                     const Wrapper = isNav ? "button" : "div";
@@ -185,19 +200,21 @@ export function Sidebar({
                         onClick={isNav ? () => onCategorySelect("bluetooth") : undefined}
                         className={cn(
                           "w-full flex items-center gap-3 px-3 py-3",
-                          index < connectivityItems.length - 1 && "border-b border-border/50",
+                          IOS_LIST_ROW,
+                          index < connectivityItems.length - 1 && cn("border-b border-border/50", IOS_LIST_SEPARATOR),
                           isNav && "can-hover:hover:bg-muted/50"
                         )}
                       >
                         <span
                           className={cn(
                             "flex items-center justify-center w-8 h-8 rounded-lg",
+                            IOS_LIST_ICON,
                             item.iconBg
                           )}
                         >
                           {item.icon}
                         </span>
-                        <span className="flex-1 text-left text-base">{item.name}</span>
+                        <span className="flex-1 text-left text-base ios:text-ios-body">{item.name}</span>
                         {item.type === "toggle" && (
                           <SettingsSwitch
                             aria-label="Airplane Mode"
@@ -207,12 +224,12 @@ export function Sidebar({
                           />
                         )}
                         {item.type === "value" && (
-                          <span className="text-muted-foreground text-base">{item.value}</span>
+                          <span className="text-muted-foreground text-base ios:text-ios-body ios:text-ios-secondary-label">{item.value}</span>
                         )}
                         {item.type === "nav" && (
                           <div className="flex items-center gap-1">
-                            <span className="text-muted-foreground text-base">{item.value}</span>
-                            <ChevronRight className="w-5 h-5 text-muted-foreground" />
+                            <span className="text-muted-foreground text-base ios:text-ios-body ios:text-ios-secondary-label">{item.value}</span>
+                            <ChevronRight className={cn("w-5 h-5 text-muted-foreground", IOS_LIST_CHEVRON)} />
                           </div>
                         )}
                       </Wrapper>
@@ -221,32 +238,43 @@ export function Sidebar({
                 </div>
 
                 {/* Categories in grouped container */}
-                <div className="rounded-xl bg-background overflow-hidden">
+                <div className={cn("rounded-xl bg-background overflow-hidden", IOS_LIST_CARD)}>
                   {filteredCategories.map((category, index) => (
                     <button
                       key={category.id}
                       onClick={() => onCategorySelect(category.id)}
                       className={cn(
                         "w-full flex items-center gap-3 px-3 py-3 text-base transition-colors can-hover:hover:bg-muted/50",
-                        index < filteredCategories.length - 1 && "border-b border-border/50"
+                        IOS_LIST_ROW,
+                        index < filteredCategories.length - 1 && cn("border-b border-border/50", IOS_LIST_SEPARATOR)
                       )}
                     >
                       <span
                         className={cn(
                           "flex items-center justify-center w-8 h-8 rounded-lg",
+                          IOS_LIST_ICON,
                           category.iconBg
                         )}
                       >
                         {category.icon}
                       </span>
                       <span className="flex-1 text-left">{category.name}</span>
-                      <ChevronRight className="w-5 h-5 text-muted-foreground" />
+                      <ChevronRight className={cn("w-5 h-5 text-muted-foreground", IOS_LIST_CHEVRON)} />
                     </button>
                   ))}
                 </div>
               </div>
             </div>
           </ScrollArea>
+        </div>
+        {/* iOS 27 floats Settings' search field over the bottom of the list. */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden px-7 pb-3 ios:block">
+          <SearchField
+            variant="floating"
+            className="pointer-events-auto"
+            value={searchQuery}
+            onValueChange={setSearchQuery}
+          />
         </div>
       </div>
     );
@@ -256,7 +284,7 @@ export function Sidebar({
   return (
     <div className="flex flex-col h-full select-none w-[320px] bg-muted border-r border-border/50">
       {/* Nav with window controls */}
-      <SidebarNav isMobile={isMobile} isScrolled={isScrolled} isDesktop={isDesktop} />
+      <SidebarNav isMobile={isMobile} isScrolled={isScrolled} isDesktop={isDesktop} hideWindowControls={hideWindowControls} />
 
       {/* Scrollable content */}
       <div className="flex-1 min-h-0 overflow-hidden">

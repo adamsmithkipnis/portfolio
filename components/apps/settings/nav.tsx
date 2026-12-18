@@ -24,6 +24,7 @@ export function Nav({ canGoBack, canGoForward, onBack, onForward, isMobile, isDe
     return (
       <WindowNavShell
         isMobile={true}
+        className="ios:bg-transparent"
         onMouseDown={nav.onDragStart}
         left={
           <button

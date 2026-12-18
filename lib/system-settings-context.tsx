@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
 import { soundEffects } from "@/lib/messages/sound-effects";
 import { OSVersion, getOSVersion, DEFAULT_OS_VERSION_ID } from "@/lib/os-versions";
+import { DEFAULT_IOS_WALLPAPER_ID, getIOSWallpaper } from "@/lib/ios/wallpapers";
 
 export type AirdropMode = "contacts" | "everyone";
 export type FocusMode = "off" | "doNotDisturb" | "sleep" | "reduceInterruptions";
@@ -15,6 +16,9 @@ interface SystemSettingsContextValue {
   setVolume: (value: number) => void;
   wifiEnabled: boolean;
   setWifiEnabled: (enabled: boolean) => void;
+  /** Kept for the page only: a reload lands with the radios back on, as nothing here is really offline. */
+  airplaneMode: boolean;
+  setAirplaneMode: (enabled: boolean) => void;
   bluetoothEnabled: boolean;
   setBluetoothEnabled: (enabled: boolean) => void;
   airdropMode: AirdropMode;
@@ -40,6 +44,9 @@ interface SystemSettingsContextValue {
   osVersionId: string;
   setOSVersionId: (id: string) => void;
   currentOS: OSVersion;
+  /** The iOS shell's wallpaper (lib/ios/wallpapers.ts). */
+  iosWallpaperId: string;
+  setIOSWallpaperId: (id: string) => void;
 }
 
 const SystemSettingsContext = createContext<SystemSettingsContextValue | null>(null);
@@ -58,6 +65,7 @@ const CLOCK_SHOW_AM_PM_KEY = "menu-bar-clock-show-am-pm";
 const CLOCK_FLASH_SEPARATORS_KEY = "menu-bar-clock-flash-separators";
 const CLOCK_SHOW_SECONDS_KEY = "menu-bar-clock-show-seconds";
 const OS_VERSION_KEY = "system-os-version";
+const IOS_WALLPAPER_KEY = "ios-wallpaper";
 
 // Helper to load settings from localStorage synchronously
 function getInitialSettings() {
@@ -77,6 +85,7 @@ function getInitialSettings() {
       clockFlashSeparators: false,
       clockShowSeconds: false,
       osVersionId: DEFAULT_OS_VERSION_ID,
+      iosWallpaperId: DEFAULT_IOS_WALLPAPER_ID,
     };
   }
 
@@ -111,6 +120,7 @@ function getInitialSettings() {
     clockFlashSeparators: localStorage.getItem(CLOCK_FLASH_SEPARATORS_KEY) === "true",
     clockShowSeconds: storedClockShowSeconds === "true",
     osVersionId: storedOSVersion || DEFAULT_OS_VERSION_ID,
+    iosWallpaperId: getIOSWallpaper(localStorage.getItem(IOS_WALLPAPER_KEY)).id,
   };
 }
 
@@ -126,6 +136,7 @@ export function SystemSettingsProvider({ children }: { children: React.ReactNode
   const [brightness, setBrightnessState] = useState(initial.brightness);
   const [volume, setVolumeState] = useState(50);
   const [wifiEnabled, setWifiEnabledState] = useState(initial.wifiEnabled);
+  const [airplaneMode, setAirplaneMode] = useState(false);
   const [bluetoothEnabled, setBluetoothEnabledState] = useState(initial.bluetoothEnabled);
   const [airdropMode, setAirdropModeState] = useState<AirdropMode>(initial.airdropMode);
   const [focusMode, setFocusModeState] = useState<FocusMode>(initial.focusMode);
@@ -150,6 +161,15 @@ export function SystemSettingsProvider({ children }: { children: React.ReactNode
     initial.clockShowSeconds
   );
   const [osVersionId, setOSVersionIdState] = useState<string>(initial.osVersionId);
+  const [iosWallpaperId, setIOSWallpaperIdState] = useState<string>(initial.iosWallpaperId);
+  const setIOSWallpaperId = useCallback((id: string) => {
+    setIOSWallpaperIdState(id);
+    try {
+      localStorage.setItem(IOS_WALLPAPER_KEY, id);
+    } catch {
+      // Storage can be unavailable; the choice then lasts for the page.
+    }
+  }, []);
 
   // Load volume from soundEffects on mount (can't be done synchronously)
   useEffect(() => {
@@ -296,7 +316,7 @@ export function SystemSettingsProvider({ children }: { children: React.ReactNode
   const currentOS = useMemo(() => getOSVersion(osVersionId), [osVersionId]);
 
   return (
-    <SystemSettingsContext.Provider value={{ brightness, setBrightness, volume, setVolume, wifiEnabled, setWifiEnabled, bluetoothEnabled, setBluetoothEnabled, airdropMode, setAirdropMode, focusMode, setFocusMode, focusEndsAt, scheduleFocusEnd, menuBarBackground, setMenuBarBackground, clockShowDate, setClockShowDate, clockShowDayOfWeek, setClockShowDayOfWeek, clockStyle, setClockStyle, clockShowAmPm, setClockShowAmPm, clockFlashSeparators, setClockFlashSeparators, clockShowSeconds, setClockShowSeconds, osVersionId, setOSVersionId, currentOS }}>
+    <SystemSettingsContext.Provider value={{ brightness, setBrightness, volume, setVolume, wifiEnabled, setWifiEnabled, airplaneMode, setAirplaneMode, bluetoothEnabled, setBluetoothEnabled, airdropMode, setAirdropMode, focusMode, setFocusMode, focusEndsAt, scheduleFocusEnd, menuBarBackground, setMenuBarBackground, clockShowDate, setClockShowDate, clockShowDayOfWeek, setClockShowDayOfWeek, clockStyle, setClockStyle, clockShowAmPm, setClockShowAmPm, clockFlashSeparators, setClockFlashSeparators, clockShowSeconds, setClockShowSeconds, osVersionId, setOSVersionId, currentOS, iosWallpaperId, setIOSWallpaperId }}>
       {children}
       {/* Brightness overlay - dims everything below system overlays */}
       {brightness < 100 && (
@@ -325,6 +345,8 @@ const defaultSettings: SystemSettingsContextValue = {
   setVolume: () => {},
   wifiEnabled: true,
   setWifiEnabled: () => {},
+  airplaneMode: false,
+  setAirplaneMode: () => {},
   bluetoothEnabled: true,
   setBluetoothEnabled: () => {},
   airdropMode: "contacts",
@@ -349,6 +371,8 @@ const defaultSettings: SystemSettingsContextValue = {
   setClockShowSeconds: () => {},
   osVersionId: DEFAULT_OS_VERSION_ID,
   setOSVersionId: () => {},
+  iosWallpaperId: DEFAULT_IOS_WALLPAPER_ID,
+  setIOSWallpaperId: () => {},
   currentOS: getOSVersion(DEFAULT_OS_VERSION_ID),
 };
 

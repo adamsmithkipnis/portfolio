@@ -7,6 +7,37 @@ export interface AppMobilePolicy {
   showInFinderApplications?: boolean; // defaults to true
 }
 
+/**
+ * Where an app sits in the iOS shell (docs/ios-shell.md). Apps without a
+ * policy are hidden there.
+ */
+export interface AppIOSPolicy {
+  /** The app's name on iOS when it differs, as Finder is Files. */
+  name?: string;
+  placement: "dock" | "home" | "hidden";
+  /** Position within the dock or the Home Screen grid; lower comes first. */
+  order?: number;
+  /**
+   * The app is dark in both appearances (Spotify): the shell paints black
+   * behind the status bar and draws the bar's glyphs in white.
+   */
+  darkChrome?: boolean;
+  /**
+   * The app's content is light in both appearances (Safari's framed site):
+   * the shell paints white behind the status bar and draws its glyphs in
+   * black, as Safari takes its bars' colour from the page.
+   */
+  lightChrome?: boolean;
+  /**
+   * The app draws to the screen's edges and pads itself by `--ios-safe-top`
+   * and `--ios-safe-bottom` (Claude's cream, Weather's sky). Without it the
+   * shell pads the app and paints the band behind the status bar. `"bottom"`
+   * keeps the top padding and lets content run under the home indicator
+   * (a Safari page, a Figma canvas, Calendar's grid).
+   */
+  edgeToEdge?: boolean | "bottom";
+}
+
 export interface AppConfig {
   id: string;
   name: string;
@@ -32,6 +63,7 @@ export interface AppConfig {
   drawsOwnDockIcon?: boolean; // defaults to false
   showInFinderApplications?: boolean; // defaults to true if not specified
   mobile?: AppMobilePolicy;
+  ios?: AppIOSPolicy;
   fillDesktop?: boolean; // default window is sized relative to the viewport, centered
   multiWindow?: boolean; // defaults to false - allows multiple windows per app
   cascadeOffset?: number; // offset for cascading new windows (default 30)

@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ExternalLink, FileText, Frame, Home, Minus, Plus, Presentation, X } from "lucide-react";
+import { ChevronLeft, ExternalLink, FileText, Frame, Home, Minus, Plus, Presentation, X } from "lucide-react";
+import { Glass } from "@/system/ios/glass";
+import { GlassButton } from "@/system/ios/glass-button";
+import type { IOSAppNavigation } from "@/types/ios";
 import { WindowControls } from "@/components/window-controls";
 import { WindowNavShell } from "@/components/window-nav-shell";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -17,6 +20,13 @@ interface FigmaAppProps {
   inShell?: boolean;
   /** Hands an archived page to Safari. Supplied by the desktop shell. */
   onOpenApp?: (appId: string, target?: string) => void;
+  /**
+   * From the iOS shell: the phone layout, after Figma's iOS app. Recents is the
+   * root and a file is a screen in the shell's history, shown as a canvas
+   * alone. The real app's Search, Activity and Mirror tabs are left out: they
+   * would do nothing here.
+   */
+  navigation?: IOSAppNavigation;
 }
 
 function caseStudyFor(file: FigmaFile) {
@@ -33,12 +43,13 @@ function FileIcon({ file, className }: { file: FigmaFile; className?: string }) 
 function RecentsGrid({ onOpen }: { onOpen: (slug: string) => void }) {
   return (
     <ScrollArea className="flex-1 min-h-0 bg-background" bottomMargin="0">
-      <div className="px-6 py-5">
-        <h1 className="text-lg font-semibold">Recents</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Working files from my Figma account, exported page by page. Drag to pan, pinch or ⌘-scroll to zoom.
+      <div className="px-6 py-5 ios:px-[var(--ios-screen-inset)] ios:pt-2">
+        <h1 className="text-lg font-semibold ios:text-ios-large-title ios:font-bold">Recents</h1>
+        <p className="mt-1 text-sm text-muted-foreground ios:text-ios-subheadline">
+          Working files from my Figma account, exported page by page.
+          <span className="ios:hidden"> Drag to pan, pinch or ⌘-scroll to zoom.</span>
         </p>
-        <div className="mt-5 grid gap-5 grid-cols-[repeat(auto-fill,minmax(220px,1fr))]">
+        <div className="mt-5 grid gap-5 grid-cols-[repeat(auto-fill,minmax(220px,1fr))] ios:grid-cols-2 ios:gap-x-3 ios:gap-y-4">
           {FIGMA_FILES.map((file) => {
             const cover = file.pages[0];
             const coverLayer = cover.layers[0] ?? { x: 0, y: 0, w: cover.w, h: cover.h };
@@ -108,7 +119,7 @@ function formatZoom(zoom: number): string {
   return `${percent < 10 ? percent.toFixed(1) : Math.round(percent)}%`;
 }
 
-export function FigmaApp({ isMobile = false, inShell = false, onOpenApp }: FigmaAppProps) {
+export function FigmaApp({ isMobile = false, inShell = false, onOpenApp, navigation }: FigmaAppProps) {
   const windowFocus = useWindowFocus();
   const inDesktopShell = !!(inShell && windowFocus && !isMobile);
   const [openSlug, setOpenSlug] = useState<string | null>(null);
@@ -128,13 +139,15 @@ export function FigmaApp({ isMobile = false, inShell = false, onOpenApp }: Figma
   const caseStudy = file ? caseStudyFor(file) : null;
 
   useEffect(() => {
-    const saved = loadFigmaState();
+    // The phone layout opens on Recents: a restored file would be a screen
+    // with no history entry behind it.
+    const saved = navigation ? null : loadFigmaState();
     if (saved && getFigmaFile(saved.slug)) {
       setOpenSlug(saved.slug);
       setPageId(saved.pageId);
     }
     setRestored(true);
-  }, []);
+  }, [navigation]);
 
   useEffect(() => {
     if (restored) saveFigmaState(openSlug ? { slug: openSlug, pageId: page?.id ?? null } : null);
@@ -198,6 +211,130 @@ export function FigmaApp({ isMobile = false, inShell = false, onOpenApp }: Figma
   const openCaseStudy = () => {
     if (caseStudy && onOpenApp) onOpenApp("safari", caseStudy.archivePath);
   };
+
+  useEffect(() => navigation?.onBack(closeFile), [navigation, closeFile]);
+
+  if (navigation) {
+    return (
+      <div
+        ref={containerRef}
+        className="flex h-full flex-col bg-ios-system-background font-ios text-ios-label"
+        data-app="figma"
+      >
+        {!file || !page ? (
+          <RecentsGrid
+            onOpen={(slug) => {
+              navigation.push();
+              openFile(slug);
+            }}
+          />
+        ) : (
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            <FigmaCanvas
+              ref={canvasRef}
+              page={page}
+              background={file.background}
+              selectedLayer={selectedLayer}
+              onSelectLayer={setSelectedLayer}
+              onZoomChange={setZoom}
+            />
+
+            <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center gap-2 px-[var(--ios-screen-inset)] pt-2">
+              <GlassButton label="Recents" onClick={navigation.back} className="pointer-events-auto">
+                <ChevronLeft className="h-6 w-6" />
+              </GlassButton>
+              <Glass className="pointer-events-auto flex h-11 min-w-0 flex-1 items-center justify-center rounded-full px-4">
+                <span className="truncate text-ios-headline">{file.title}</span>
+              </Glass>
+              <Glass className="pointer-events-auto flex h-11 shrink-0 items-center rounded-full px-1">
+                <button
+                  type="button"
+                  aria-label="Zoom out"
+                  onClick={() => canvasRef.current?.zoomStep(-1)}
+                  className="grid h-9 w-8 place-items-center"
+                >
+                  <Minus size={16} />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Zoom to fit"
+                  onClick={() => canvasRef.current?.zoomToFit()}
+                  className="h-9 min-w-[44px] text-ios-footnote tabular-nums"
+                >
+                  {formatZoom(zoom)}
+                </button>
+                <button
+                  type="button"
+                  aria-label="Zoom in"
+                  onClick={() => canvasRef.current?.zoomStep(1)}
+                  className="grid h-9 w-8 place-items-center"
+                >
+                  <Plus size={16} />
+                </button>
+              </Glass>
+            </div>
+
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-2 px-[var(--ios-screen-inset)] pb-[calc(var(--ios-safe-bottom)+0.25rem)]">
+              {layer && (
+                <Glass className="pointer-events-auto rounded-[1.25rem] px-4 py-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="truncate text-ios-headline">{layer.name}</div>
+                      <div className="text-ios-footnote tabular-nums text-ios-secondary-label">
+                        {Math.round(layer.w)} × {Math.round(layer.h)}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label="Deselect"
+                      onClick={() => setSelectedLayer(null)}
+                      className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ios-tertiary-system-fill"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                  {layer.note && <p className="mt-2 text-ios-subheadline">{layer.note}</p>}
+                </Glass>
+              )}
+              {!layer && caseStudy && onOpenApp && (
+                <button
+                  type="button"
+                  onClick={openCaseStudy}
+                  className="pointer-events-auto flex h-11 items-center justify-center gap-1.5 self-center rounded-full bg-ios-system-blue px-5 text-ios-headline text-white"
+                >
+                  Read the case study
+                  <ExternalLink size={16} aria-hidden="true" />
+                </button>
+              )}
+              {file.pages.length > 1 && (
+                <Glass
+                  role="tablist"
+                  aria-label="Pages"
+                  className="pointer-events-auto flex max-w-full gap-1 self-center overflow-x-auto rounded-full p-1"
+                >
+                  {file.pages.map((candidate) => (
+                    <button
+                      key={candidate.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={candidate.id === page.id}
+                      onClick={() => selectPage(candidate.id)}
+                      className={cn(
+                        "h-9 shrink-0 whitespace-nowrap rounded-full px-3 text-ios-subheadline",
+                        candidate.id === page.id && "bg-ios-tertiary-system-fill font-semibold"
+                      )}
+                    >
+                      {candidate.name}
+                    </button>
+                  ))}
+                </Glass>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div ref={containerRef} className="h-full flex flex-col bg-background text-foreground" data-app="figma">

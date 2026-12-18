@@ -3,6 +3,7 @@ import { AppConfig } from "@/types/apps";
 export const APPS: AppConfig[] = [
   {
     id: "finder",
+    ios: { name: "Files", placement: "dock", order: 4 },
     name: "Finder",
     icon: "/finder.png",
     description: "File browser",
@@ -18,6 +19,7 @@ export const APPS: AppConfig[] = [
   },
   {
     id: "notes",
+    ios: { placement: "home", order: 1 },
     name: "Notes",
     icon: "/notes.png",
     description: "Personal notes and thoughts",
@@ -30,6 +32,7 @@ export const APPS: AppConfig[] = [
   },
   {
     id: "messages",
+    ios: { placement: "dock", order: 2 },
     name: "Messages",
     icon: "/messages.png",
     description: "Chat with AI personas",
@@ -42,6 +45,7 @@ export const APPS: AppConfig[] = [
   },
   {
     id: "claude",
+    ios: { placement: "dock", order: 3, edgeToEdge: true },
     name: "Claude",
     icon: "/claude.png",
     description: "Ask Claude about Adam's work",
@@ -76,6 +80,7 @@ export const APPS: AppConfig[] = [
   },
   {
     id: "spotify",
+    ios: { placement: "home", order: 3, darkChrome: true },
     name: "Spotify",
     icon: "/spotify.png",
     description: "Spotify playlists with real playback",
@@ -90,6 +95,7 @@ export const APPS: AppConfig[] = [
   },
   {
     id: "calendar",
+    ios: { placement: "home", order: 2, edgeToEdge: "bottom" },
     name: "Calendar",
     icon: "/calendar.png",
     description: "Calendar and events",
@@ -119,6 +125,7 @@ export const APPS: AppConfig[] = [
       directRouteRedirectTo: "/",
       showInFinderApplications: false,
     },
+    ios: { placement: "home", order: 5, edgeToEdge: true, darkChrome: true },
   },
   {
     id: "figma",
@@ -137,9 +144,11 @@ export const APPS: AppConfig[] = [
       directRouteRedirectTo: "/",
       showInFinderApplications: false,
     },
+    ios: { placement: "home", order: 6, edgeToEdge: "bottom" },
   },
   {
     id: "safari",
+    ios: { placement: "dock", order: 1, edgeToEdge: "bottom", lightChrome: true },
     name: "Safari",
     icon: "/safari.png",
     description: "Web browser",
@@ -165,6 +174,7 @@ export const APPS: AppConfig[] = [
   },
   {
     id: "settings",
+    ios: { placement: "home", order: 4 },
     name: "Settings",
     icon: "/settings.png",
     description: "System preferences",

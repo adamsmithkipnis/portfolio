@@ -90,7 +90,7 @@ export default function NewNote({
       <button
         onClick={handleCreateNote}
         aria-label="Create new note"
-        className={`desktop:p-2 hover:bg-muted-foreground/10 rounded-lg ${isMobile ? "p-2" : ""}`}
+        className={`desktop:p-2 hover:bg-muted-foreground/10 rounded-lg ios:flex ios:items-center ios:justify-center ios:h-11 ios:w-11 ios:min-w-11 ios:rounded-full ios:border ios:border-ios-separator ios:bg-ios-secondary-system-grouped-background ios:p-0 ios:text-ios-label ios:shadow-[0_2px_12px_rgb(0_0_0/0.08)] ${isMobile ? "p-2" : ""}`}
       >
         <Icons.new />
       </button>

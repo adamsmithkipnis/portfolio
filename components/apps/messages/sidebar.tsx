@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Conversation } from "@/types/messages";
 import { SearchBar } from "./search-bar";
+import { LargeTitle } from "@/system/ios/large-title";
+import { SearchField } from "@/system/ios/search-field";
 import { format, isToday, isYesterday, isThisWeek, parseISO } from "date-fns";
 import { ConversationContextActions } from "./conversation-context-actions";
 import { ConversationItem } from "./conversation-item";
@@ -294,11 +296,12 @@ export function Sidebar({
   return (
     <div
       className={cn(
-        "flex flex-col h-full",
+        "relative flex flex-col h-full ios:font-ios",
         isMobileView ? "bg-background" : "bg-muted"
       )}
     >
       {children}
+      <LargeTitle className="hidden ios:block">Messages</LargeTitle>
       <div className="flex-1 min-h-0 overflow-hidden">
         <ScrollArea
           className="h-full"
@@ -313,8 +316,11 @@ export function Sidebar({
           isMobile={isMobileView}
           withVerticalMargins={false}
         >
-          <div className={`${isMobileView ? "w-full" : "w-[320px]"} px-2`}>
-            <SearchBar value={searchTerm} onChange={onSearchChange} />
+          <div className={`${isMobileView ? "w-full" : "w-[320px]"} px-2 ios:pb-24`}>
+            {/* On iOS the search field floats at the bottom of the screen. */}
+            <div className="ios:hidden">
+              <SearchBar value={searchTerm} onChange={onSearchChange} />
+            </div>
             <div className="w-full">
               {filteredConversations.length === 0 && searchTerm ? (
                 <div className="py-2">
@@ -613,6 +619,16 @@ export function Sidebar({
           </div>
         </ScrollArea>
       </div>
+      {isMobileView ? (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden px-7 pb-3 ios:block">
+          <SearchField
+            variant="floating"
+            className="pointer-events-auto"
+            value={searchTerm}
+            onValueChange={onSearchChange}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -14,7 +14,7 @@ import {
 } from "@/lib/spotify/format";
 import type { SpotifyPlaylist } from "@/lib/spotify/types";
 import { siteConfig } from "@/config/site";
-import { Clock, ExternalLink, ListMusic, Pause, Play } from "lucide-react";
+import { Clock, ExternalLink, Globe, ListMusic, Pause, Play, Shuffle } from "lucide-react";
 import { SpokenName } from "../spoken-name";
 
 interface PlaylistViewProps {
@@ -195,6 +195,148 @@ export function PlaylistView({
         paneWidth > 0 && paneWidth < 600
         ? 32
         : 48;
+
+  // A phone's playlist screen is its own layout, not the desktop header
+  // narrowed: the cover centred on the colour wash, then the name and owner
+  // left-aligned, play at the right of the action row, and rows without the
+  // table's number and duration columns. Controls the real app has that would
+  // do nothing here (download, add, edit) are left out.
+  // It scrolls in a plain element: the shared ScrollArea lays its content out
+  // as a table, which one long track name widens past the screen.
+  if (isMobileView) {
+    return (
+      <div ref={measurePane} className="h-full">
+        <div className="h-full overflow-y-auto overflow-x-hidden overscroll-contain">
+          <div
+            style={{
+              background: `linear-gradient(180deg, hsl(${hue} 32% 34%) 0%, hsl(${hue} 22% 20%) 55%, var(--spotify-surface) 100%)`,
+            }}
+          >
+            <div className="flex justify-center px-4 pb-5 pt-5">
+              <div className="relative aspect-square w-[62%] max-w-[260px] overflow-hidden bg-[var(--spotify-surface-raised)] shadow-2xl">
+                {playlist.coverArt ? (
+                  <Image src={playlist.coverArt} alt={spokenName(playlist.name)} fill className="object-cover" unoptimized />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center">
+                    <ListMusic className="h-12 w-12 text-[var(--spotify-text-subdued)]" />
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="px-4 pb-6">
+            <h1
+              title={spokenName(playlist.name)}
+              className={cn(
+                "overflow-hidden break-words text-2xl font-bold tracking-tight text-[var(--spotify-text)] line-clamp-3",
+                combiningMarks > 20 ? "leading-[1.25]" : "leading-tight",
+              )}
+            >
+              <SpokenName name={playlist.name} />
+            </h1>
+            {playlist.description && (
+              <p className="mt-1.5 line-clamp-2 text-[13px] text-[var(--spotify-text-subdued)]">{playlist.description}</p>
+            )}
+            {playlist.owner && (
+              <p className="mt-3 flex items-center gap-2 text-[13px] font-bold text-[var(--spotify-text)]">
+                {isOwnPlaylist && (
+                  <span className="relative inline-block h-6 w-6 shrink-0 overflow-hidden rounded-full">
+                    <Image src="/headshot.jpg" alt="" fill className="object-cover" sizes="24px" />
+                  </span>
+                )}
+                <span className="truncate">{playlist.owner}</span>
+              </p>
+            )}
+            <p className="mt-2 flex items-center gap-1.5 text-[13px] text-[var(--spotify-text-subdued)]">
+              <Globe className="h-4 w-4" aria-hidden />
+              <span>
+                {playlist.tracks.length} songs · {formatTotalDuration(totalDuration)}
+              </span>
+            </p>
+
+            <div className="mt-2 flex items-center gap-5">
+              <a
+                href={playlist.externalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Open in Spotify"
+                className="-ml-2 grid h-11 w-11 place-items-center text-[var(--spotify-text-subdued)]"
+              >
+                <ExternalLink className="h-6 w-6" />
+              </a>
+              <span className="flex-1" />
+              <button
+                type="button"
+                aria-label={`Shuffle ${spokenName(playlist.name)}`}
+                disabled={playlist.tracks.length === 0}
+                onClick={() => {
+                  const index = Math.floor(Math.random() * playlist.tracks.length);
+                  const track = playlist.tracks[index];
+                  if (track) onTrackPlay(track.uri, index);
+                }}
+                className="grid h-11 w-11 place-items-center text-[var(--spotify-text-subdued)] disabled:opacity-40"
+              >
+                <Shuffle className="h-6 w-6" />
+              </button>
+              <button
+                type="button"
+                onClick={() => firstTrackUri && onTrackPlay(firstTrackUri, 0)}
+                disabled={!firstTrackUri}
+                aria-label={`Play ${spokenName(playlist.name)}`}
+                className="grid h-14 w-14 place-items-center rounded-full bg-[var(--spotify-green)] text-black transition-transform active:scale-95 disabled:opacity-40"
+              >
+                <Play className="ml-0.5 h-6 w-6 fill-current" />
+              </button>
+            </div>
+
+            <div className="mt-3">
+              {playlist.tracks.map((track, index) => {
+                const isCurrentTrack = playingUri === track.uri && playingIndex === index;
+                return (
+                  <button
+                    type="button"
+                    key={`${track.id}-${index}`}
+                    onClick={() => onTrackPlay(track.uri, index)}
+                    className="flex w-full items-center gap-3 py-2 text-left"
+                  >
+                    <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-[4px] bg-[var(--spotify-surface-raised)]">
+                      {track.albumArt && <Image src={track.albumArt} alt="" fill className="object-cover" unoptimized />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span
+                        className={cn(
+                          "block truncate text-base",
+                          isCurrentTrack ? "text-[var(--spotify-green)]" : "text-[var(--spotify-text)]",
+                        )}
+                      >
+                        {track.name}
+                      </span>
+                      <span className="flex items-center gap-1.5 text-[13px] text-[var(--spotify-text-subdued)]">
+                        {track.explicit && (
+                          <span
+                            aria-label="Explicit"
+                            title="Explicit"
+                            className="shrink-0 rounded-[2px] bg-[var(--spotify-text-subdued)] px-1 text-[9px] font-bold leading-[14px] text-black"
+                          >
+                            E
+                          </span>
+                        )}
+                        <span className="truncate">{track.artists}</span>
+                      </span>
+                    </span>
+                    {isCurrentTrack && !isPaused ? (
+                      <Pause className="h-4 w-4 shrink-0 fill-current text-[var(--spotify-green)]" aria-label="Playing" />
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div ref={measurePane} className="h-full">

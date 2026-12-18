@@ -10,6 +10,7 @@ import { ChevronLeft, ChevronRight, Home, Search, X } from "lucide-react";
 interface TopBarProps {
   isMobileView: boolean;
   isDesktop?: boolean;
+  hideWindowControls?: boolean;
   canGoBack: boolean;
   canGoForward: boolean;
   onBack: () => void;
@@ -36,6 +37,7 @@ interface TopBarProps {
 export function TopBar({
   isMobileView,
   isDesktop = false,
+  hideWindowControls = false,
   canGoBack,
   canGoForward,
   onBack,
@@ -70,18 +72,20 @@ export function TopBar({
       data-window-drag-handle="true"
       className="shrink-0 flex items-center gap-2 px-4 h-16 bg-[var(--spotify-base)] select-none"
     >
-      <div onMouseDown={stopDrag}>
-        <WindowControls
-          inShell={nav.inShell}
-          showWhenNotInShell={!isDesktop}
-          className="p-2"
-          onClose={nav.onClose}
-          onMinimize={nav.onMinimize}
-          onToggleMaximize={nav.onToggleMaximize}
-          isMaximized={nav.isMaximized}
-          closeLabel={nav.closeLabel}
-        />
-      </div>
+      {hideWindowControls ? null : (
+        <div onMouseDown={stopDrag}>
+          <WindowControls
+            inShell={nav.inShell}
+            showWhenNotInShell={!isDesktop}
+            className="p-2"
+            onClose={nav.onClose}
+            onMinimize={nav.onMinimize}
+            onToggleMaximize={nav.onToggleMaximize}
+            isMaximized={nav.isMaximized}
+            closeLabel={nav.closeLabel}
+          />
+        </div>
+      )}
 
       {!isMobileView && (
         <div className="flex items-center gap-1" onMouseDown={stopDrag}>

@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { SettingsSwitch } from "../settings-switch";
 import { Check } from "lucide-react";
 import { useSystemSettings } from "@/lib/system-settings-context";
+import { IOS_WALLPAPERS } from "@/lib/ios/wallpapers";
 import { OS_VERSIONS, getThumbnailPath } from "@/lib/os-versions";
 
 type ThemeOption = "system" | "light" | "dark";
@@ -250,7 +251,7 @@ interface AppearancePanelProps {
 
 export function AppearancePanel({ isMobile = false, scrollToOSVersion, onScrollComplete }: AppearancePanelProps) {
   const { theme, setTheme } = useTheme();
-  const { osVersionId, setOSVersionId } = useSystemSettings();
+  const { osVersionId, setOSVersionId, iosWallpaperId, setIOSWallpaperId } = useSystemSettings();
   const osVersionRef = useRef<HTMLDivElement>(null);
 
   // Scroll to OS version section when requested
@@ -279,7 +280,7 @@ export function AppearancePanel({ isMobile = false, scrollToOSVersion, onScrollC
         </p>
 
         {/* Theme cards in rounded container */}
-        <div className="rounded-xl bg-background p-6">
+        <div className="rounded-xl bg-background p-6 ios:overflow-hidden ios:rounded-[var(--ios-list-radius)] ios:bg-ios-secondary-system-grouped-background">
           <div className="flex justify-center gap-12">
             <ThemeCard
               theme="light"
@@ -299,7 +300,7 @@ export function AppearancePanel({ isMobile = false, scrollToOSVersion, onScrollC
         </div>
 
         {/* Automatic toggle */}
-        <div className="rounded-xl bg-background">
+        <div className="rounded-xl bg-background ios:overflow-hidden ios:rounded-[var(--ios-list-radius)] ios:bg-ios-secondary-system-grouped-background">
           <div className="flex items-center justify-between p-4">
             <span className="text-base">Automatic</span>
             <SettingsSwitch
@@ -313,13 +314,48 @@ export function AppearancePanel({ isMobile = false, scrollToOSVersion, onScrollC
           </div>
         </div>
 
-        {/* macOS Version section */}
-        <div ref={osVersionRef} className="pt-4">
+        {/* The phone's wallpaper: only the iOS shell shows one of these. */}
+        <p className="hidden px-2 pt-4 text-sm uppercase tracking-wide text-muted-foreground ios:block">
+          Wallpaper
+        </p>
+        <div className="hidden p-6 ios:block ios:overflow-hidden ios:rounded-[var(--ios-list-radius)] ios:bg-ios-secondary-system-grouped-background">
+          <div className="flex justify-center gap-10" role="radiogroup" aria-label="Wallpaper">
+            {IOS_WALLPAPERS.map((wallpaper) => {
+              const selected = wallpaper.id === iosWallpaperId;
+              return (
+                <button
+                  key={wallpaper.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  data-testid={`ios-wallpaper-${wallpaper.id}`}
+                  className="flex flex-col items-center gap-2"
+                  onClick={() => setIOSWallpaperId(wallpaper.id)}
+                >
+                  <span
+                    className={cn(
+                      "relative block h-44 w-20 overflow-hidden rounded-2xl border-2",
+                      selected ? "border-ios-system-blue" : "border-transparent"
+                    )}
+                  >
+                    <Image src={wallpaper.light} alt="" fill sizes="80px" className="object-cover dark:hidden" />
+                    <Image src={wallpaper.dark} alt="" fill sizes="80px" className="hidden object-cover dark:block" />
+                  </span>
+                  <span className="text-sm">{wallpaper.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* macOS Version section. It picks the desktop's wallpaper, which the
+            iOS shell does not show, so the shell leaves it out. */}
+        <div ref={osVersionRef} className="pt-4 ios:hidden">
           <p className="text-sm text-muted-foreground uppercase tracking-wide px-2">
             macOS Version
           </p>
         </div>
-        <div className="rounded-xl bg-background p-4">
+        <div className="rounded-xl bg-background p-4 ios:hidden">
           <div className="grid grid-cols-3 gap-2">
             {OS_VERSIONS.map((os) => (
               <OSVersionCard

@@ -97,11 +97,11 @@ export const NoteItem = React.memo(function NoteItem({
 
   const noteContentInner = (
     <>
-      <h2 className="text-sm font-bold px-2 break-words line-clamp-1">
+      <h2 className="text-sm font-bold px-2 break-words line-clamp-1 ios:text-ios-headline">
         {item.emoji} {item.title}
       </h2>
       <p
-        className={`text-xs pl-2 flex items-baseline overflow-hidden ${
+        className={`text-xs pl-2 flex items-baseline overflow-hidden ios:text-ios-subheadline ${
           !isMobile && (
             (isSearching && isHighlighted) ||
             (!isSearching && item.slug === selectedNoteSlug)
@@ -131,7 +131,7 @@ export const NoteItem = React.memo(function NoteItem({
   const NoteContent = (
     <li
       tabIndex={0}
-      className={`h-[70px] w-full ${
+      className={`h-[70px] w-full ios:h-[76px] ${
         !isMobile && (
           (isSearching && isHighlighted) ||
           (!isSearching && item.slug === selectedNoteSlug)

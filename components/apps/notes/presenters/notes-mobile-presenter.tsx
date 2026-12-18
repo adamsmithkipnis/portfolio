@@ -18,6 +18,7 @@ interface NotesMobilePresenterProps {
   showSidebar: boolean;
   viewMode: NotesViewMode;
   onViewModeChange: (viewMode: NotesViewMode) => void;
+  hideWindowControls?: boolean;
 }
 
 export function NotesMobilePresenter({
@@ -32,6 +33,7 @@ export function NotesMobilePresenter({
   showSidebar,
   viewMode,
   onViewModeChange,
+  hideWindowControls = false,
 }: NotesMobilePresenterProps) {
   return (
     <div
@@ -54,6 +56,7 @@ export function NotesMobilePresenter({
             onNoteCreated={handleNoteCreated}
             viewMode={viewMode}
             onViewModeChange={onViewModeChange}
+            hideWindowControls={hideWindowControls}
           />
         )
       ) : (

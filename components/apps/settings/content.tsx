@@ -80,7 +80,7 @@ export function Content({
   // Show sub-panel if selected
   if (selectedPanel === "about") {
     return (
-      <div className={cn("flex-1 overflow-y-auto", isMobile ? "bg-muted/30" : "bg-background")}>
+      <div className={cn("flex-1 overflow-y-auto", isMobile ? "bg-muted/30 ios:bg-transparent" : "bg-background")}>
         <AboutPanel isMobile={isMobile} onCategorySelect={onCategorySelect} />
       </div>
     );
@@ -88,15 +88,15 @@ export function Content({
 
   if (selectedPanel === "personal-info") {
     return (
-      <div className="flex-1 overflow-y-auto bg-background">
-        <PersonalInfoPanel />
+      <div className={cn("flex-1 overflow-y-auto", isMobile ? "bg-muted/30 ios:bg-transparent" : "bg-background")}>
+        <PersonalInfoPanel isMobile={isMobile} />
       </div>
     );
   }
 
   if (selectedPanel === "storage") {
     return (
-      <div className={cn("flex-1 overflow-y-auto", isMobile ? "bg-muted/30" : "bg-background")}>
+      <div className={cn("flex-1 overflow-y-auto", isMobile ? "bg-muted/30 ios:bg-transparent" : "bg-background")}>
         <StoragePanel isMobile={isMobile} />
       </div>
     );
@@ -107,7 +107,7 @@ export function Content({
       <div
         className={cn(
           "flex-1 overflow-y-auto",
-          isMobile ? "bg-muted/30" : "bg-background"
+          isMobile ? "bg-muted/30 ios:bg-transparent" : "bg-background"
         )}
       >
         <FocusPanel isMobile={isMobile} />
@@ -146,12 +146,12 @@ export function Content({
   }
 
   return (
-    <div className={cn("flex-1 overflow-y-auto", isMobile ? "bg-muted/30" : "bg-background")}>
+    <div className={cn("flex-1 overflow-y-auto", isMobile ? "bg-muted/30 ios:bg-transparent" : "bg-background")}>
       {isMobile ? (
         // Mobile: iOS-style layout with card containing icon, title, description
         <div className="px-4 py-4 space-y-4">
           {/* Header card */}
-          <div className="rounded-xl bg-background p-4">
+          <div className="rounded-xl bg-background p-4 ios:overflow-hidden ios:rounded-[var(--ios-list-radius)] ios:bg-ios-secondary-system-grouped-background">
             <div className={cn("flex items-center justify-center w-12 h-12 rounded-xl mb-3", iconBgColor)}>
               {selectedCategory === "general" ? (
                 <Settings className="w-7 h-7 text-white" />
