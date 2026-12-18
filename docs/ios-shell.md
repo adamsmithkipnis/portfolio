@@ -347,11 +347,11 @@ one document is offered in three places, all opening it in Quick Look
 
 a PDF in Quick Look has a download link in the sheet's bar (`ios-quick-look-download`,
 a plain `<a download>` to the file). it zooms as it does on iOS: pinch, or double-tap a spot to
-zoom in on it and again to zoom out (`touchZoom` on `PdfViewer`). zoom is the
-width of the pages inside their scroller, so one finger still pans. the
-browser's own zoom stays off.
+zoom in on it and again to fit (`touchZoom` on `PdfViewer`). it drives the
+viewer's own zoom (the one its zoom buttons use), from fitting the width up to
+four times that, so one finger still pans. the browser's own zoom stays off.
 
-a PDF that lives on this origin is fetched directly (`getPdfProxyUrl` in
+a PDF that lives on this origin is fetched directly (`getPdfSourceUrl` in
 `lib/preview-utils.ts`). the proxy route fetches the file again from the
 server, which a protected preview deployment refuses, and that showed as
 "Unable to display PDF".
