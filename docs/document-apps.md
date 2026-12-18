@@ -120,5 +120,12 @@ does not expose `content-length`. Images also get Flip Horizontal next to
 Rotate Left. Case studies have no inspector: they are bundled content, not
 files. The formatting helpers are in `lib/preview-inspector.ts`.
 
-Bytes still flow through the `/api/preview/pdf` proxy, which keeps the existing
-same-origin path allowlist and remote-host restrictions.
+The inspector is a plain popover under the Info button, with no title bar or
+window controls. It closes on Escape, on an outside click, or by pressing Info
+again.
+
+PDFs on this site load straight from their own URL. Only PDFs on another host
+go through the `/api/preview/pdf` proxy (`getPdfSourceUrl` in
+`lib/preview-utils.ts`), which keeps its remote-host restrictions. The proxy
+must not be used for this site's own files: it re-fetches them without the
+visitor's cookies, so it fails on a protected Vercel preview deployment.

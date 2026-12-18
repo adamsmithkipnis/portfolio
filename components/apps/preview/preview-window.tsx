@@ -582,29 +582,6 @@ export function PreviewWindow({
                     aria-label="Document information"
                     className="absolute right-0 top-[calc(100%+12px)] z-30 w-[min(320px,calc(100vw-24px))] cursor-default overflow-hidden rounded-xl border border-black/10 bg-zinc-100/95 text-left text-zinc-900 shadow-2xl backdrop-blur-2xl dark:border-white/15 dark:bg-zinc-800/95 dark:text-zinc-100"
                   >
-                    <div className="relative flex h-8 items-center justify-center border-b border-black/10 px-3 dark:border-white/10">
-                      <div className="group absolute left-3 flex gap-1.5">
-                        <button
-                          type="button"
-                          aria-label="Close document information"
-                          onClick={closeInspector}
-                          className="relative flex h-2.5 w-2.5 items-center justify-center rounded-full bg-zinc-400/70 transition-colors can-hover:group-hover:bg-red-500 focus-visible:bg-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-zinc-500/80"
-                        >
-                          <svg
-                            aria-hidden="true"
-                            viewBox="0 0 10 10"
-                            className="h-2 w-2 text-black/55 opacity-0 transition-opacity can-hover:group-hover:opacity-100 group-focus-within:opacity-100"
-                            fill="currentColor"
-                          >
-                            <path d="M2.2 1.4 5 4.2l2.8-2.8.8.8L5.8 5l2.8 2.8-.8.8L5 5.8 2.2 8.6l-.8-.8L4.2 5 1.4 2.2z" />
-                          </svg>
-                        </button>
-                        <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-zinc-400/70 dark:bg-zinc-500/80" />
-                        <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-zinc-400/70 dark:bg-zinc-500/80" />
-                      </div>
-                      <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Inspector</p>
-                    </div>
-
                     <div className="flex items-center gap-3 px-4 py-4">
                       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-white text-blue-500 shadow-sm ring-1 ring-black/10 dark:bg-zinc-700 dark:ring-white/10">
                         {inspectorFileType === "image" ? (

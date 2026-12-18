@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { Download, Maximize, Minus, MoveHorizontal, Plus, Printer, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getPdfProxyUrl } from "@/lib/preview-utils";
+import { getPdfSourceUrl } from "@/lib/preview-utils";
 import { PdfPageLayers, usePdfTextSelection } from "@/components/apps/preview/pdf-page-layers";
 import {
   PDF_MAX_ZOOM,
@@ -231,7 +231,7 @@ export function PdfViewer({
   const [pageInput, setPageInput] = useState("1");
   const [printing, setPrinting] = useState(false);
 
-  const proxyUrl = getPdfProxyUrl(fileUrl);
+  const sourceUrl = getPdfSourceUrl(fileUrl);
   const pageCount = pdf?.numPages ?? 0;
 
   // Load the document
@@ -255,7 +255,7 @@ export function PdfViewer({
         const pdfjs = await import("pdfjs-dist");
         pdfjs.GlobalWorkerOptions.workerSrc = PDF_WORKER_SRC;
 
-        const task = pdfjs.getDocument({ url: proxyUrl });
+        const task = pdfjs.getDocument({ url: sourceUrl });
         loadingTask = task;
         const document = await task.promise;
         if (cancelled) return;
@@ -278,7 +278,7 @@ export function PdfViewer({
       cancelled = true;
       void loadingTask?.destroy();
     };
-  }, [proxyUrl, attempt]);
+  }, [sourceUrl, attempt]);
 
   // Track the scroll area so the fit modes follow the window as it resizes
   useEffect(() => {
@@ -494,7 +494,7 @@ export function PdfViewer({
               Retry
             </button>
             <a
-              href={proxyUrl}
+              href={sourceUrl}
               download={fileName}
               className="inline-flex items-center gap-2 px-4 py-2 bg-zinc-200 dark:bg-zinc-700 rounded-lg hover:bg-zinc-300 dark:hover:bg-zinc-600 transition-colors"
             >
@@ -615,7 +615,7 @@ export function PdfViewer({
 
         <div className="flex items-center gap-0.5">
           <a
-            href={proxyUrl}
+            href={sourceUrl}
             download={fileName}
             aria-label="Download"
             title="Download"
