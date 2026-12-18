@@ -265,7 +265,7 @@ export const MessageInput = forwardRef<
     editorProps: {
       attributes: {
         class:
-          "w-full bg-background/80 border border-muted-foreground/20 rounded-[18px] pl-4 pr-8 py-1 text-base desktop:text-sm focus:outline-none disabled:opacity-50 prose-sm prose-neutral dark:prose-invert prose flex items-center",
+          "w-full bg-background/80 border border-muted-foreground/20 rounded-[18px] pl-4 pr-8 py-1 text-base desktop:text-sm focus:outline-none disabled:opacity-50 prose-sm prose-neutral dark:prose-invert prose flex items-center ios:rounded-[1.25rem] ios:border-ios-separator ios:bg-[color-mix(in_srgb,var(--color-system-background)_var(--ios-glass-tint),transparent)] ios:py-2 ios:text-ios-body ios:shadow-[0_2px_12px_rgb(0_0_0/0.08)] ios:backdrop-blur-[var(--ios-glass-blur)]",
         enterKeyHint: "send",
         style: "min-height: 32px; max-height: 200px; overflow-y: hidden;",
       },
@@ -411,7 +411,9 @@ export const MessageInput = forwardRef<
 
   return (
     <div
-      className="w-full bg-background/50 backdrop-blur-md"
+      // iOS has no bar here: the field is a glass capsule floating over the
+      // conversation, which scrolls behind it.
+      className="w-full bg-background/50 backdrop-blur-md ios:bg-transparent ios:backdrop-blur-none"
       style={{ height: "var(--dynamic-height, 64px)" }}
     >
       <div className="flex gap-2 p-4 h-full">
@@ -423,7 +425,7 @@ export const MessageInput = forwardRef<
               type="submit"
               onClick={handleSubmit}
               disabled={disabled || !message.trim()}
-              className="absolute right-1 bottom-1 bg-[#0A7CFF] rounded-full p-1 text-white font-bold transition-colors"
+              className="absolute right-1 bottom-1 bg-[#0A7CFF] rounded-full p-1 text-white font-bold transition-colors ios:bottom-1.5 ios:right-1.5 ios:bg-ios-system-blue ios:p-1.5"
               aria-label="Send message"
             >
               <Icons.arrowUp className="h-4 w-4" strokeWidth={3} />

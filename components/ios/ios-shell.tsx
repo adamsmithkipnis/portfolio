@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { ArchivePageRequest } from "@/components/apps/safari/use-archive-history";
 import type { HomeGestureResult } from "@/lib/ios/gestures";
 import type { IOSOverlay } from "@/lib/ios/scene-state";
@@ -33,6 +33,13 @@ import { useIOSHistory } from "./use-ios-history";
 import { Wallpaper } from "./wallpaper";
 
 const SCREEN_CENTRE: IconOrigin = { x: 50, y: 50 };
+
+/**
+ * A card opens on `pointerup`, so the app is full screen before that tap's
+ * click arrives, and the click would land on whatever the app has under the
+ * finger. A click this soon after a card opened is that click, not a tap.
+ */
+const CARD_OPEN_CLICK_MS = 400;
 
 /**
  * The iOS shell: what a phone shows in place of the macOS desktop. See
@@ -82,9 +89,10 @@ function Shell() {
   // An app is mounted the first time it comes to the front, not before. One
   // restored into the stack by a reload would otherwise mount hidden, where it
   // cannot measure or scroll itself, and every restored app would load at once.
-  // A first visit starts in the switcher, and its front card shows the site
-  // rather than an icon: that one app is mounted as a card.
-  const [mounted, setMounted] = useState<string[]>(() => (state.mode === "switcher" ? state.stack.slice(0, 1) : []));
+  // A first visit starts in the switcher, and its cards show the apps rather
+  // than their icons: the landing's few apps are mounted as cards. A card is
+  // laid out at full size and scaled, so an app can measure itself in one.
+  const [mounted, setMounted] = useState<string[]>(() => (state.mode === "switcher" ? [...state.stack] : []));
   // The line that says how to leave the landing switcher, until it is left.
   const [showHint, setShowHint] = useState(state.mode === "switcher");
   if (showHint && !inSwitcher) setShowHint(false);
@@ -137,7 +145,10 @@ function Shell() {
     });
   };
 
+  const cardOpenedAt = useRef(Number.NEGATIVE_INFINITY);
+
   const openFromCard = (appId: string) => {
+    cardOpenedAt.current = performance.now();
     setCameFrom(null);
     setLaunch({ origin: SCREEN_CENTRE, animate: false });
     dispatch({ type: "OPEN_APP", appId });
@@ -244,6 +255,12 @@ function Shell() {
         }
         // A tap on the wallpaper between the cards.
         onClick={inSwitcher ? goHome : undefined}
+        onClickCapture={(event) => {
+          if (event.timeStamp - cardOpenedAt.current < CARD_OPEN_CLICK_MS) {
+            event.stopPropagation();
+            event.preventDefault();
+          }
+        }}
       >
         {state.stack.map((appId) => {
           const app = getAppConfigOrNull(appId);

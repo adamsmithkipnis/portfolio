@@ -1,5 +1,6 @@
 "use client";
 
+import { FileText } from "lucide-react";
 import { getIOSDockApps, getIOSHomeApps } from "@/lib/app-availability";
 import { Glass } from "@/system/ios/glass";
 import { RESUME_FILE } from "@/lib/file-route-utils";
@@ -15,8 +16,16 @@ interface HomeScreenProps {
   onOpenResume: () => void;
 }
 
-/** Preview's icon: the resume opens as a document, as Preview shows one. */
-const RESUME_ICON = "/preview.png";
+/**
+ * iOS puts apps, widgets, web pages and shortcuts on the Home Screen, never a
+ * document itself. A shortcut that opens a file is how a document gets there,
+ * and it looks like this: a coloured tile with a white glyph.
+ */
+const RESUME_ICON = (
+  <span className="flex h-full w-full items-center justify-center bg-ios-system-blue text-white">
+    <FileText size={30} strokeWidth={1.75} aria-hidden />
+  </span>
+);
 
 /** The Home Screen: the registry's apps in a four-column grid, and the dock. */
 export function HomeScreen({ onOpen, onOpenToday, onOpenResume }: HomeScreenProps) {

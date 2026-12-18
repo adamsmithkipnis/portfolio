@@ -81,3 +81,9 @@
   height: 0;
   pointer-events: none;
 }
+
+/* In the phone shell the empty field reads as it does on iOS. */
+[data-shell="ios"] .ProseMirror p.is-editor-empty:first-child::before {
+  content: "iMessage";
+  color: var(--color-placeholder-text);
+}

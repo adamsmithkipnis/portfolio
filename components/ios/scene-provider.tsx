@@ -23,9 +23,9 @@ type ProviderAction = IOSSceneAction | { type: "RESTORE"; state: IOSSceneState }
 
 /**
  * What a first visit finds open, most recent first: the site in Safari, with
- * Files and Messages behind it, shown in the App Switcher.
+ * Messages and Files behind it, shown in the App Switcher.
  */
-const LANDING_STACK = ["safari", "finder", "messages"] as const;
+const LANDING_STACK = ["safari", "messages", "finder"] as const;
 
 function createLandingScene(): IOSSceneState {
   const offered = getIOSAppIds();

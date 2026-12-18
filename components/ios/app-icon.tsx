@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { getIOSAppName } from "@/lib/app-availability";
 import type { AppConfig } from "@/types/apps";
 
@@ -44,8 +44,11 @@ interface HomeIconProps {
   /** Names the icon for tests: `ios-icon-<id>`. */
   id: string;
   name: string;
-  /** A macOS icon image; it is scaled and clipped to the iOS shape. */
-  icon: string;
+  /**
+   * A macOS icon image, scaled and clipped to the iOS shape; or the artwork
+   * itself, for an icon that is not an app's (a shortcut's coloured tile).
+   */
+  icon: string | ReactNode;
   showLabel?: boolean;
   onOpen: (origin: IconOrigin) => void;
 }
@@ -103,15 +106,19 @@ export function HomeIcon({ id, name, icon, showLabel = true, onOpen }: HomeIconP
         // Hand-seeded in build-tokens.mjs (`IOS_SEED`): UIKit does not report them.
         style={{ width: "var(--ios-icon-size)", height: "var(--ios-icon-size)", borderRadius: "var(--ios-icon-radius)" }}
       >
-        <Image
-          src={icon}
-          alt=""
-          width={ICON_SIZE_PX * 2}
-          height={ICON_SIZE_PX * 2}
-          draggable={false}
-          className="h-full w-full"
-          style={{ transform: `scale(${MAC_ICON_SCALE})` }}
-        />
+        {typeof icon === "string" ? (
+          <Image
+            src={icon}
+            alt=""
+            width={ICON_SIZE_PX * 2}
+            height={ICON_SIZE_PX * 2}
+            draggable={false}
+            className="h-full w-full"
+            style={{ transform: `scale(${MAC_ICON_SCALE})` }}
+          />
+        ) : (
+          icon
+        )}
       </span>
       {showLabel ? (
         <span className="max-w-[5rem] truncate text-ios-caption1 font-medium text-white drop-shadow">{name}</span>

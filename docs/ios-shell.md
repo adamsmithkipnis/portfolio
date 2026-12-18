@@ -35,7 +35,7 @@ rules that follow from it:
   Control Center, the Today mark for Today View, a card to open it. this is also
   the accessibility path.
 - **the landing teaches the model.** a tab with no saved scene arrives in the
-  App Switcher with Safari centred and showing the site, Files and Messages
+  App Switcher with Safari centred and showing the site, Messages and Files
   behind it (`LANDING_STACK` in `components/ios/scene-provider.tsx`), and one
   line above the home indicator saying how to leave. see "the landing" below.
 - **recognition is pure.** `lib/ios/gestures.ts` classifies pointer samples and
@@ -263,8 +263,8 @@ that scrolls sideways.
 
 - the first entry in history is the switcher's (`initialSwitcher`), so Back
   from the first app opened returns to the landing.
-- only Safari is mounted as a card; Files and Messages show their icon until
-  they are opened, so a first visit loads one app.
+- all three landing apps are mounted as cards, so each card shows the app and
+  not its icon. apps restored by a reload are still mounted only when shown.
 - a reload comes back to the app in front or to Home, never to the landing,
   and the hint line shows only until the landing is left.
 
@@ -273,8 +273,9 @@ that scrolls sideways.
 one document is offered in three places, all opening it in Quick Look
 (`RESUME_FILE` in `lib/file-route-utils.ts`):
 
-- a **Resume icon on the Home Screen** (`HomeIcon`, wearing Preview's icon). it
-  is a shortcut, not an app: nothing joins the stack. the home indicator closes
+- a **Resume icon on the Home Screen** (`HomeIcon`). iOS puts no document on
+  the Home Screen, only apps, widgets, web pages and shortcuts, so it is drawn
+  as a shortcut is: a coloured tile with a white glyph. nothing joins the stack. the home indicator closes
   a document opened this way
 - a **Resume row in Safari's Favorites**, after the site's pages
 - a **pinned row at the top of Files' Browse**, as well as its place on Desktop
@@ -367,7 +368,7 @@ screen sharp under the dim.
 |---|---|---|
 | Safari | Safari | converted: `components/apps/safari/safari-ios.tsx`, a bottom bar around `BrowserFrame` |
 | Finder | Files | iOS layout (large title, grouped lists), on `navigation`: folders are screens, files open in Quick Look |
-| Messages | Messages | iOS list and type sizes, on `navigation`: the list and a conversation are a screen each |
+| Messages | Messages | iOS list and type sizes, on `navigation`: the list and a conversation are a screen each; the message field is a glass capsule with no bar behind it (iOS 27.2 simulator), without the "+" and dictation buttons, which would do nothing here. New Message is still a screen, not the sheet iOS presents |
 | Notes | Notes | iOS list, on `navigation`: the list and a note are a screen each, held in state, not the URL |
 | Settings | Settings | iOS root (large title, grouped lists). its panels still speak of the Mac ("your Mac", "macOS version"). on `IOSAppNavigation`: each screen under the list is a history entry, so Back (the app's or the visitor's) goes up one screen |
 | Calendar | Calendar | iOS header after iPadOS 27 (`IOSNav`): glass add button, Day/Week/Month/Year capsule, month title, red Today. the two chevrons stand in for the real app's page swipe |
