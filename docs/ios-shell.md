@@ -175,8 +175,8 @@ its Calendar stops at an onboarding sheet that nothing can tap.
 an iPad shows tablet layouts (sidebars, 744pt wide). the shell is a phone, so
 the iPad is the reference for controls, colour and structure, not for columns.
 no phone capture of Calendar or Notes exists yet; Spotify's phone layout comes
-from screenshots of the real app. Claude and Figma gave nothing usable (a
-system sheet over a signed-out screen; a web sheet). the captures show a
+from screenshots of the real app. Claude and Figma were captured once signed in: Claude's sidebar and new-chat
+screen, Figma's Recents browser. the captures show a
 personal device and stay off the repo.
 
 an app that is dark in both appearances sets `ios.darkChrome` (Spotify): black
@@ -283,9 +283,9 @@ the push for a link inside the visitor's tap.
 | Calendar | Calendar | iOS header after iPadOS 27 (`IOSNav`): glass add button, Day/Week/Month/Year capsule, month title, red Today. the two chevrons stand in for the real app's page swipe |
 | Spotify | Spotify | phone layout (`iosLayout`): filter chips, Home / Search / Your Library tabs, Spotify's own embed as the player above them. a playlist is a screen in history. no "Create" tab: it would do nothing |
 | Weather | Weather | on the Home Screen with its existing mobile layout. `ios` alone places an app; `mobile.supported` is the old mobile shell's |
-| Claude | Claude | existing mobile layout with the iOS palette; inner screens not in browser history yet |
+| Claude | Claude | after Claude on iPadOS: the conversation is the root, spark over the greeting, composer at the bottom; the chat list opens from a round button as a screen in history, with a floating compose button. the real composer's attach, dictate and voice buttons are left out |
 | Terminal, TextEdit, Preview | none | hidden on iOS; Preview and TextEdit back Quick Look |
-| Figma | deferred | no phone layout: fixed side panels and no pinch on the canvas |
+| Figma | Figma | phone layout (`navigation`): Recents is the root, a file is a screen in history shown as a canvas alone with glass back, title, zoom and page controls. drag pans; the zoom buttons stand in for pinch, which the shell locks. no Search, Activity or Mirror tabs |
 | Photos | deferred | hidden, as today |
 
 **how an app is given its iOS look.** the apps are shared with the desktop, so

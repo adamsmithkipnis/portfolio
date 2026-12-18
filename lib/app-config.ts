@@ -144,6 +144,7 @@ export const APPS: AppConfig[] = [
       directRouteRedirectTo: "/",
       showInFinderApplications: false,
     },
+    ios: { placement: "home", order: 6 },
   },
   {
     id: "safari",

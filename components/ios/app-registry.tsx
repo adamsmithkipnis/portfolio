@@ -38,6 +38,10 @@ const WeatherApp = dynamic(() => import("@/components/apps/weather/weather-app")
   ssr: false,
 });
 
+const FigmaApp = dynamic(() => import("@/components/apps/figma/figma-app").then((mod) => mod.FigmaApp), {
+  ssr: false,
+});
+
 export interface IOSAppContext {
   navigation: IOSAppNavigation;
   /** A Focus is on, which silences Messages. */
@@ -86,7 +90,7 @@ export function renderIOSApp(appId: string, context: IOSAppContext): ReactNode {
         />
       );
     case "claude":
-      return <ClaudeApp isMobile inShell={false} onOpenApp={context.onOpenApp} />;
+      return <ClaudeApp isMobile inShell={false} onOpenApp={context.onOpenApp} navigation={context.navigation} />;
     case "settings":
       return <SettingsApp isMobile inShell={false} hideWindowControls />;
     case "calendar":
@@ -95,6 +99,8 @@ export function renderIOSApp(appId: string, context: IOSAppContext): ReactNode {
       return <SpotifyApp isMobile hideWindowControls reloadInitialTrack iosLayout navigation={context.navigation} />;
     case "weather":
       return <WeatherApp isMobile inShell={false} />;
+    case "figma":
+      return <FigmaApp isMobile inShell={false} onOpenApp={context.onOpenApp} navigation={context.navigation} />;
     default:
       return null;
   }
