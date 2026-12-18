@@ -333,6 +333,14 @@ function Shell() {
     animation.oncancel = done;
   }, [inSwitcher, activeAppId]);
 
+  // The cards are in order of use, so the app just left is the first one, and
+  // the switcher opens on it. Without this it kept the place it was last
+  // scrolled to, where a different app now sat.
+  useLayoutEffect(() => {
+    if (!inSwitcher) return;
+    document.querySelector('[data-testid="ios-switcher"]')?.scrollTo({ left: 0, behavior: "instant" });
+  }, [inSwitcher]);
+
   const closeFromCard = (appId: string) => {
     const wasLast = state.stack.length === 1;
     dispatch({ type: "CLOSE_APP", appId });

@@ -284,9 +284,14 @@ that scrolls sideways.
   render gives way to the finger, and the attribute comes off in a layout
   effect once what follows the lift has rendered. rendering the shell and every
   open app at the start of the drag held the first frames up. a browser cannot
-  take a picture of a framed page, so there is no snapshot to swap in; this is
-  the nearest thing. `DRAG_RISE` is 0.85, so the app's bottom edge stays near
+  take a picture of a framed page, so there is no snapshot to swap in. pictures
+  taken ahead of time were tried and removed: 9MB of images for no improvement
+  the owner could see on a phone, which also says the framed page is not what
+  makes the drag trail. `DRAG_RISE` is 0.85, so the app's bottom edge stays near
   the finger. none of this has been measured on a phone.
+- the cards are in order of use, most recent first, and the switcher always
+  opens scrolled to the first: the app just left. it used to keep its last
+  scroll position, where a different app sat after the reorder.
 - a card opens on `pointerup`, and the same tap's `click` arrives afterwards.
   a shield covers the screen for `CARD_OPEN_CLICK_MS` so that click cannot land
   on the app just opened. it has to be an element: a click that reaches
