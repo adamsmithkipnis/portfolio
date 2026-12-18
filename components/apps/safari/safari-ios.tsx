@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, Compass } from "lucide-react";
 import { SITE_PAGES } from "@/config/bookmarks";
 import { addressFor } from "@/lib/archive-site";
 import { Glass } from "@/system/ios/glass";
@@ -140,6 +140,20 @@ export function SafariIOS({ page, navigation, onOpenResume }: SafariIOSProps) {
                 </button>
               </li>
             ) : null}
+            {/* What iOS calls leaving an in-app browser: the page, on its own. */}
+            <li className="mt-6 border-t border-ios-separator">
+              <a
+                href={history.current}
+                data-testid="safari-open-in-browser"
+                className="flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left text-ios-body text-ios-system-blue"
+              >
+                <span>Open in Browser</span>
+                <Compass size={20} aria-hidden />
+              </a>
+              <p className="pb-2 text-ios-footnote text-ios-secondary-label">
+                Leaves the iPhone and shows this page as a regular website.
+              </p>
+            </li>
           </ul>
         </Sheet>
       ) : null}

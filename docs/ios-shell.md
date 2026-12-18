@@ -265,6 +265,17 @@ that scrolls sideways.
 - a card is the row's width inside its padding, which is the card's share of
   the screen (`SWITCHER_CARD_SCALE`), so it keeps the screen's proportions. a
   percentage width on the card itself would be taken twice and draw it slim.
+- the scene inside a card is sized in pixels from the screen itself
+  (`--ios-screen-width` / `--ios-screen-height`, set by `DeviceFrame`), so a
+  card lays its app out at exactly the full-screen size and text does not
+  rewrap on the way to full screen. opening a card grows the app from the
+  card's scale (`fromCard`) instead of swapping it in.
+- a card opens on `pointerup`, and the same tap's `click` arrives afterwards.
+  a shield covers the screen for `CARD_OPEN_CLICK_MS` so that click cannot land
+  on the app just opened. it has to be an element: a click that reaches
+  Safari's framed page never passes through React. this was written from the
+  reported symptom (Safari opening on Favorites or on a case study); synthetic
+  taps did not reproduce it, so it is unconfirmed on a real phone.
 
 ### the landing
 
@@ -274,6 +285,21 @@ that scrolls sideways.
   not its icon. apps restored by a reload are still mounted only when shown.
 - a reload comes back to the app in front or to Home, never to the landing,
   and the hint line shows only until the landing is left.
+
+### leaving the phone
+
+three links to `ARCHIVE_ROOT` (`/website`, the archived site as ordinary
+pages), each a plain anchor:
+
+- **in the chin**, under the home indicator and outside the simulated screen:
+  "View as a regular website" (`ios-exit`), always there
+- **in the landing hint**: "Or view as a regular website" (`ios-hint-exit`)
+- **in Safari's Favorites sheet**: "Open in Browser", which goes to the page
+  being read rather than to the site's root
+
+not built: remembering the choice, and a link back to the phone from the
+archived pages. both wait for the `/` switch-over, when there is a redirect to
+remember against.
 
 ### the resume
 
@@ -286,6 +312,11 @@ one document is offered in three places, all opening it in Quick Look
   a document opened this way
 - a **Resume row in Safari's Favorites**, after the site's pages
 - a **pinned row at the top of Files' Browse**, as well as its place on Desktop
+
+a PDF that lives on this origin is fetched directly (`getPdfProxyUrl` in
+`lib/preview-utils.ts`). the proxy route fetches the file again from the
+server, which a protected preview deployment refuses, and that showed as
+"Unable to display PDF".
 
 ### app lifetime
 

@@ -6,6 +6,7 @@ import type { HomeGestureResult } from "@/lib/ios/gestures";
 import type { IOSOverlay } from "@/lib/ios/scene-state";
 import { getAppConfigOrNull, getIOSAppName } from "@/lib/app-availability";
 import { getActiveAppId } from "@/lib/ios/scene-state";
+import { ARCHIVE_ROOT } from "@/lib/archive-site";
 import { RESUME_FILE } from "@/lib/file-route-utils";
 import {
   FIRST_VISIT_DELAY_MS,
@@ -97,6 +98,8 @@ function Shell() {
   const [launch, setLaunch] = useState<{
     origin: IconOrigin;
     animate: boolean;
+    /** Opened from its switcher card: it grows from the card, already drawn. */
+    fromCard?: boolean;
   }>({
     origin: SCREEN_CENTRE,
     animate: false,
@@ -236,10 +239,21 @@ function Shell() {
 
   const cardOpenedAt = useRef(Number.NEGATIVE_INFINITY);
 
+  // The same click, for what React cannot see it reach: a framed page takes
+  // its own clicks, and Safari followed the link under the finger. A sheet of
+  // nothing over the app until that click has been and gone.
+  const [cardShield, setCardShield] = useState(false);
+  useEffect(() => {
+    if (!cardShield) return;
+    const timer = window.setTimeout(() => setCardShield(false), CARD_OPEN_CLICK_MS);
+    return () => window.clearTimeout(timer);
+  }, [cardShield]);
+
   const openFromCard = (appId: string) => {
     cardOpenedAt.current = performance.now();
+    setCardShield(true);
     setCameFrom(null);
-    setLaunch({ origin: SCREEN_CENTRE, animate: false });
+    setLaunch({ origin: SCREEN_CENTRE, animate: true, fromCard: true });
     dispatch({ type: "OPEN_APP", appId });
     history.openApp(appId);
   };
@@ -441,7 +455,9 @@ function Shell() {
                     isActive &&
                     launch.animate &&
                     !dragging &&
-                    "duration-300 animate-in fade-in zoom-in-50",
+                    (launch.fromCard
+                      ? "overflow-hidden rounded-[2.5rem] duration-300 ease-out animate-in"
+                      : "duration-300 animate-in fade-in zoom-in-50"),
                   (dragging || settle?.kind === "back") && isActive && "overflow-hidden",
                   !inSwitcher && isActive && settle?.kind === "back" && "transition-[transform,border-radius] ease-out",
                   isLeaving && "overflow-hidden ease-in animate-out fade-out fill-mode-forwards",
@@ -459,8 +475,10 @@ function Shell() {
                   paddingBottom: app.ios?.edgeToEdge ? undefined : "var(--ios-safe-bottom)",
                   ...(inSwitcher
                     ? {
-                        width: `${100 / SWITCHER_CARD_SCALE}%`,
-                        height: `${100 / SWITCHER_CARD_SCALE}%`,
+                        // The screen's own size (DeviceFrame), so the app is
+                        // laid out in its card exactly as it is full screen.
+                        width: `var(--ios-screen-width, ${100 / SWITCHER_CARD_SCALE}%)`,
+                        height: `var(--ios-screen-height, ${100 / SWITCHER_CARD_SCALE}%)`,
                         transform: `scale(${SWITCHER_CARD_SCALE})`,
                       }
                     : isLeaving
@@ -480,6 +498,9 @@ function Shell() {
                           transform: dragging && isActive && drag ? dragTransform(drag) : undefined,
                           borderRadius: dragging && isActive ? "2.5rem" : undefined,
                           transitionDuration: `${SETTLE_MS}ms`,
+                          ...(launch.animate && launch.fromCard && isActive
+                            ? ({ "--tw-enter-scale": SWITCHER_CARD_SCALE } as CSSProperties)
+                            : null),
                         }),
                 }}
               >
@@ -531,8 +552,13 @@ function Shell() {
           style={{ bottom: "calc(var(--ios-safe-bottom) + 1.25rem)" }}
         >
           Tap an app to open it. Swipe up for the Home Screen.
+          <a href={ARCHIVE_ROOT} data-testid="ios-hint-exit" className="pointer-events-auto mt-1 block underline underline-offset-2">
+            Or view as a regular website
+          </a>
         </p>
       ) : null}
+
+      {cardShield ? <div aria-hidden data-testid="ios-card-shield" className="absolute inset-0 z-40" /> : null}
 
       {quickLook ? (
         <QuickLookSheet item={quickLook} onDismiss={history.closeOverlay} />

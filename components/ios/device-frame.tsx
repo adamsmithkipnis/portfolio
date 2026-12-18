@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { ARCHIVE_ROOT } from "@/lib/archive-site";
 import { blockPinchGesture } from "@/lib/ios/zoom-guard";
 
 /**
@@ -40,8 +41,16 @@ export function DeviceFrame({ children, onGutterChange }: DeviceFrameProps) {
 
   useEffect(() => {
     const measure = () => {
-      const left = frame.current?.getBoundingClientRect().left ?? 0;
-      onGutterChange(left > IOS_FRAME.edgeBackMinGutterPx);
+      const box = frame.current?.getBoundingClientRect();
+      onGutterChange((box?.left ?? 0) > IOS_FRAME.edgeBackMinGutterPx);
+      // The screen's exact size, for anything that must be laid out at it
+      // without being inside it at full size (an App Switcher card). Deriving
+      // it by percentages lands a fraction of a pixel off, and a framed page
+      // re-flows its text for that fraction when the card opens.
+      if (box && frame.current) {
+        frame.current.style.setProperty("--ios-screen-width", `${box.width}px`);
+        frame.current.style.setProperty("--ios-screen-height", `${box.height}px`);
+      }
     };
     measure();
     window.addEventListener("resize", measure);
@@ -81,6 +90,18 @@ export function DeviceFrame({ children, onGutterChange }: DeviceFrameProps) {
         className="absolute inset-x-0 bottom-6 mx-auto h-8"
         style={{ maxWidth: IOS_FRAME.maxWidthPx }}
       />
+      {/*
+        The way out, for a visitor who would sooner read the site than use a
+        phone inside their phone. It is outside the simulated screen, so
+        nothing in the simulation has to break character to offer it.
+      */}
+      <a
+        href={ARCHIVE_ROOT}
+        data-testid="ios-exit"
+        className="absolute inset-x-0 bottom-0 flex h-6 items-center justify-center font-ios text-[11px] text-white/55 underline-offset-2 can-hover:hover:text-white can-hover:hover:underline"
+      >
+        View as a regular website
+      </a>
     </div>
   );
 }
