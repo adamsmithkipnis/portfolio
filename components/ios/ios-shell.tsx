@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useCallback, useState } from "react";
 import type { ArchivePageRequest } from "@/components/apps/safari/use-archive-history";
 import type { HomeGestureResult } from "@/lib/ios/gestures";
@@ -30,8 +29,8 @@ import {
   SwitcherCardPlaceholder,
 } from "./switcher-card";
 import { useIOSHistory } from "./use-ios-history";
+import { Wallpaper } from "./wallpaper";
 
-const WALLPAPER = "/wallpapers/tahoe-day-web.jpg";
 const SCREEN_CENTRE: IconOrigin = { x: 50, y: 50 };
 
 /**
@@ -205,15 +204,7 @@ function Shell() {
 
   return (
     <DeviceFrame onGutterChange={setHasGutter}>
-      <Image
-        src={WALLPAPER}
-        alt=""
-        fill
-        priority
-        sizes="430px"
-        className="select-none object-cover"
-        draggable={false}
-      />
+      <Wallpaper priority />
 
       {atHome ? <HomeScreen onOpen={openFromIcon} onOpenToday={() => openPanel("today")} /> : null}
 
@@ -364,7 +355,7 @@ function Shell() {
         <ControlCenter onDismiss={history.closeOverlay} onOpenApp={openFromApp} />
       ) : null}
       {state.overlay === "notification-center" ? (
-        <NotificationCenter wallpaper={WALLPAPER} onDismiss={history.closeOverlay} onOpenApp={openFromApp} />
+        <NotificationCenter onDismiss={history.closeOverlay} onOpenApp={openFromApp} />
       ) : null}
       {state.overlay === "today" ? <TodayView onDismiss={history.closeOverlay} onOpenApp={openFromApp} /> : null}
 

@@ -7,10 +7,10 @@ import { getAppConfigOrNull, getIOSAppName } from "@/lib/app-availability";
 import { getStoredUnreadCount } from "@/lib/messages/unread-count";
 import { GLASS_STYLE } from "@/system/ios/glass";
 import { SystemPanel } from "./system-panel";
+import { Wallpaper } from "./wallpaper";
 import { formatClockTime, useClock } from "./use-clock";
 
 interface NotificationCenterProps {
-  wallpaper: string;
   onDismiss: () => void;
   onOpenApp: (appId: string) => void;
 }
@@ -34,7 +34,7 @@ function readCleared(): number {
  * one notification. It carries a count and no message text: the threads are
  * AI personas, and their words belong beside the disclosure Messages shows.
  */
-export function NotificationCenter({ wallpaper, onDismiss, onOpenApp }: NotificationCenterProps) {
+export function NotificationCenter({ onDismiss, onOpenApp }: NotificationCenterProps) {
   const now = useClock();
   const [unread] = useState(getStoredUnreadCount);
   // Cleared at a count: new messages after that bring the notification back.
@@ -63,7 +63,7 @@ export function NotificationCenter({ wallpaper, onDismiss, onOpenApp }: Notifica
       className="slide-in-from-top-10"
       backdrop={
         <div className="absolute inset-0 duration-300 animate-in fade-in slide-in-from-top-full">
-          <Image src={wallpaper} alt="" fill sizes="430px" className="select-none object-cover" draggable={false} />
+          <Wallpaper />
           <div className="absolute inset-0 bg-black/20" />
         </div>
       }

@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { SettingsSwitch } from "../settings-switch";
 import { Check } from "lucide-react";
 import { useSystemSettings } from "@/lib/system-settings-context";
+import { IOS_WALLPAPERS } from "@/lib/ios/wallpapers";
 import { OS_VERSIONS, getThumbnailPath } from "@/lib/os-versions";
 
 type ThemeOption = "system" | "light" | "dark";
@@ -250,7 +251,7 @@ interface AppearancePanelProps {
 
 export function AppearancePanel({ isMobile = false, scrollToOSVersion, onScrollComplete }: AppearancePanelProps) {
   const { theme, setTheme } = useTheme();
-  const { osVersionId, setOSVersionId } = useSystemSettings();
+  const { osVersionId, setOSVersionId, iosWallpaperId, setIOSWallpaperId } = useSystemSettings();
   const osVersionRef = useRef<HTMLDivElement>(null);
 
   // Scroll to OS version section when requested
@@ -310,6 +311,40 @@ export function AppearancePanel({ isMobile = false, scrollToOSVersion, onScrollC
               }
               isMobile
             />
+          </div>
+        </div>
+
+        {/* The phone's wallpaper: only the iOS shell shows one of these. */}
+        <p className="hidden px-2 pt-4 text-sm uppercase tracking-wide text-muted-foreground ios:block">
+          Wallpaper
+        </p>
+        <div className="hidden p-6 ios:block ios:overflow-hidden ios:rounded-[var(--ios-list-radius)] ios:bg-ios-secondary-system-grouped-background">
+          <div className="flex justify-center gap-10" role="radiogroup" aria-label="Wallpaper">
+            {IOS_WALLPAPERS.map((wallpaper) => {
+              const selected = wallpaper.id === iosWallpaperId;
+              return (
+                <button
+                  key={wallpaper.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  data-testid={`ios-wallpaper-${wallpaper.id}`}
+                  className="flex flex-col items-center gap-2"
+                  onClick={() => setIOSWallpaperId(wallpaper.id)}
+                >
+                  <span
+                    className={cn(
+                      "relative block h-44 w-20 overflow-hidden rounded-2xl border-2",
+                      selected ? "border-ios-system-blue" : "border-transparent"
+                    )}
+                  >
+                    <Image src={wallpaper.light} alt="" fill sizes="80px" className="object-cover dark:hidden" />
+                    <Image src={wallpaper.dark} alt="" fill sizes="80px" className="hidden object-cover dark:block" />
+                  </span>
+                  <span className="text-sm">{wallpaper.name}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 

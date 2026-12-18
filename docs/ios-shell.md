@@ -394,10 +394,12 @@ take `hideWindowControls`, since nothing on a phone can act on them.
 - Notes (and anything else on Supabase) cannot open on a Vercel *preview*:
   `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are set for
   Production only, so the browser client throws there. production is fine
-- the wallpaper is still the macOS Tahoe image (`WALLPAPER` in
-  `ios-shell.tsx`); the repo has no iOS wallpaper. until one is supplied the
-  shell's Settings hides the macOS version picker and offers no wallpaper
-  choice
+- wallpapers: `lib/ios/wallpapers.ts` lists them (owner-supplied images in
+  `public/wallpapers/ios`), each with a light and a dark rendering that
+  follows the appearance. the choice is `iosWallpaperId` in
+  `useSystemSettings` (localStorage), made under Settings > Appearance, and
+  drawn by `components/ios/wallpaper.tsx`. Home and Notification Center share
+  it; there is no separate Lock Screen choice yet
 - the Calendar widget shows the date only. showing today's events would mean
   the shell reading the Calendar app's event code, which the layer rule forbids;
   it needs that code moved to `lib/` first
