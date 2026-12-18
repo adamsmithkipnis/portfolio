@@ -12,6 +12,7 @@
 import graceDesignSystem from "@/config/figma/grace-design-system.json";
 import windowManagement from "@/config/figma/window-management.json";
 import smithkipnisDesignSystem from "@/config/figma/smithkipnis-design-system.json";
+import smithkipnisIosDesignSystem from "@/config/figma/smithkipnis-ios-design-system.json";
 
 export interface FigmaLayer {
   name: string;
@@ -52,6 +53,7 @@ export const FIGMA_FILES: FigmaFile[] = [
   windowManagement as FigmaFile,
   graceDesignSystem as FigmaFile,
   smithkipnisDesignSystem as FigmaFile,
+  smithkipnisIosDesignSystem as FigmaFile,
 ];
 
 export function getFigmaFile(slug: string | null | undefined): FigmaFile | null {

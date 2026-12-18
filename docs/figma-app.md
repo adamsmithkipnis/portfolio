@@ -4,8 +4,8 @@ A Figma lookalike inside the desktop that shows real work from Adam's Figma
 account: canvases visitors can pan and zoom, design narration, and (later)
 clickable prototypes.
 
-**Status:** Phase 1 built (three files); Phases 2–3 planned
-**Last updated:** 2026-11-25
+**Status:** Phase 1 built (four files); Phases 2–3 planned
+**Last updated:** 2026-12-18
 
 ---
 
@@ -17,7 +17,7 @@ clickable prototypes.
 | **Content source** | One exported image per page + a manifest, **committed to the repo** | No runtime Figma API, no token in the client, no rate limits |
 | **Granularity** | Whole pages, not single frames | One image keeps the original layout exactly; layers are rectangles over it. Frame-level exports can come later if zoomed-in sharpness matters |
 | **Comments** | Adam's own design narration only | Repo rule: never fabricate quotes attributed to real people. No fake teammates in comment threads |
-| **Mobile** | Not supported; falls back to Finder (like Preview) | A pan/zoom canvas between two panels doesn't fit 375px |
+| **Mobile** | The iOS shell has its own phone layout (Recents, then a canvas alone; see `docs/ios-shell.md`). The old mobile shell falls back to Finder | A pan/zoom canvas between two panels doesn't fit 375px |
 | **Name and icon** | "Figma", with the Figma mark on a dark tile | Same trade-off Spotify already made (decided 2026-11-25) |
 | **NDA** | Invoca, Providence and Grace files cleared to publish | Adam confirmed 2026-11-25 |
 | **Window size** | Fixed 1100×700, not `fillDesktop` | `tests/window-fit.test.ts` deliberately limits viewport-sized defaults to Safari and Finder |
@@ -65,6 +65,23 @@ Layer rectangles are in **page-image pixels**, with the origin at the image's
 top-left. A page export covers the bounding box of the page's top-level nodes,
 so a node at Figma `(x, y)` sits at `(x − minX, y − minY)`. The first layer of
 the first page is the Recents thumbnail.
+
+### the iOS design system file
+
+`smithkipnis-ios-design-system` is the phone counterpart of
+`smithkipnis-design-system`, and a separate Figma file (its key is in the
+manifest). unlike the others it was built from this repository, not drawn by
+hand:
+
+- its colour variables (Light, Dark, Dark elevated) and text styles are
+  `design-tokens/tokens.ios.css`, with each variable's CSS name as its code
+  syntax. metrics are grouped by where the number came from: `control`
+  (extracted from UIKit), `measured` (simulator screenshots) and `seeded` (set
+  by eye). when the tokens are regenerated the file has to be updated too
+- its screens are captures of the running `/ios` build at 393 × 854, in dark
+  and light. Notes, Spotify and Weather are missing because the capture
+  environment could not reach the services they draw from
+- text is set in Inter, the site's fallback for the system font
 
 `tests/figma-files.test.ts` checks that every image exists, every layer fits
 inside its page, slugs are unique, and every `caseStudy` slug exists.
