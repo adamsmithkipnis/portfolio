@@ -25,6 +25,14 @@ import {
   SITE_MODE,
   ROLE_LINE,
 } from "../config/case-studies.mjs";
+import {
+  PERSON,
+  PERSON_ID,
+  SITE_URL,
+  caseStudyJsonLd,
+  profilePageJsonLd,
+  serializeJsonLd,
+} from "../config/person.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const HOME_PATH = path.join(ROOT, "public/archive/smithkipnis/index.html");
@@ -33,9 +41,7 @@ const CASE_STUDY_DIR = path.join(
   "public/archive/smithkipnis/casestudies"
 );
 const BASE = "/website/casestudies";
-/** Absolute origin for link previews; mirrors `siteConfig.url` in config/site.ts. */
-const SITE_URL = "https://smithkipnis.com";
-const SITE_NAME = "Adam Smith-Kipnis";
+const SITE_NAME = PERSON.name;
 
 /** Text into HTML. Card copy carries ampersands and quotes. */
 function escapeHtml(value) {
@@ -143,10 +149,32 @@ ${renderEarlierWork()}`;
 }
 
 /**
+ * What a crawler needs to attribute a page: the one address it should be
+ * filed under, who wrote it, and the structured data. The archive is reachable
+ * at `/archive/smithkipnis/...` as well as `/website/...`, so without a
+ * canonical the same page has two addresses.
+ */
+function renderIdentityTags({ canonical, jsonLd }) {
+  return `<link rel="canonical" href="${SITE_URL}${canonical}" />
+<meta name="author" content="${escapeHtml(SITE_NAME)}" />
+<script type="application/ld+json">${serializeJsonLd(jsonLd)}</script>
+`;
+}
+
+/**
+ * The archived home page's identity tags. Its canonical is the site root, not
+ * `/website`: a phone is served this same document at `/`, and the root is
+ * the address people link to.
+ */
+export function renderHomeHead() {
+  return `\n${renderIdentityTags({ canonical: "/", jsonLd: profilePageJsonLd() })}`;
+}
+
+/**
  * Description and Open Graph tags. The page's own <title> stays hand-authored;
  * this only adds what a search result or a pasted link needs to look right.
  */
-function renderHeadTags({ title, description, image, url }) {
+function renderHeadTags({ title, description, image, url, article }) {
   // Two earlier-work pages are a single video with no text, so there is no
   // sentence of the author's to use. Better no description than an invented one.
   const describe = description
@@ -162,7 +190,19 @@ function renderHeadTags({ title, description, image, url }) {
 <meta property="og:image" content="${SITE_URL}${image}" />
 <meta property="og:url" content="${SITE_URL}${url}" />
 <meta name="twitter:card" content="summary_large_image" />
-`;
+${renderIdentityTags({
+  canonical: url,
+  jsonLd: article
+    ? caseStudyJsonLd({ title: article, description, image, url })
+    : {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: title,
+        ...(description ? { description } : {}),
+        url: `${SITE_URL}${url}`,
+        author: { "@id": PERSON_ID },
+      },
+})}`;
 }
 
 export function renderIndexHead() {
@@ -179,6 +219,7 @@ export function renderCaseStudyHead(slug) {
   const study = CASE_STUDIES[slug];
   return renderHeadTags({
     title: `${study.title} — ${SITE_NAME}`,
+    article: study.title,
     description: study.summary,
     image: study.image,
     url: `${BASE}/${slug}`,
@@ -245,6 +286,7 @@ export function renderAwards(slug) {
 export function renderEarlierHead(project) {
   return renderHeadTags({
     title: `${project.title} — ${SITE_NAME}`,
+    article: project.title,
     description: project.summary,
     image: project.image,
     url: `${BASE}/${project.slug}`,
@@ -290,6 +332,7 @@ export async function buildArchive() {
   const results = [];
 
   let homeHtml = await readFile(HOME_PATH, "utf8");
+  homeHtml = replaceRegion(homeHtml, "generated:head", renderHomeHead(), HOME_PATH);
   homeHtml = replaceRegion(homeHtml, "generated:home-intro", renderHomeIntro(), HOME_PATH);
   results.push({ file: HOME_PATH, contents: homeHtml });
 
